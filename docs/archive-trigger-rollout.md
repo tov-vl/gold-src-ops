@@ -1,6 +1,6 @@
 # Archive External Trigger R3 Delivery Preparation
 
-Updated on 2026-11-22. Component 2.132.0 is stable from accepted candidate
+Updated on 2026-11-30. Component 2.132.0 is stable from accepted candidate
 `archive-trigger-v2.132.0-rc.4`.
 The approved retained-ledger R3 passed controlled and two natural Archive slots
 with independent Recovery, observer/Operator acceptance and final runtime proof.
@@ -205,3 +205,32 @@ preserved. The seven-day assessment verified 168 of 168 expected slots.
 [Stable publication](archive-trigger-publication.md#stable-release-on-2026-11-22)
 used the same source revision and the accepted candidate assets. The full
 observation establishes the age and coverage results over the trial interval.
+
+## Forward Archive Resumption On 2026-11-30
+
+The 2026-11-25 15:53 UTC dispatch remained `Unknown` without a confirmed run ID.
+It blocked subsequent automatic slots. The approved recovery stopped the timer,
+paused GitHub admission and checked that queued and active Archive jobs had
+drained. The stopped ledger was retained and its SHA-256 and claim transitions
+were verified independently. The historical claim remains `Unknown`.
+
+The control plane, GitHub admission and independent observer were aligned on a
+new ledger generation. The same stable component and existing credentials
+resumed hourly `:53` operation with the legacy scheduler off. The first run
+established a new coverage period with the ordinary 24-hour window. The
+independent observer confirmed the resumed writer.
+
+| Slot on 2026-11-30 | Archive | Independent Recovery |
+| --- | --- | --- |
+| 17:53 UTC / 20:53 MSK | [46478275866](https://github.com/tov-vl/gold-src-ops/actions/runs/46478275866) | [46478683739](https://github.com/tov-vl/gold-src-ops/actions/runs/46478683739) |
+| 18:53 UTC / 21:53 MSK | [46489151867](https://github.com/tov-vl/gold-src-ops/actions/runs/46489151867) | [46495291345](https://github.com/tov-vl/gold-src-ops/actions/runs/46495291345) |
+
+Both Archive claims reached `Verified` on their first attempts. Each Recovery
+used the existing reader, matched the exact segment SHA-256 and reproduced the
+deterministic report. The verification applies to those two export windows.
+
+The unverified coverage interval is `[2026-11-25 14:48, 2026-11-29 17:48)` UTC
+(`[2026-11-25 17:48, 2026-11-29 20:48)` MSK), from the end of the last verified
+window before the incident to the start of the first resumed window. Historical
+catch-up was skipped. Completeness of source observations during that interval
+remains a separate question.
