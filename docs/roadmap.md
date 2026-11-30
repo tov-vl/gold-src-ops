@@ -1,6 +1,6 @@
 # GoldSrcOps Roadmap
 
-Updated on 2026-11-30 with the completed cross-provider PostgreSQL recovery rehearsal.
+Updated on 2026-11-30 with the decision to retain daily PostgreSQL backups.
 The earlier repository planning baseline
 is `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`; runtime identities remain in their
 own release and acceptance records.
@@ -52,6 +52,9 @@ Development should advance a concrete operator or player outcome.
   host restored four reserve snapshots after source shutdown, and the runner
   accepted the receipt while the primary test path remained blocked. Maximum
   recovery-point age was 48m 45.913s.
+- Production control-plane PostgreSQL keeps its [daily backup schedule](postgresql-backup.md#production-cadence-decision).
+  All 14 scheduled cycles in the November audit passed. An isolated restore of
+  the latest scheduled copy passed with the deployed API image.
 
 The [backlog](backlog.md) retains milestone status and acceptance links. This
 roadmap owns future priorities; it is not a live production health report.
@@ -67,7 +70,7 @@ roadmap owns future priorities; it is not a live production health report.
 | Technical acceptance completed | Queue capacity, concurrent import/delivery and restart acceptance | Existing telemetry harness and verified native inputs | Full PR/main CI, independent artifacts and separate replays passed: deferred bytes and identity preserved, drain without duplicates, permanent failure retained without automatic replay |
 | Technical acceptance completed | Parallel telemetry server isolation | Existing harness, two actual agents and synthetic machine credentials | Healthy server progresses during another server's outage; cross-server ingest is denied without a write; retained backlog drains without duplicates and Reader history stays separated |
 | Stable and production accepted | [Player-data process-crash recovery](player-storage-0.40.0-release.md) | Paired addon and i386 nVault, schema-2 guard transition | Full CI, production A2S/RCON, both independent Recover checks, same-byte stable ZIP verification |
-| Isolated acceptance completed | [One-hour logical-backup RPO for accepted telemetry](postgresql-backup.md#logical-backup-rpo-rehearsals) | Dedicated B2 test repository, separate reader and disposable PostgreSQL | After one missed 30-minute slot, the catch-up started at 45 minutes. Independent Recover measured a maximum verified recovery-point age of 45m 48.477s. Any production cadence change requires a separate decision. |
+| Isolated acceptance completed | [One-hour logical-backup RPO for accepted telemetry](postgresql-backup.md#logical-backup-rpo-rehearsals) | Dedicated B2 test repository, separate reader and disposable PostgreSQL | After one missed 30-minute slot, the catch-up started at 45 minutes. Independent Recover measured a maximum verified recovery-point age of 45m 48.477s. |
 | Cross-provider test acceptance completed | [Recover from the reserve while the primary test path is unavailable](postgresql-backup.md#cross-provider-rehearsal) | Two dedicated S3 test repositories, isolated source and separate recovery host | All four restores and receipt admission completed during the controlled outage with the source stopped. The measured maximum recovery-point age was 48m 45.913s against a one-hour target. |
 | Protocol prepared; session pending | Validate the existing mode with two human players | Two independent participants/accounts and a controlled session | Use the prepared protocol/result form; a bounded pilot records observed results, failures and at most one evidenced follow-up |
 | After the pilot | Improve one evidenced gameplay problem | Pilot findings | One map/spawn adjustment or mechanic passes technical and player acceptance |

@@ -109,10 +109,26 @@ recoverable only after both processes return zero, a full snapshot identifier
 is recorded, and `restic check` validates repository structure. Failed or
 partial snapshots are never selected by the restore rehearsal.
 
-Run a backup immediately before every schema migration and on an operator-owned
-schedule. The initial reference target should run at least daily, which gives a
-maximum schedule-derived recovery point of approximately 24 hours until real
-operating evidence supports a different objective.
+Run a backup immediately before every schema migration and once daily on the
+[production schedule](#production-cadence-decision).
+
+### Production Cadence Decision
+
+On 2026-11-30, the owner chose to keep the daily logical backup for the
+production control-plane database. The timer remains set to 03:15 UTC with
+its existing host-specific delay of up to 30 minutes.
+
+The 14-day audit ending on 2026-11-30 found 14 successful scheduled cycles and
+matched each one to a snapshot in Backblaze B2. The maximum age of the last
+verified recovery point was about 24 hours. A missed cycle can increase the
+age of that recovery point. The one-hour RPO was tested in the separate
+[isolated rehearsals](#logical-backup-rpo-rehearsals).
+
+On 2026-11-30, an isolated restore on the control-plane host used the latest
+scheduled snapshot and the deployed API image. The API passed liveness and
+readiness checks, and 20 events returned by the Reader endpoint matched the
+restored database. The run took 16.16 seconds including cleanup, with the host
+and container images already available.
 
 ## Check The Repository
 
