@@ -1,6 +1,6 @@
 # GoldSrcOps Roadmap
 
-Updated on 2026-11-27 with the PostgreSQL logical-backup RPO rehearsal results.
+Updated on 2026-11-30 with the cross-provider PostgreSQL recovery rehearsal.
 The earlier repository planning baseline
 is `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`; runtime identities remain in their
 own release and acceptance records.
@@ -47,6 +47,10 @@ Development should advance a concrete operator or player outcome.
   in a dedicated Backblaze B2 test repository. Two local runs also verified
   recovery of an interrupted attempt and preservation of the previous verified
   copy when the receipt was missing.
+- The [cross-provider backup rehearsal](postgresql-backup.md#cross-provider-rehearsal)
+  measured a maximum recovery-point age of 48m 55.850s for synthetic accepted
+  telemetry. A separate recovery host restored and verified four reserve
+  snapshots after the primary-path outage window had closed.
 
 The [backlog](backlog.md) retains milestone status and acceptance links. This
 roadmap owns future priorities; it is not a live production health report.
@@ -63,6 +67,7 @@ roadmap owns future priorities; it is not a live production health report.
 | Technical acceptance completed | Parallel telemetry server isolation | Existing harness, two actual agents and synthetic machine credentials | Healthy server progresses during another server's outage; cross-server ingest is denied without a write; retained backlog drains without duplicates and Reader history stays separated |
 | Stable and production accepted | [Player-data process-crash recovery](player-storage-0.40.0-release.md) | Paired addon and i386 nVault, schema-2 guard transition | Full CI, production A2S/RCON, both independent Recover checks, same-byte stable ZIP verification |
 | Isolated acceptance completed | [One-hour logical-backup RPO for accepted telemetry](postgresql-backup.md#logical-backup-rpo-rehearsals) | Dedicated B2 test repository, separate reader and disposable PostgreSQL | After one missed 30-minute slot, the catch-up started at 45 minutes. Independent Recover measured a maximum verified recovery-point age of 45m 48.477s. Any production cadence change requires a separate decision. |
+| Cross-provider rehearsal partially accepted | [Recover from the reserve while the primary test path is unavailable](postgresql-backup.md#cross-provider-rehearsal) | Two dedicated S3 test repositories, isolated source and separate recovery host | Return the independently verified Recover receipt while the source is stopped and the primary test path is still blocked. The first run met the one-hour RPO from retained snapshots. |
 | Protocol prepared; session pending | Validate the existing mode with two human players | Two independent participants/accounts and a controlled session | Use the prepared protocol/result form; a bounded pilot records observed results, failures and at most one evidenced follow-up |
 | After the pilot | Improve one evidenced gameplay problem | Pilot findings | One map/spawn adjustment or mechanic passes technical and player acceptance |
 | Later | Human activity analysis and community growth | Real visits and an agreed observation window | Decisions use actual human activity with explicit coverage limits |

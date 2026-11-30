@@ -290,6 +290,32 @@ These results cover synthetic accepted telemetry, the measured dataset and one
 missed slot. Production backup and retention follow the separate schedule above.
 Keep detailed receipts, snapshot IDs and source ledgers in the operator record.
 
+### Cross-Provider Rehearsal
+
+On 2026-11-29 to 2026-11-30, a disposable PostgreSQL source continuously
+accepted synthetic telemetry while its Selectel S3 test path was blocked.
+The Yandex Object Storage test repository continued on its own schedule.
+After one missed 30-minute reserve slot, catch-up started when the previous
+verified reserve copy reached 45 minutes. The source stopped after the next
+scheduled reserve snapshot passed verification. The primary test path was
+unavailable for 1h 51m 15.929s before source shutdown.
+
+A separate recovery host used a read-only Yandex credential to restore all
+four reserve snapshots after the outage window closed. Each dump SHA-256,
+SQL prefix and latest 20 Reader events matched the recorded evidence.
+The maximum recovery-point age was **48m 55.850s**, with **11m 4.150s**
+of margin against the one-hour target. At source shutdown, the latest
+snapshot's recovery point was **2m 21.248s** old and contained 3,002 of
+3,029 accepted events.
+
+To verify recovery during the outage, prepare the portable reader and
+confirm receipt transfer before starting. After source shutdown, transfer
+the handoff with the four exact snapshot IDs and dump SHA-256 values.
+Confirm that the independently verified receipt arrived before the primary
+test path reopened. Retain the receipt, both timestamps and the accepted
+event ledger in the operator record. This rehearsal used dedicated test
+repositories and synthetic data.
+
 ## AlertReceiver Workload
 
 The independent AlertReceiver database uses the same reviewed streaming and
