@@ -308,13 +308,31 @@ of margin against the one-hour target. At source shutdown, the latest
 snapshot's recovery point was **2m 21.248s** old and contained 3,002 of
 3,029 accepted events.
 
-To verify recovery during the outage, prepare the portable reader and
-confirm receipt transfer before starting. After source shutdown, transfer
-the handoff with the four exact snapshot IDs and dump SHA-256 values.
-Confirm that the independently verified receipt arrived before the primary
-test path reopened. Retain the receipt, both timestamps and the accepted
-event ledger in the operator record. This rehearsal used dedicated test
-repositories and synthetic data.
+On 2026-11-30, a second rehearsal completed Recover while the primary
+test path was still blocked. The primary test path first timed out during
+a scheduled backup while a reserve snapshot passed verification. The
+rehearsal then skipped one 30-minute reserve slot, started catch-up at
+45 minutes of verified reserve-copy age, and stopped the source after the
+next scheduled reserve snapshot passed verification.
+
+The separate recovery host restored all four reserve snapshots with a
+read-only Yandex credential. Each dump SHA-256, restored SQL prefix and
+latest 20 Reader events matched the accepted event ledger. The runner
+accepted the verified receipt **8m 30.149s** after source shutdown,
+before reopening the primary test path. The full controlled outage lasted
+**1h 59m 31.266s**.
+
+The maximum recovery-point age was **48m 45.913s**, with **11m 14.087s**
+of margin against the one-hour target. At source shutdown, the latest
+recovery point was **2m 21.068s** old and contained 2,999 of 3,026
+accepted events. This result covers synthetic accepted telemetry in two
+dedicated test repositories.
+
+For future rehearsals, prepare the portable reader and confirm receipt
+transfer before starting. After source shutdown, transfer the handoff
+with the exact snapshot IDs and dump SHA-256 values. Verify the order of
+source shutdown, Recover completion, receipt admission and primary test
+path reopening. Keep the full receipts and ledger in the operator record.
 
 ## AlertReceiver Workload
 
