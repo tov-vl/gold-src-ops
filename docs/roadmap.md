@@ -1,6 +1,7 @@
 # GoldSrcOps Roadmap
 
-Updated on 2026-11-30 with the decision to retain daily PostgreSQL backups.
+Updated on 2026-11-30 with the decision to retain daily PostgreSQL backups and
+the evidence that hourly Archive resumed.
 The earlier repository planning baseline
 is `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`; runtime identities remain in their
 own release and acceptance records.
@@ -66,6 +67,7 @@ roadmap owns future priorities; it is not a live production health report.
 | Completed | v2.131 command dispatcher health across Operator views | Accepted v2.130 observation contract | Independent API/Web and authenticated eight-source UI/report acceptance passed |
 | Assessment completed | Assess the external Archive trigger over seven days | Accepted rc.4, single automatic owner and independent observer | 168 slots verified, maximum success age 1h 2m 9s, zero closed coverage gaps and fresh independent Recovery |
 | Stable published | Archive trigger 2.132.0 | Accepted rc.4 and seven-day assessment | Signed stable tag at the candidate revision and independently verified byte-identical assets |
+| Resumption verified | [Restore forward Archive coverage](archive-trigger-rollout.md#forward-archive-resumption-on-2026-11-30) | Preserve the prior ledger and its `Unknown` claim, then admit one automatic writer | The 20:53 and 21:53 MSK slots each passed Archive and independent Recovery. Coverage from 2026-11-25 17:48 to 2026-11-29 20:48 MSK remains unverified. |
 | Technical baseline accepted | Native gameplay and real agent/API/PostgreSQL/Reader telemetry acceptance | Pinned isolated engine fixtures | Full PR/main CI and independent downloaded-artifact verification passed; human acceptance remains separate |
 | Technical acceptance completed | Queue capacity, concurrent import/delivery and restart acceptance | Existing telemetry harness and verified native inputs | Full PR/main CI, independent artifacts and separate replays passed: deferred bytes and identity preserved, drain without duplicates, permanent failure retained without automatic replay |
 | Technical acceptance completed | Parallel telemetry server isolation | Existing harness, two actual agents and synthetic machine credentials | Healthy server progresses during another server's outage; cross-server ingest is denied without a write; retained backlog drains without duplicates and Reader history stays separated |
@@ -152,6 +154,13 @@ receipt-window and source metrics.
 The [stable release](archive-trigger-publication.md#stable-release-on-2026-11-22)
 promoted the exact accepted component assets. Hourly `53 * * * *`, the 1,440-minute export window,
 independent observer and warning policy are the accepted baseline.
+
+After the 2026-11-25 `Unknown` dispatch blocked hourly Archive, the external
+timer resumed on 2026-11-30 with a new ledger generation. The original ledger
+and claim history were retained. Both consecutive slots, 20:53 and 21:53 MSK,
+passed independent Recovery with matching segment SHA-256 and reproducible
+reports. The [runbook records the two runs and the exact coverage gap](archive-trigger-rollout.md#forward-archive-resumption-on-2026-11-30).
+The seven-day assessment still describes its original observation window.
 
 The 24-hour export window is unrelated to the deferred 24-hour human activity
 aggregation. Neither scheduling changes nor successful Recovery can reconstruct
