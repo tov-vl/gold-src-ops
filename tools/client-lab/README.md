@@ -18,6 +18,8 @@ Entry points:
 | `New-GunsBaselines.ps1` | Bind eight reviewed native weapon-menu baseline frames for signed adoption |
 | `Invoke-LabCampaign.ps1` | Prepare and manage a six-case matrix with Steam hold, one-attempt dispatch, same-ID reconciliation and separate review |
 | `Invoke-LabLanRejoin.ps1` | Run or independently verify the two-launch EN LAN acceptance on the pinned 0.40.0 fixture |
+| `verify_first_spawn.py` | Verify a retained two-frame first-spawn MOTD run and its server observation offline |
+| `Test-FirstSpawnEvidence.ps1` | Verify the same evidence together with process-bound OpenGL from the pinned receipt |
 | `Build-FixtureHelper.ps1` | Rebuild and hash-check the fixture-only helper with the pinned offline AMXX toolchain |
 | `lab_fixture.py` | Explicit plan/start/relay/stop lifecycle, with no client dispatch |
 | `New-ArchivePlan.ps1` | Select exact completed requests for signed queue maintenance without deleting evidence |
@@ -51,6 +53,54 @@ The separate [weapon-menu scope](../../docs/client-guns-acceptance.md) defines
 its two-case matrix, required baselines and nine retained frames per trial.
 The [LAN rejoin scenario](../../docs/client-lab.md#two-launch-lan-rejoin) checks
 round transition and a new LAN connection without F5 or F8.
+
+## Offline first-spawn evidence
+
+Keep the original `result.json`, `image-1.bin` and `image-2.bin` in the
+private client evidence directory. Point to the fixture evidence directory
+that contains `server-final.log` and `amxx-errors.json`. Supply the job ID and
+the recorded SHA-256 values from the operator record independently of these files.
+
+```powershell
+python -B tools/client-lab/verify_first_spawn.py $evidenceDirectory --job-id $jobId --receipt-sha256 $receiptSha256 --fixture-evidence $fixtureEvidenceDirectory --server-log-sha256 $serverLogSha256 --amxx-errors-sha256 $amxxErrorsSha256
+```
+
+To require OpenGL as part of the same offline command, run the PowerShell
+entry point with the same inputs.
+
+```powershell
+./tools/client-lab/Test-FirstSpawnEvidence.ps1 -EvidenceDirectory $evidenceDirectory -JobId $jobId -ReceiptSha256 $receiptSha256 -FixtureEvidenceDirectory $fixtureEvidenceDirectory -ServerLogSha256 $serverLogSha256 -AmxxErrorsSha256 $amxxErrorsSha256
+```
+
+The PowerShell entry point reuses the process-bound renderer review. It reports
+OpenGL only when both the frame checker and renderer review read the same
+receipt SHA-256. The result still requires visual review.
+
+In this mode the checker reads the raw fixture log, verifies the order of the
+five events and binds the player events to the same client. Its output includes
+evidence hashes and the verification result. Player names, addresses and
+authentication identifiers stay in the private logs.
+
+For a previously collected projection, keep `server-observation.json` in the
+client evidence directory and use its recorded digest.
+
+```powershell
+python -B tools/client-lab/verify_first_spawn.py $evidenceDirectory --job-id $jobId --receipt-sha256 $receiptSha256 --server-observation-sha256 $serverObservationSha256
+```
+
+The checker verifies the owned BMP frames, before/after MOTD markers and
+the binding of the click to the first frame. Both forms verify the supplied
+digests and the fixture's UTC connect, enter, MOTD, team and disconnect events
+against the client run window. Both require zero observed `/guns` invocations
+and AMXX error files. The exit code is nonzero if required evidence is missing
+or differs.
+
+The verified 0.40.0 isolated scenario used native auto-team assignment.
+The recorded first spawn was visible under the MOTD. One click closed the MOTD
+and exposed the automatic weapon menu. Public-server manual team selection
+still requires its own live acceptance.
+
+## Fixture observer checks
 
 To check the fixture's active-menu observer without a client, compile its test
 binary and use the existing isolated server harness:
