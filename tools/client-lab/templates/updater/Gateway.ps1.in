@@ -8,7 +8,7 @@ try{
     $config=Read-UpdateJson $root (Join-Path $PSScriptRoot 'config.json')
     if($env:COMPUTERNAME -cne $config.target -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -cne $config.transportSid){throw 'Gateway identity differs.'}
     $command=$env:SSH_ORIGINAL_COMMAND
-    $match=[regex]::Match($command,'\Aupdate-(status|stage) ([0-9a-f-]{36})(?: ([1-9][0-9]{0,6}))?\z')
+    $match=[regex]::Match($command,'\Aupdate-(maintenance-)?(status|stage) ([0-9a-f-]{36})(?: ([1-9][0-9]{0,6}))?\z')
     if($command -ceq 'update-status'){
         $state=Read-UpdateJson $root (Join-Path $root 'public\state.json')
         $ready=$false
@@ -16,38 +16,56 @@ try{
         try{$verifier=New-UpdateVerifier;$verifier.FromXmlString($config.publicKeyXml);$ready=($verifier.PublicOnly -and $verifier.KeySize -eq 3072)}catch{ }finally{if($verifier){$verifier.Dispose()}}
         $state|Add-Member -NotePropertyName uploadProtocol -NotePropertyValue 'length-ascii-v1'
         $state|Add-Member -NotePropertyName cryptoVerifierReady -NotePropertyValue $ready
+        $state|Add-Member -NotePropertyName archiveMaintenanceProtocol -NotePropertyValue 'signed-archive-v1'
         $state|ConvertTo-Json -Depth 6 -Compress
         exit 0
     }
     if($match.Success){
-        $id=$match.Groups[2].Value
+        $maintenance=$match.Groups[1].Success
+        $id=$match.Groups[3].Value
         Assert-UpdateId $id
-        $result=Join-Path $root ('public\'+$id+'.json')
-        if($match.Groups[1].Value -ceq 'status'){
-            if($match.Groups[3].Success){throw 'Result reads do not accept a length.'}
+        $result=Join-Path $root ('public\'+$match.Groups[1].Value+$id+'.json')
+        if($match.Groups[2].Value -ceq 'status'){
+            if($match.Groups[4].Success){throw 'Result reads do not accept a length.'}
             if(Test-Path -LiteralPath $result){Read-UpdateJson $root $result|ConvertTo-Json -Depth 6 -Compress}else{@{id=$id;status='not_reported'}|ConvertTo-Json -Compress}
             exit 0
         }
-        if(-not $match.Groups[3].Success){throw 'Explicit upload length required.'}
+        if(-not $match.Groups[4].Success){throw 'Explicit upload length required.'}
         $phase='preflight'
         $state=Read-UpdateJson $root (Join-Path $root 'public\state.json')
-        if(-not $state.enabled -or $state.blocked -or (Test-Path -LiteralPath $result)){throw 'Updater disabled, blocked or identity used.'}
+        if(-not $config.enabled -or -not $state.enabled -or $state.blocked -or (Test-Path -LiteralPath $result) -or
+           (Test-Path -LiteralPath (Join-Path $lab 'maintenance-revision-06.json'))){throw 'Updater disabled, blocked or identity used.'}
         $inbox=Join-Path $root 'inbox'
         $phase='inbox-capacity'
-        if(@(Get-ChildItem -LiteralPath $inbox -Force).Count -ge 16){throw 'Update inbox limit reached.'}
-        $phase='input'
-        $bytes=Read-GatewayPackage ([Console]::In) ([int]$match.Groups[3].Value)
-        $phase='signature-and-manifest'
-        $package=Test-UpdateEnvelope $bytes $config $state
-        if($package.manifest.id -cne $id){throw 'Upload identity differs.'}
-        $phase='store'
         $path=Join-Path $inbox ($id+'.json')
+        $length=[int]$match.Groups[4].Value
+        if($maintenance){
+            $path=Join-Path $inbox '_archive-maintenance.json'
+            if($length -gt 8192 -or (Test-Path -LiteralPath $path)){throw 'Maintenance slot unavailable.'}
+        }elseif(@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object Name -CNE '_archive-maintenance.json').Count -ge 16){
+            throw 'Update inbox limit reached.'
+        }
+        $phase='input'
+        $bytes=Read-GatewayPackage ([Console]::In) $length
+        $phase='signature-and-manifest'
+        if($maintenance){
+            . (Join-Path $PSScriptRoot 'Update.Engine.ps1')
+            $manifest=Test-ArchiveMaintenanceEnvelope $bytes $config $state
+            Assert-ArchiveMaintenanceFresh $manifest
+            $sha256=Get-UpdateHash $bytes
+        }else{
+            $package=Test-UpdateEnvelope $bytes $config $state
+            $manifest=$package.manifest
+            $sha256=$package.sha256
+        }
+        if($manifest.id -cne $id){throw 'Upload identity differs.'}
+        $phase='store'
         Assert-UpdatePath $root $inbox
         # Never overwrite an upload. Its successful public receipt permanently reserves the ID.
         # Only SYSTEM may retire completed package bytes into protected retention.
         $stream=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
         try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
-        @{id=$id;status='staged';sha256=$package.sha256}|ConvertTo-Json -Compress
+        @{id=$id;status='staged';sha256=$sha256}|ConvertTo-Json -Compress
         exit 0
     }
     if($command.StartsWith('update-',[StringComparison]::Ordinal)){throw 'Unsupported updater operation.'}

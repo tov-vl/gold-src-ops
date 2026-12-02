@@ -126,3 +126,67 @@ remains unaccepted and held: readiness synchronization and newly frozen native
 trials are the next separate gates. Updating privileged updater code still
 requires the reviewed local administrator path; ordinary permitted runner
 updates use the restored signed channel.
+
+## Remote archive capacity maintenance
+
+The existing forced-command gateway accepts `update-maintenance-stage <id> <length>`
+for a signed maintenance request and `update-maintenance-status <id>` for its
+receipt. The gateway reports `archiveMaintenanceProtocol=signed-archive-v1`
+in `update-status`. One fixed maintenance slot remains available when the
+16-entry update inbox is full. The maintenance envelope accepts two named
+operations and carries the target, lab session, current updater sequence,
+request ID and expiration. Apply also carries the plan ID and SHA-256. The
+gateway and the SYSTEM updater independently validate the signature.
+
+### Prepare and apply
+
+1. Adopt the gateway and engine through one reviewed local migration. The
+   recovery builder accepts the SHA-256 of a reviewed local archive plan as the
+   predecessor. The installer uses the plan's exact configuration digest to
+   authenticate the installed trust list before loading it. It also checks
+   the exact prior state and policy before changing the two trusted scripts.
+   The updater task and the runner remain in their existing trust boundaries.
+2. Read `update-status` over the existing SSH connection. Confirm the
+   maintenance protocol, enabled and unblocked state, expected sequence and
+   runner hashes, a full inbox and a full active archive. Use the existing
+   DPAPI-protected signing key with `Invoke-ArchiveCapacityMaintenance.ps1`
+   and pass a fresh request ID and a private receipt directory. The controller
+   reads its target and session from the existing local SSH pairing. Start with
+   `-Operation Plan`.
+3. Use `-Operation Result` with that ID to read the `planned` receipt. The
+   updater requires 16 terminal inbox entries, 128 retained packages with
+   verified receipts, and at least one eligible inbox entry. The plan binds
+   the bytes of the configuration, state, policy, packages and receipts.
+   It expires two hours after creation.
+4. For an approved apply, use `-Operation ApplyArchiveCapacity` with a
+   different request ID and the `-PlanId` from the receipt, before the plan
+   expires. The controller reads the plan digest from the target. The updater
+   rechecks the digest and predecessor, claims the plan and verifies the worker
+   is idle. It moves the full archive into a protected sibling directory and
+   checks all package and receipt hashes after the move. Subsequent ordinary
+   ticks retire eligible entries to the active archive, at most eight per tick.
+5. Read the apply receipt and then `update-status`. Confirm `applied`, the
+   preserved count, enabled and unblocked state, sequence, runner hashes and
+   expected free slots. Retained archive packages and their existing receipts
+   remain available for reconciliation.
+
+The controller stores a local claim before sending the request. When a receipt
+is missing or the client times out, reconcile using the same request ID. The
+private active record blocks further updater work if a move is interrupted.
+For reconciliation, check the exact plan, active record, active archive and
+held archive together. A local administrator uses a reviewed recovery procedure
+with the updater and worker idle. Restore the directory only when the held
+bytes match and the active archive is absent. If the updater has populated
+the active archive, keep both directories. Preserve the claims and receipts
+for either outcome. A request with an uncertain result must never be
+automatically rerun.
+
+### Target acceptance - 2026-12-02
+
+A signed `Plan` succeeded with 16 inbox entries and 128 archived packages.
+The approved `ApplyArchiveCapacity` returned `applied` and verified all
+128 held packages after the move. Two ordinary ticks moved eight and then
+six eligible entries to the active archive. Two protected entries stayed in
+the inbox, leaving 14 free slots. Independent SSH reads matched three
+historical receipts and all nine runner hashes. The updater remained enabled
+and unblocked at the same sequence and revision.

@@ -80,6 +80,17 @@ $id=[guid]::NewGuid().ToString('D');Write-UpdateJson (Join-Path $fixture.root ('
 Reject {Invoke-LabEngineMigration $fixture.root $fixture.lab $fixture.package $fixture.expected}
 $fixture=New-RecoveryFixture 'wrong-state';$fixture.expected.sequence=15
 Reject {Invoke-LabEngineMigration $fixture.root $fixture.lab $fixture.package $fixture.expected}
+$fixture=New-RecoveryFixture 'pinned-archive-predecessor'
+$configPath=Join-Path $fixture.root 'bin/config.json'
+$fixture.expected|Add-Member -NotePropertyName configBeforeSha256 -NotePropertyValue (Get-UpdateHash (Read-UpdateBytes $fixture.root $configPath))
+$fixture.expected|Add-Member -NotePropertyName stateBeforeSha256 -NotePropertyValue $fixture.stateHash
+$fixture.expected|Add-Member -NotePropertyName policyBeforeSha256 -NotePropertyValue $fixture.policyHash
+$configBytes=[IO.File]::ReadAllBytes($configPath)
+[IO.File]::AppendAllText($configPath,' ')
+Reject {Invoke-LabEngineMigration $fixture.root $fixture.lab $fixture.package $fixture.expected}
+Check (-not (Test-Path -LiteralPath (Join-Path $fixture.package 'migration-claim.json')))
+[IO.File]::WriteAllBytes($configPath,$configBytes)
+Check ((Invoke-LabEngineMigration $fixture.root $fixture.lab $fixture.package $fixture.expected).status -ceq 'engine_migrated')
 $fixture=New-RecoveryFixture 'busy';$script:busy=$true
 Reject {Invoke-LabEngineMigration $fixture.root $fixture.lab $fixture.package $fixture.expected}
 $fixture=New-RecoveryFixture 'rollback';$script:tickFailure=$true

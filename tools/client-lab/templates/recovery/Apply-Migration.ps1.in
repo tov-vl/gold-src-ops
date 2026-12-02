@@ -32,13 +32,29 @@ try{
         if(Get-Item -LiteralPath $path -Stream Zone.Identifier -ErrorAction SilentlyContinue){throw 'Internet-zone package requires local owner review.'}
     }
     $expected=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'expected.json'))|ConvertFrom-Json
-    if((@($expected.trustedFiles.name|Sort-Object)-join ',') -cne 'Gateway.Input.ps1,Gateway.ps1,Task-Budget.ps1,Update.Common.ps1,Update.Engine.ps1,Updater.ps1'){throw 'Unexpected installed trust file set.'}
     if($env:COMPUTERNAME -cne $expected.targetName -or $GameSessionId -ne (Get-Process -Id $PID).SessionId){throw 'Target or interactive session differs.'}
     foreach($path in @($root,(Join-Path $root 'bin'),(Join-Path $root 'bin\config.json'))){Assert-MigrationTrustedPath $path}
+    if($expected.PSObject.Properties['configBeforeSha256']){
+        # Authenticate the old trust manifest before loading any installed scripts.
+        $configPath=Join-Path $root 'bin\config.json'
+        if((Get-Item -LiteralPath $configPath).Length -gt 65536){throw 'Installed configuration exceeds its limit.'}
+        $configBytes=[IO.File]::ReadAllBytes($configPath)
+        $stream=[IO.MemoryStream]::new($configBytes)
+        try{$configHash=(Get-FileHash -InputStream $stream).Hash}finally{$stream.Dispose()}
+        if($configHash -cne $expected.configBeforeSha256){throw 'Reviewed configuration predecessor differs.'}
+        $pinned=[Text.Encoding]::UTF8.GetString($configBytes)|ConvertFrom-Json
+        $expected|Add-Member -NotePropertyName trustedFiles -NotePropertyValue $pinned.trustedFiles
+        $public=[IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($pinned.publicKeyXml))
+        try{$publicHash=(Get-FileHash -InputStream $public).Hash}finally{$public.Dispose()}
+        $expected|Add-Member -NotePropertyName publicKeySha256 -NotePropertyValue $publicHash
+        $expected|Add-Member -NotePropertyName engineBeforeSha256 -NotePropertyValue (@($pinned.trustedFiles|Where-Object name -CEQ 'Update.Engine.ps1')[0].sha256)
+        $expected|Add-Member -NotePropertyName gatewayBeforeSha256 -NotePropertyValue (@($pinned.trustedFiles|Where-Object name -CEQ 'Gateway.ps1')[0].sha256)
+    }
+    if((@($expected.trustedFiles.name|Sort-Object)-join ',') -cne 'Gateway.Input.ps1,Gateway.ps1,Task-Budget.ps1,Update.Common.ps1,Update.Engine.ps1,Updater.ps1'){throw 'Unexpected installed trust file set.'}
     foreach($entry in $expected.trustedFiles){
         $path=Join-Path $root ('bin\'+$entry.name)
-        if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $entry.sha256){throw 'Installed trust-engine predecessor differs.'}
         Assert-MigrationTrustedPath $path
+        if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $entry.sha256){throw 'Installed trust-engine predecessor differs.'}
     }
     . (Join-Path $root 'bin\Update.Common.ps1')
     . (Join-Path $root 'bin\Task-Budget.ps1')
@@ -74,4 +90,4 @@ try{
 }catch{$report.status='failed';$report.failureType=$_.Exception.GetType().Name;$report.message=$_.Exception.Message}
 finally{[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'update-result.json'),($report|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))}
 if($report.status -cne 'engine_migrated'){Write-Host 'Return update-result.json; do not retry.';exit 1}
-Write-Host 'Engine migration complete. No new access, runner installation or game launch occurred.'
+Write-Host 'Engine migration complete. Return update-result.json.'

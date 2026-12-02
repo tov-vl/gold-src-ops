@@ -1,9 +1,11 @@
 #Requires -Version 7.0
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='TrustBaseline')]
 param(
     [Parameter(Mandatory)][string]$ProfilePath,
     [Parameter(Mandatory)][string]$PredecessorState,
-    [Parameter(Mandatory)][string]$TrustBaselinePath,
+    [Parameter(Mandatory,ParameterSetName='TrustBaseline')][string]$TrustBaselinePath,
+    [Parameter(Mandatory,ParameterSetName='ArchivePlan')][string]$ArchivePlanPath,
+    [Parameter(Mandatory,ParameterSetName='ArchivePlan')][ValidatePattern('^[0-9A-F]{64}$')][string]$ArchivePlanSha256,
     [Parameter(Mandatory)][string]$OutputDirectory
 )
 $ErrorActionPreference='Stop'
@@ -11,32 +13,47 @@ Import-Module (Join-Path $PSScriptRoot 'Lab.Tooling.psm1') -Force
 $profile=Read-LabProfile $ProfilePath
 $output=Assert-LabOutputPath $OutputDirectory
 if(Test-Path -LiteralPath $output){throw 'Never overwrite a recovery package.'}
-foreach($path in @($PredecessorState,$TrustBaselinePath)){
+$baselinePath=if($ArchivePlanPath){$ArchivePlanPath}else{$TrustBaselinePath}
+foreach($path in @($PredecessorState,$baselinePath)){
     $item=Get-Item -LiteralPath $path
     if($item.Length -gt 65536 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid predecessor input.'}
 }
 $state=Get-Content -LiteralPath $PredecessorState -Raw|ConvertFrom-Json
-$trust=Get-Content -LiteralPath $TrustBaselinePath -Raw|ConvertFrom-Json
 $names=@('Gateway.Input.ps1','Gateway.ps1','Task-Budget.ps1','Update.Common.ps1','Update.Engine.ps1','Updater.ps1')
 $runnerNames=@('Broker.ps1','Diagnostics.ps1','Expire.ps1','Interaction.ps1','Lab.Common.ps1','Rules.Input.cs','Uninstall.ps1','Worker-Quiet.js','Worker.ps1')
+$trust=Get-Content -LiteralPath $baselinePath -Raw|ConvertFrom-Json
 if($state.revision -ne 16 -or ($state.sequence -isnot [int] -and $state.sequence -isnot [long]) -or $state.sequence -lt 1 -or $state.sequence -gt 10000 -or
     $state.enabled -isnot [bool] -or -not $state.enabled -or $state.blocked -isnot [bool] -or $state.blocked -or
-    (@($state.codeHashes.PSObject.Properties.Name|Sort-Object)-join ',') -cne ($runnerNames -join ',') -or
-    $trust.targetName -cne $profile.targetName -or $trust.sessionId -cne $profile.sessionId -or
-    (@($trust.trustedFiles.name|Sort-Object)-join ',') -cne ($names -join ',') -or
-    $trust.engineAfterSha256 -cnotmatch '\A[0-9A-F]{64}\z' -or $trust.publicKeySha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Reviewed trust predecessor required.'}
-foreach($entry in $trust.trustedFiles){if($entry.sha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Invalid trust hash.'}}
+    (@($state.codeHashes.PSObject.Properties.Name|Sort-Object)-join ',') -cne ($runnerNames -join ',')){throw 'Reviewed runner predecessor required.'}
 foreach($name in $runnerNames){if($state.codeHashes.$name -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Invalid runner hash.'}}
 $expected=@{schema=1;id=[guid]::NewGuid().ToString('D');targetName=$profile.targetName;sessionId=$profile.sessionId;
     sequence=[int]$state.sequence;revision=[int]$state.revision;gameSessionId=$profile.gameSessionId;
-    sourceAddress=$profile.sourceAddress;targetAddress=$profile.targetAddress;codeHashes=$state.codeHashes;
-    publicKeySha256=$trust.publicKeySha256;trustedFiles=$trust.trustedFiles;engineBeforeSha256=$trust.engineAfterSha256}
-foreach($entry in $expected.trustedFiles){if($entry.name -ceq 'Update.Engine.ps1'){$entry.sha256=$expected.engineBeforeSha256}}
-$expected.gatewayBeforeSha256=@($trust.trustedFiles|Where-Object name -CEQ 'Gateway.ps1')[0].sha256
-if($trust.PSObject.Properties['gatewayAfterSha256']){
-    if($trust.gatewayAfterSha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Invalid adopted gateway hash.'}
-    $expected.gatewayBeforeSha256=$trust.gatewayAfterSha256
-    foreach($entry in $expected.trustedFiles){if($entry.name -ceq 'Gateway.ps1'){$entry.sha256=$expected.gatewayBeforeSha256}}
+    sourceAddress=$profile.sourceAddress;targetAddress=$profile.targetAddress;codeHashes=$state.codeHashes}
+if($ArchivePlanPath){
+    if((Get-FileHash -LiteralPath $ArchivePlanPath).Hash -cne $ArchivePlanSha256 -or
+       $trust.target.archive.sequence -ne $state.sequence -or @($trust.target.archive.entries).Count -ne 128 -or
+       @($trust.target.inbox).Count -ne 16){throw 'Reviewed full-capacity archive plan required.'}
+    $expected.configBeforeSha256=$trust.target.archive.configSha256
+    $expected.stateBeforeSha256=$trust.target.archive.stateSha256
+    $expected.policyBeforeSha256=$trust.target.policySha256
+    foreach($name in 'configBeforeSha256','stateBeforeSha256','policyBeforeSha256'){
+        if($expected[$name] -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Invalid archive plan predecessor hash.'}
+    }
+}else{
+    if($trust.targetName -cne $profile.targetName -or $trust.sessionId -cne $profile.sessionId -or
+       (@($trust.trustedFiles.name|Sort-Object)-join ',') -cne ($names -join ',') -or
+       $trust.engineAfterSha256 -cnotmatch '\A[0-9A-F]{64}\z' -or $trust.publicKeySha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Reviewed trust predecessor required.'}
+    foreach($entry in $trust.trustedFiles){if($entry.sha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Invalid trust hash.'}}
+    $expected.publicKeySha256=$trust.publicKeySha256
+    $expected.trustedFiles=$trust.trustedFiles
+    $expected.engineBeforeSha256=$trust.engineAfterSha256
+    foreach($entry in $expected.trustedFiles){if($entry.name -ceq 'Update.Engine.ps1'){$entry.sha256=$expected.engineBeforeSha256}}
+    $expected.gatewayBeforeSha256=@($trust.trustedFiles|Where-Object name -CEQ 'Gateway.ps1')[0].sha256
+    if($trust.PSObject.Properties['gatewayAfterSha256']){
+        if($trust.gatewayAfterSha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Invalid adopted gateway hash.'}
+        $expected.gatewayBeforeSha256=$trust.gatewayAfterSha256
+        foreach($entry in $expected.trustedFiles){if($entry.name -ceq 'Gateway.ps1'){$entry.sha256=$expected.gatewayBeforeSha256}}
+    }
 }
 $templates=@(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'templates/recovery') -File)
 if((@($templates.Name|Sort-Object)-join ',') -cne 'Apply-Migration.ps1.in,Migration.Core.ps1.in,Start-Update.cmd.in,Start-Update.ps1.in,Verify-Task.ps1.in' -or
@@ -54,4 +71,5 @@ $expected.gatewayAfterSha256=(Get-FileHash -LiteralPath (Join-Path $output 'Gate
 [IO.File]::WriteAllText((Join-Path $output 'expected.json'),($expected|ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
 $files=@(Get-ChildItem -LiteralPath $output -File|Sort-Object Name|ForEach-Object {@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}})
 [IO.File]::WriteAllText((Join-Path $output 'package-hashes.json'),(@{schema=1;files=$files}|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
-@{status='prepared-not-installed';id=$expected.id;files=$files.Count;networkUsed=$false;newPermissions=$false;gameLaunched=$false}|ConvertTo-Json
+@{status='prepared-not-installed';id=$expected.id;files=$files.Count;networkUsed=$false;newPermissions=$false;
+    archiveMaintenanceProtocol='signed-archive-v1';gameLaunched=$false}|ConvertTo-Json
