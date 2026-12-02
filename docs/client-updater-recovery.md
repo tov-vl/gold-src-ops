@@ -190,3 +190,40 @@ six eligible entries to the active archive. Two protected entries stayed in
 the inbox, leaving 14 free slots. Independent SSH reads matched three
 historical receipts and all nine runner hashes. The updater remained enabled
 and unblocked at the same sequence and revision.
+
+### Offline reconciliation after interruption
+
+Keep the updater and worker quiescent when collecting the private snapshot.
+Use a copy whose top-level directories are `updater` and `lab`, with the
+updater's `bin`, `inbox`, `private` and `public` directories preserved.
+Record the original Apply request and plan IDs, the maintenance envelope digest,
+and the expected predecessor and package digests before Apply. Bind the
+expected manifest to an independently recorded SHA-256. Deriving it from the
+interrupted copy would leave the predecessor unverified.
+
+The manifest has `schema=1`, `id`, `planId`, `planSha256`,
+`requestSha256`, and the predecessor `sequence`. Its `pins` object records
+the SHA-256 of the updater `config`, private `state` and lab `policy`.
+The `archive` and `inbox` arrays contain one row per package with
+`id`, `packageSha256` and `receiptSha256`. Keep the manifest and snapshot
+as private operator evidence.
+
+```powershell
+python -B tools/client-lab/verify_updater_archive.py $snapshotDirectory --manifest $manifestPath --manifest-sha256 $manifestSha256
+```
+
+The checker verifies the pinned plan, request claim, active record, archive
+placement, package and receipt bytes. It reconstructs the predecessor digest
+from the verified files and matches it to the digest in the Plan record.
+It reports the published block state and the verified archive size.
+A mismatch or missing required file returns a nonzero exit code.
+
+| Result | Operator decision |
+| --- | --- |
+| `archive-in-place` | Preserve the active archive and the interruption records. Establish that the archive never moved before deciding how to clear the block. |
+| `held-awaiting-receipt` | Preserve the held copy. Reconcile the missing Apply receipt with the exact plan and active record before deciding whether to return the directory. |
+| `held-with-applied-receipt` | Preserve the applied receipt and the held copy. The receipt confirms the move, while the active record still requires reconciliation. |
+
+These are inspection results. Evaluate recovery from the complete private
+snapshot and the reviewed procedure above. The checker performs no recovery
+actions.

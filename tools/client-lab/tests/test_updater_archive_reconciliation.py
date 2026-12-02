@@ -1,0 +1,153 @@
+"""Verify interrupted updater archive evidence on a synthetic copy."""
+
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+
+MODULE = Path(__file__).resolve().parents[1] / "verify_updater_archive.py"
+spec = importlib.util.spec_from_file_location("verify_updater_archive", MODULE)
+archive_review = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(archive_review)
+
+APPLY_ID = "20000000-0000-4000-8000-000000000001"
+PLAN_ID = "20000000-0000-4000-8000-000000000002"
+
+
+class UpdaterArchiveReconciliationTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="updater-archive-reconciliation-")
+        self.addCleanup(temporary.cleanup)
+        self.snapshot = Path(temporary.name)
+        self.updater = self.snapshot / "updater"
+        self.private = self.updater / "private"
+        self.public = self.updater / "public"
+        self.inbox = self.updater / "inbox"
+        self.archive = self.private / "completed-packages"
+        self.held = self.private / f"completed-packages-held-{APPLY_ID}"
+        self.worker_marker = self.snapshot / "lab" / "maintenance-revision-06.json"
+        self.apply_receipt = self.public / f"maintenance-{APPLY_ID}.json"
+        self.manifest_path = self.snapshot / "expected-snapshot.json"
+        for directory in (self.archive, self.public, self.inbox, self.updater / "bin", self.worker_marker.parent):
+            directory.mkdir(parents=True, exist_ok=True)
+        pinned = {
+            "config": self.write_json(self.updater / "bin" / "config.json", {"enabled": True}),
+            "state": self.write_json(self.private / "state.json", {"sequence": 142}),
+            "policy": self.write_json(self.worker_marker.parent / "policy.json", {"fixture": True}),
+        }
+        archive = [self.write_package(number, self.archive) for number in range(1, 129)]
+        inbox = [self.write_package(number, self.inbox) for number in range(129, 145)]
+        snapshot = {name: digest.upper() for name, digest in pinned.items()}
+        for label, rows in (("archive", archive), ("inbox", inbox)):
+            normalized = [{**row, "packageSha256": row["packageSha256"].upper(),
+                           "receiptSha256": row["receiptSha256"].upper()} for row in rows]
+            snapshot[label] = self.compact_hash(normalized)
+        plan_hash = self.write_json(self.private / f"maintenance-plan-{PLAN_ID}.json",
+                                    {"id": PLAN_ID, "sequence": 142, "snapshotSha256": self.compact_hash(snapshot)})
+        request_hash = "F" * 64
+        self.binding = {"id": APPLY_ID, "planId": PLAN_ID, "planSha256": plan_hash.upper()}
+        self.write_json(self.private / f"maintenance-request-{APPLY_ID}.json",
+                        {"id": APPLY_ID, "requestSha256": request_hash})
+        self.write_json(self.private / f"maintenance-used-plan-{PLAN_ID}.json", self.binding)
+        self.write_json(self.private / "archive-maintenance-active.json", self.binding)
+        self.write_json(self.worker_marker, self.binding)
+        self.write_json(self.public / "state.json", {"sequence": 142, "blocked": True})
+        self.manifest = {
+            "schema": 1,
+            "id": APPLY_ID,
+            "planId": PLAN_ID,
+            "planSha256": plan_hash,
+            "requestSha256": request_hash,
+            "sequence": 142,
+            "pins": pinned,
+            "archive": archive,
+            "inbox": inbox,
+        }
+
+    @staticmethod
+    def compact_hash(value):
+        return archive_review.sha256(json.dumps(value, separators=(",", ":")).encode("utf-8")).upper()
+
+    @staticmethod
+    def write_json(path, value):
+        raw = json.dumps(value).encode("utf-8")
+        path.write_bytes(raw)
+        return archive_review.sha256(raw)
+
+    def write_package(self, number, directory):
+        identity = f"30000000-0000-4000-8000-{number:012}"
+        raw = f'{{"synthetic": {number}}}'.encode("ascii")
+        name = f"{identity}.json"
+        (directory / name).write_bytes(raw)
+        package_hash = archive_review.sha256(raw)
+        receipt_hash = self.write_json(self.public / name, {"id": identity, "sha256": package_hash})
+        return {"id": identity, "packageSha256": package_hash, "receiptSha256": receipt_hash}
+
+    def move_archive(self):
+        self.archive.rename(self.held)
+        self.worker_marker.unlink()
+
+    def verify(self, manifest_hash=None):
+        digest = self.write_json(self.manifest_path, self.manifest)
+        return archive_review.verify_snapshot(self.snapshot, self.manifest_path, manifest_hash or digest)
+
+    def test_archive_in_place(self):
+        proof = self.verify()
+        self.assertEqual(proof["outcome"], "archive-in-place")
+        self.assertTrue(proof["requiresOperatorReconciliation"])
+        self.assertTrue(proof["publishedBlocked"])
+        self.assertEqual(proof["heldArchiveBytes"], 0)
+        self.assertEqual(proof["packageReceiptsVerified"], 144)
+
+    def test_held_archive_without_receipt(self):
+        self.move_archive()
+        proof = self.verify()
+        self.assertEqual(proof["outcome"], "held-awaiting-receipt")
+        self.assertEqual(proof["heldArchiveBytes"], sum(path.stat().st_size for path in self.held.iterdir()))
+        self.assertEqual(proof["applyReceipt"], "missing")
+
+    def test_applied_receipt_still_requires_reconciliation(self):
+        self.move_archive()
+        self.write_json(self.apply_receipt, {"id": APPLY_ID, "planId": PLAN_ID, "sequence": 142,
+                                             "operation": "ApplyArchiveCapacity", "status": "applied",
+                                             "preserved": 128})
+        proof = self.verify()
+        self.assertEqual(proof["outcome"], "held-with-applied-receipt")
+        self.assertTrue(proof["requiresOperatorReconciliation"])
+
+    def test_changed_package_is_rejected(self):
+        identity = self.manifest["archive"][0]["id"]
+        (self.archive / f"{identity}.json").write_bytes(b"changed")
+        with self.assertRaisesRegex(archive_review.ProofError, f"Package SHA-256 differs: {identity}"):
+            self.verify()
+
+    def test_missing_receipt_is_rejected(self):
+        identity = self.manifest["archive"][0]["id"]
+        (self.public / f"{identity}.json").unlink()
+        with self.assertRaisesRegex(archive_review.ProofError, f"Missing evidence file: {identity}"):
+            self.verify()
+
+    def test_both_archive_locations_are_rejected(self):
+        self.held.mkdir()
+        with self.assertRaisesRegex(archive_review.ProofError, "exactly one archive location"):
+            self.verify()
+
+    def test_mismatched_active_record_is_rejected(self):
+        self.write_json(self.private / "archive-maintenance-active.json", {})
+        with self.assertRaisesRegex(archive_review.ProofError, "Maintenance record binding differs"):
+            self.verify()
+
+    def test_unpinned_manifest_is_rejected(self):
+        with self.assertRaisesRegex(archive_review.ProofError, "SHA-256 differs: expected-snapshot"):
+            self.verify("A" * 64)
+
+    def test_self_consistent_manifest_for_another_predecessor_is_rejected(self):
+        self.manifest["pins"]["policy"] = self.write_json(self.worker_marker.parent / "policy.json", {"changed": True})
+        with self.assertRaisesRegex(archive_review.ProofError, "Predecessor digest differs from the pinned plan"):
+            self.verify()
+
+
+if __name__ == "__main__":
+    unittest.main()
