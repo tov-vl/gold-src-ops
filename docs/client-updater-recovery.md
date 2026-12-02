@@ -196,10 +196,36 @@ and unblocked at the same sequence and revision.
 Keep the updater and worker quiescent when collecting the private snapshot.
 Use a copy whose top-level directories are `updater` and `lab`, with the
 updater's `bin`, `inbox`, `private` and `public` directories preserved.
-Record the original Apply request and plan IDs, the maintenance envelope digest,
-and the expected predecessor and package digests before Apply. Bind the
-expected manifest to an independently recorded SHA-256. Deriving it from the
-interrupted copy would leave the predecessor unverified.
+
+After Plan and before sending Apply, choose the Apply ID and capture the
+predecessor from a quiescent copy. Take the Plan ID and SHA-256 from the verified
+`planned` receipt. The capture checks the package and receipt bytes against the
+Plan's pinned predecessor digest and rejects a snapshot with evidence that this
+Apply has already started. Run the evidence commands in PowerShell 7 on the
+controller.
+
+```powershell
+$predecessor = python -B tools/client-lab/capture_updater_archive_manifest.py capture $preApplySnapshot --apply-id $applyId --plan-id $planId --plan-sha256 $planSha256
+if ($LASTEXITCODE -ne 0) { throw 'Predecessor capture failed.' }
+$predecessor | Out-File -LiteralPath $predecessorPath -Encoding utf8NoBOM -NoClobber -ErrorAction Stop
+$predecessorSha256 = (Get-FileHash -LiteralPath $predecessorPath -Algorithm SHA256).Hash
+```
+
+Keep that hash in the private operator record before sending Apply with the same
+ID. The controller writes a local `<apply-id>.claim.json` before transmission.
+Use that claim from the controller's receipt directory, including after a
+transport timeout. The bind step pins the original inventory and adds the
+signed request digest from the matching local claim.
+
+```powershell
+$manifest = python -B tools/client-lab/capture_updater_archive_manifest.py bind $predecessorPath --predecessor-sha256 $predecessorSha256 --claim $localApplyClaim
+if ($LASTEXITCODE -ne 0) { throw 'Apply claim binding failed.' }
+$manifest | Out-File -LiteralPath $manifestPath -Encoding utf8NoBOM -NoClobber -ErrorAction Stop
+$manifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
+```
+
+Record the final manifest hash independently of the interrupted copy. The
+capture and bind commands read their inputs and emit JSON.
 
 The manifest has `schema=1`, `id`, `planId`, `planSha256`,
 `requestSha256`, and the predecessor `sequence`. Its `pins` object records
