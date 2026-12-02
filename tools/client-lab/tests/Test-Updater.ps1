@@ -447,7 +447,168 @@ try{
     Invoke-UpdateTick $fixture.root $fixture.lab
     Check ((Read-UpdateJson $fixture.root (Join-Path $fixture.root ('public\'+$test.id+'.json'))).status -ceq 'rejected_preflight') 'engine rejects wrong signature before task mutation'
     Check ($script:task.State -ceq 'Ready') 'signature failure leaves task untouched'
-    $report=@{passed=$true;checks=$script:checks;runtime=$PSVersionTable.PSVersion.ToString();sandbox=$sandbox;realTasksChanged=$false;networkUsed=$false;nativeInputSent=$false}
+    $state.sequence=142
+    $fixture=New-EngineFixture 'remote-archive-maintenance'
+    $archive=Join-Path $fixture.root 'private\completed-packages'
+    $inbox=Join-Path $fixture.root 'inbox'
+    $slot=Join-Path $inbox '_archive-maintenance.json'
+    $null=New-Item -ItemType Directory -Path $archive
+    $oldReceipts=@{}
+    for($sequence=1;$sequence -le 144;$sequence++){
+        $terminal=New-TestManifest
+        $terminal.sequence=[Math]::Min($sequence,142)
+        $payload=New-TestEnvelope $terminal
+        $directory=if($sequence -le 128){$archive}else{$inbox}
+        [IO.File]::WriteAllBytes((Join-Path $directory ($terminal.id+'.json')),$payload)
+        $status=if($sequence -le 142){'installed'}else{'rejected_preflight'}
+        $receipt=Join-Path $fixture.root ('public\'+$terminal.id+'.json')
+        Write-UpdateJson $receipt @{id=$terminal.id;status=$status;sha256=(Get-UpdateHash $payload);gameLaunched=$false;
+            utc=[DateTime]::UtcNow.ToString('o');sequence=$terminal.sequence;revision=$terminal.revision}
+        $oldReceipts[$receipt]=Get-UpdateHash (Read-UpdateBytes $fixture.root $receipt)
+    }
+    function New-MaintenanceTestRequest([string]$Operation,$Plan) {
+        $now=[DateTime]::UtcNow
+        $request=@{schema=1;purpose='gso-archive-maintenance-v1';id=[guid]::NewGuid().ToString();
+            target=$config.target;sessionId=$config.sessionId;sequence=$state.sequence;operation=$Operation;
+            createdUtc=$now.ToString('o');expiresUtc=$now.AddMinutes(15).ToString('o');
+            planId=$null;planSha256=$null}
+        if($Plan){$request.planId=$Plan.id;$request.planSha256=$Plan.planSha256}
+        return $request
+    }
+    function New-MaintenanceTestFrame($Request,[bool]$Tampered=$false) {
+        $body=[Text.Encoding]::UTF8.GetBytes(($Request|ConvertTo-Json -Compress))
+        $signature=if($Tampered){New-Object byte[] 384}else{$rsa.SignData($body,'SHA256')}
+        return ,([Text.Encoding]::UTF8.GetBytes((@{schema=1;manifestBase64=[Convert]::ToBase64String($body);
+            signatureBase64=[Convert]::ToBase64String($signature)}|ConvertTo-Json -Compress)))
+    }
+    function Read-MaintenanceTestResult($Request) {
+        return Read-UpdateJson $fixture.root (Join-Path $fixture.root ('public\maintenance-'+$Request.id+'.json'))
+    }
+    $gateway=Get-Content -LiteralPath (Join-Path $Workspace 'kit\updater\Gateway.ps1') -Raw
+    $gateway=$gateway.Replace('$root=''C:\ProgramData\GsoClientLabUpdater''','$root=$env:GSO_FIXTURE_UPDATER')
+    $gateway=$gateway.Replace('$lab=''C:\ProgramData\GsoClientLab''','$lab=$env:GSO_FIXTURE_LAB')
+    $bin=Join-Path $fixture.root 'bin'
+    foreach($name in 'Update.Common.ps1','Update.Engine.ps1','Gateway.Input.ps1'){
+        Copy-Item -LiteralPath (Join-Path $Workspace ('kit\updater\'+$name)) -Destination $bin
+    }
+    $gatewayPath=Join-Path $bin 'Fixture-Gateway.ps1'
+    [IO.File]::WriteAllText($gatewayPath,$gateway)
+    $fixture.config|Add-Member -NotePropertyName transportSid -NotePropertyValue ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+    Write-UpdateJson (Join-Path $bin 'config.json') $fixture.config
+    Publish-UpdateState $fixture.root $fixture.config $state
+    function Invoke-MaintenanceTestGateway([string]$Command,[byte[]]$Frame) {
+        $start=[Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
+        $start.Arguments='-NoProfile -File "'+$gatewayPath+'"'
+        $start.UseShellExecute=$false
+        $start.RedirectStandardInput=$true
+        $start.RedirectStandardOutput=$true
+        $start.EnvironmentVariables['GSO_FIXTURE_UPDATER']=$fixture.root
+        $start.EnvironmentVariables['GSO_FIXTURE_LAB']=$fixture.lab
+        $start.EnvironmentVariables['SSH_ORIGINAL_COMMAND']=$Command
+        $child=[Diagnostics.Process]::Start($start)
+        try{
+            if($Frame){$child.StandardInput.Write([Text.Encoding]::ASCII.GetString($Frame))}
+            $child.StandardInput.Close()
+            $output=$child.StandardOutput.ReadToEndAsync()
+            if(-not $child.WaitForExit(15000)){throw 'Gateway fixture exceeded timeout.'}
+            return @{code=$child.ExitCode;result=($output.GetAwaiter().GetResult()|ConvertFrom-Json)}
+        }finally{
+            if(-not $child.HasExited){$child.Kill()}
+            $child.Dispose()
+        }
+    }
+    $request=New-MaintenanceTestRequest 'Plan' $null
+    $badFrame=New-MaintenanceTestFrame $request $true
+    $stage='update-maintenance-stage '+$request.id
+    Check ((Invoke-MaintenanceTestGateway ($stage+' '+$badFrame.Length) $badFrame).code -eq 1) 'gateway rejects invalid signature despite reserved capacity'
+    [IO.File]::WriteAllBytes($slot,$badFrame)
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    Check (!(Test-Path -LiteralPath $slot) -and (Test-Path -LiteralPath $archive)) 'invalid signature cannot select an archive operation'
+    $invalid=New-MaintenanceTestRequest 'Execute' $null
+    Reject { Test-ArchiveMaintenanceEnvelope (New-MaintenanceTestFrame $invalid) $fixture.config $state } 'arbitrary operations rejected'
+    $invalid=New-MaintenanceTestRequest 'Plan' $null
+    $invalid.target='another-machine'
+    Reject { Test-ArchiveMaintenanceEnvelope (New-MaintenanceTestFrame $invalid) $fixture.config $state } 'another target rejected'
+    $invalid=New-MaintenanceTestRequest 'Plan' $null
+    $invalid.expiresUtc=[DateTime]::UtcNow.AddMinutes(-1).ToString('o')
+    $expiredFrame=New-MaintenanceTestFrame $invalid
+    $null=Test-ArchiveMaintenanceEnvelope $expiredFrame $fixture.config $state
+    [IO.File]::WriteAllBytes($slot,$expiredFrame)
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    Check ((Read-MaintenanceTestResult $invalid).status -ceq 'rejected') 'expired signature cannot execute'
+    $frame=New-MaintenanceTestFrame $request
+    $staged=Invoke-MaintenanceTestGateway ($stage+' '+$frame.Length) $frame
+    Check ($staged.code -eq 0 -and $staged.result.sha256 -ceq (Get-UpdateHash $frame)) 'gateway stages a signed request with the normal inbox full'
+    Check ((Invoke-MaintenanceTestGateway ($stage+' '+$frame.Length) $frame).code -eq 1) 'gateway will not overwrite a staged request'
+    Check ((Get-UpdateInboxInventory $fixture.root $fixture.config $state).entries -eq 16) 'maintenance slot is independent at full inbox capacity'
+    $script:busy=$true
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    Check (Test-Path -LiteralPath $slot) 'busy worker leaves authorized request pending'
+    $script:busy=$false
+    $watch=[Diagnostics.Stopwatch]::StartNew()
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    $planMilliseconds=$watch.ElapsedMilliseconds
+    $plan=Read-MaintenanceTestResult $request
+    Check ($plan.status -ceq 'planned' -and $plan.archived -eq 128 -and $plan.inboxEntries -eq 16 -and $plan.eligible -eq 14) 'plan verifies exact capacity without moving packages'
+    $remotePlan=Invoke-MaintenanceTestGateway ('update-maintenance-status '+$request.id)
+    Check ($remotePlan.code -eq 0 -and $remotePlan.result.planSha256 -ceq $plan.planSha256) 'gateway returns a digest-bound plan receipt'
+    Check (@(Get-ChildItem -LiteralPath $archive -File).Count -eq 128) 'plan keeps the active archive'
+    $wrongHash=New-MaintenanceTestRequest 'ApplyArchiveCapacity' $plan
+    $wrongHash.planSha256='F'*64
+    [IO.File]::WriteAllBytes($slot,(New-MaintenanceTestFrame $wrongHash))
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    Check ((Read-MaintenanceTestResult $wrongHash).status -ceq 'rejected') 'signed apply with wrong plan hash is rejected'
+    Check (Test-Path -LiteralPath $archive) 'wrong plan hash leaves the archive in place'
+    $changed=New-MaintenanceTestRequest 'ApplyArchiveCapacity' $plan
+    $archivedItem=Get-ChildItem -LiteralPath $archive -File|Select-Object -First 1
+    $before=[IO.File]::ReadAllBytes($archivedItem.FullName)
+    [IO.File]::AppendAllText($archivedItem.FullName,' ')
+    try{
+        [IO.File]::WriteAllBytes($slot,(New-MaintenanceTestFrame $changed))
+        Invoke-UpdateTick $fixture.root $fixture.lab
+        Check ((Read-MaintenanceTestResult $changed).status -ceq 'rejected') 'changed archive cannot be applied'
+    }finally{[IO.File]::WriteAllBytes($archivedItem.FullName,$before)}
+    $interrupted=Join-Path $sandbox 'archive-interrupt'
+    $null=New-Item -ItemType Directory -Path $interrupted
+    Copy-Item -LiteralPath $fixture.root -Destination $interrupted -Recurse
+    Copy-Item -LiteralPath $fixture.lab -Destination $interrupted -Recurse
+    $interruptedRoot=Join-Path $interrupted 'updater'
+    $interruptedLab=Join-Path $interrupted 'lab'
+    $interruptedApply=New-MaintenanceTestRequest 'ApplyArchiveCapacity' $plan
+    $interruptedResult=@{}
+    Invoke-ArchiveMaintenanceApply $interruptedRoot $interruptedLab $fixture.config $state $interruptedApply $interruptedResult
+    # Stop at the boundary between the move and the durable public receipt.
+    $missingReceipt=Join-Path $interruptedRoot ('public\maintenance-'+$interruptedApply.id+'.json')
+    Check ($interruptedResult.status -ceq 'applied' -and !(Test-Path -LiteralPath $missingReceipt)) 'interruption fixture reaches verified move before receipt'
+    Invoke-UpdateTick $interruptedRoot $interruptedLab
+    $interruptedState=Read-UpdateJson $interruptedRoot (Join-Path $interruptedRoot 'public\state.json')
+    $interruptedHeld=Join-Path $interruptedRoot ('private\completed-packages-held-'+$interruptedApply.id)
+    Check ($interruptedState.blocked -and $interruptedState.inbox.entries -eq 16) 'restart blocks without retiring inbox after a lost receipt'
+    Check (@(Get-ChildItem -LiteralPath $interruptedHeld -File).Count -eq 128 -and !(Test-Path -LiteralPath $missingReceipt)) 'restart preserves the held archive and does not invent a receipt'
+    $apply=New-MaintenanceTestRequest 'ApplyArchiveCapacity' $plan
+    $applyBytes=New-MaintenanceTestFrame $apply
+    [IO.File]::WriteAllBytes($slot,$applyBytes)
+    $watch.Restart()
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    $applyMilliseconds=$watch.ElapsedMilliseconds
+    $held=Join-Path $fixture.root ('private\completed-packages-held-'+$apply.id)
+    Check ((Read-MaintenanceTestResult $apply).status -ceq 'applied') 'matching signed plan is applied once'
+    Check (!(Test-Path -LiteralPath $archive) -and @(Get-ChildItem -LiteralPath $held -File).Count -eq 128) 'archive is held intact'
+    Check (@(Get-ChildItem -LiteralPath $inbox -File).Count -eq 16) 'apply keeps inbox untouched until the standard tick'
+    [IO.File]::WriteAllBytes($slot,$applyBytes)
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    Check (!(Test-Path -LiteralPath $slot) -and !(Test-Path -LiteralPath $archive)) 'replay is consumed without repeating the apply'
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    $current=Read-UpdateJson $fixture.root (Join-Path $fixture.root 'public\state.json')
+    Check ($current.sequence -eq 142 -and $current.inbox.entries -eq 2 -and $current.inbox.retained -eq 14) 'ordinary ticks free fourteen slots and preserve sequence'
+    Check (@($oldReceipts.Keys|Where-Object{(Get-UpdateHash (Read-UpdateBytes $fixture.root $_)) -cne $oldReceipts[$_]}).Count -eq 0) 'all prior receipts unchanged'
+    Write-UpdateJson (Join-Path $fixture.root 'private\archive-maintenance-active.json') @{id=$apply.id}
+    Invoke-UpdateTick $fixture.root $fixture.lab
+    Check ((Read-UpdateJson $fixture.root (Join-Path $fixture.root 'public\state.json')).blocked) 'an interrupted archive transaction blocks further ticks'
+    Check (@(Get-ChildItem -LiteralPath $held -File).Count -eq 128) 'interruption preserves the held archive'
+    $report=@{passed=$true;checks=$script:checks;runtime=$PSVersionTable.PSVersion.ToString();sandbox=$sandbox;realTasksChanged=$false;
+        networkUsed=$false;nativeInputSent=$false;maintenancePlanMilliseconds=$planMilliseconds;maintenanceApplyMilliseconds=$applyMilliseconds}
     if($ReportPath){$report|ConvertTo-Json|Set-Content -LiteralPath $ReportPath -Encoding UTF8}
     $report|ConvertTo-Json
 }finally{$rsa.Dispose()}

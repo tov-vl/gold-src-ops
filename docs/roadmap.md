@@ -1,7 +1,8 @@
 # GoldSrcOps Roadmap
 
-Updated on 2026-11-30 with the decision to retain daily PostgreSQL backups and
-the evidence that hourly Archive resumed.
+Updated on 2026-12-02 with remote maintenance acceptance for the client updater.
+The 2026-11-30 update recorded the decision to retain daily PostgreSQL backups
+and the evidence that hourly Archive resumed.
 The earlier repository planning baseline
 is `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`; runtime identities remain in their
 own release and acceptance records.
@@ -32,6 +33,9 @@ Development should advance a concrete operator or player outcome.
   [RU/EN weapon acceptance](client-guns-acceptance.md#fresh-renderer-required-matrix-accepted-on-2026-11-08)
   passed with process-bound OpenGL evidence. This is evidence for those
   scenarios, not arbitrary gameplay, performance or two-player balance.
+- [Remote archive capacity maintenance](client-updater-recovery.md#remote-archive-capacity-maintenance)
+  passed target acceptance. A signed plan and apply preserved 128 archived
+  packages and let the updater free 14 of 16 inbox slots over two ordinary ticks.
 - The [external Archive trigger rc.4](archive-trigger-progress.md#rc4-candidate-and-r3-acceptance)
   has accepted candidate and R3 evidence. Its [seven-day assessment](archive-trigger-progress.md#seven-day-assessment-on-2026-11-22)
   verified 168 of 168 hourly slots and independent Recovery.

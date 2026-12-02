@@ -60,6 +60,11 @@ function Invoke-LabEngineMigration([string]$Root,[string]$Lab,[string]$Package,$
     $configBefore=Read-UpdateBytes $Root $configPath
     $stateHash=Get-UpdateHash (Read-UpdateBytes $Root $statePath)
     $policyHash=Get-UpdateHash (Read-UpdateBytes $Lab (Join-Path $Lab 'policy.json'))
+    if($Expected.PSObject.Properties['configBeforeSha256'] -and
+       ((Get-UpdateHash $configBefore) -cne $Expected.configBeforeSha256 -or
+        $stateHash -cne $Expected.stateBeforeSha256 -or $policyHash -cne $Expected.policyBeforeSha256)){
+        throw 'Reviewed configuration, state or policy changed.'
+    }
     $engineAfter=Read-UpdateBytes $Package (Join-Path $Package 'Update.Engine.ps1')
     $gatewayAfter=Read-UpdateBytes $Package (Join-Path $Package 'Gateway.ps1')
     if((Get-UpdateHash $engineBefore) -cne $Expected.engineBeforeSha256 -or (Get-UpdateHash $engineAfter) -cne $Expected.engineAfterSha256 -or

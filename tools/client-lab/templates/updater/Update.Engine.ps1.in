@@ -82,7 +82,7 @@ function Get-UpdateInboxCandidate([string]$Root,$Item,$Config,$State) {
 function Get-UpdateInboxInventory([string]$Root,$Config,$State) {
     $inbox=Join-Path $Root 'inbox';$archive=Join-Path $Root 'private\completed-packages'
     Assert-UpdatePath $Root $inbox
-    $entries=@(Get-ChildItem -LiteralPath $inbox -Force)
+    $entries=@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object Name -CNE '_archive-maintenance.json')
     if($entries.Count -gt 16){throw 'Inbox exceeds its limit; local reconciliation required.'}
     $candidates=@()
     foreach($item in $entries){
@@ -148,6 +148,202 @@ function Assert-UpdateTrust([string]$Root,[string]$Lab,$Config) {
     Assert-UpdateWritableOnlyByAdmin (Join-Path $Root 'bin\config.json')
     if((Get-UpdateHash (Read-UpdateBytes $Lab (Join-Path $Lab 'policy.json'))) -cne $Config.policySha256){throw 'Lab policy drift; local review required.'}
 }
+function Test-ArchiveMaintenanceEnvelope([byte[]]$Bytes,$Config,$State) {
+    if($Bytes.Length -gt 8192){throw 'Maintenance envelope exceeds its limit.'}
+    $envelope=ConvertFrom-UpdateBytes $Bytes
+    Assert-UpdateShape $envelope @('schema','manifestBase64','signatureBase64')
+    if(-not (Test-UpdateInteger $envelope.schema) -or $envelope.schema -ne 1 -or
+       $envelope.manifestBase64 -isnot [string] -or $envelope.signatureBase64 -isnot [string]){throw 'Invalid maintenance envelope.'}
+    $manifestBytes=[Convert]::FromBase64String($envelope.manifestBase64)
+    $signature=[Convert]::FromBase64String($envelope.signatureBase64)
+    $rsa=New-UpdateVerifier
+    try{
+        $rsa.FromXmlString($Config.publicKeyXml)
+        if(-not $rsa.PublicOnly -or $rsa.KeySize -ne 3072 -or $signature.Length -ne 384 -or
+           -not $rsa.VerifyData($manifestBytes,'SHA256',$signature)){throw 'Maintenance signature rejected.'}
+    }finally{$rsa.Dispose()}
+    $manifest=ConvertFrom-UpdateBytes $manifestBytes
+    Assert-UpdateShape $manifest @('schema','purpose','id','target','sessionId','sequence','operation','createdUtc','expiresUtc','planId','planSha256')
+    Assert-UpdateId $manifest.id
+    if($manifest.purpose -cne 'gso-archive-maintenance-v1' -or
+       -not (Test-UpdateInteger $manifest.schema) -or $manifest.schema -ne 1 -or
+       $manifest.target -cne $Config.target -or $manifest.sessionId -cne $Config.sessionId -or
+       -not (Test-UpdateInteger $manifest.sequence) -or $manifest.sequence -ne $State.sequence -or
+       $manifest.operation -cnotin @('Plan','ApplyArchiveCapacity')){throw 'Maintenance scope rejected.'}
+    if($manifest.operation -ceq 'Plan'){
+        if($null -ne $manifest.planId -or $null -ne $manifest.planSha256){throw 'Plan must not reference another request.'}
+    }else{
+        Assert-UpdateId $manifest.planId
+        if($manifest.planId -ceq $manifest.id -or $manifest.planSha256 -isnot [string] -or
+           $manifest.planSha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Apply requires an exact plan reference.'}
+    }
+    return $manifest
+}
+function Assert-ArchiveMaintenanceFresh($Request,[DateTime]$Now=[DateTime]::UtcNow) {
+    $created=Get-UpdateUtc $Request.createdUtc
+    $expires=Get-UpdateUtc $Request.expiresUtc
+    if($created -gt $Now.AddMinutes(2) -or $expires -le $Now -or
+       $expires -le $created -or $expires -gt $created.AddMinutes(30)){throw 'Maintenance request is outside its validity window.'}
+}
+function Write-ArchiveMaintenanceRecord([string]$Path,$Value) {
+    if(Test-Path -LiteralPath $Path){throw 'Maintenance record already exists.'}
+    $bytes=[Text.Encoding]::UTF8.GetBytes(($Value|ConvertTo-Json -Depth 10 -Compress))
+    $temporary=$Path+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+    $stream=[IO.File]::Open($temporary,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+    try{[IO.File]::Move($temporary,$Path)}catch{
+        Remove-Item -LiteralPath $temporary -ErrorAction Stop
+        throw
+    }
+}
+function Get-ArchiveMaintenanceArchive([string]$Root,[string]$Archive,$Config,$State,[bool]$ValidateReceipts) {
+    Assert-UpdatePath $Root $Archive
+    Assert-UpdateWritableOnlyByAdmin $Archive
+    $items=@(Get-ChildItem -LiteralPath $Archive -Force|Sort-Object Name -CaseSensitive)
+    if($items.Count -ne 128){throw 'Expected a full protected package archive.'}
+    foreach($item in $items){
+        Assert-UpdateId $item.BaseName
+        Assert-UpdatePath $Root $item.FullName
+        Assert-UpdateWritableOnlyByAdmin $item.FullName
+        if($item.PSIsContainer -or $item.Extension -cne '.json'){throw 'Invalid retained package.'}
+        if($ValidateReceipts -and -not (Get-UpdateInboxCandidate $Root $item $Config $State)){throw 'Retained package receipt differs.'}
+        [ordered]@{
+            id=$item.BaseName
+            packageSha256=Get-UpdateHash (Read-UpdateBytes $Root $item.FullName)
+            receiptSha256=Get-UpdateHash (Read-UpdateBytes $Root (Join-Path $Root ('public\'+$item.Name)) 65536)
+        }
+    }
+}
+function Get-ArchiveMaintenanceDigest($Value) {
+    return Get-UpdateHash ([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $Value -Depth 8 -Compress)))
+}
+function Get-ArchiveMaintenanceSnapshot([string]$Root,[string]$Lab,$ArchiveEntries) {
+    $inbox=Join-Path $Root 'inbox'
+    Assert-UpdatePath $Root $inbox
+    $items=@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object Name -CNE '_archive-maintenance.json'|Sort-Object Name -CaseSensitive)
+    if($items.Count -ne 16){throw 'Expected a full normal update inbox.'}
+    $entries=foreach($item in $items){
+        Assert-UpdateId $item.BaseName
+        if($item.PSIsContainer -or $item.Extension -cne '.json' -or $item.BaseName -cin $ArchiveEntries.id){throw 'Invalid or duplicate inbox package.'}
+        $receiptPath=Join-Path $Root ('public\'+$item.Name)
+        $receiptBytes=Read-UpdateBytes $Root $receiptPath 65536
+        $receipt=ConvertFrom-UpdateBytes $receiptBytes
+        if($receipt.id -cne $item.BaseName -or $receipt.status -cnotin @('installed','rejected_preflight','rolled_back')){
+            throw 'An inbox package is not terminal.'
+        }
+        [ordered]@{
+            id=$item.BaseName
+            packageSha256=Get-UpdateHash (Read-UpdateBytes $Root $item.FullName)
+            receiptSha256=Get-UpdateHash $receiptBytes
+        }
+    }
+    return Get-ArchiveMaintenanceDigest ([ordered]@{
+        config=Get-UpdateHash (Read-UpdateBytes $Root (Join-Path $Root 'bin\config.json'))
+        state=Get-UpdateHash (Read-UpdateBytes $Root (Join-Path $Root 'private\state.json'))
+        policy=Get-UpdateHash (Read-UpdateBytes $Lab (Join-Path $Lab 'policy.json'))
+        archive=Get-ArchiveMaintenanceDigest $ArchiveEntries
+        inbox=Get-ArchiveMaintenanceDigest @($entries)
+    })
+}
+function Invoke-ArchiveMaintenanceApply([string]$Root,[string]$Lab,$Config,$State,$Request,$Result) {
+    $private=Join-Path $Root 'private'
+    $archive=Join-Path $private 'completed-packages'
+    $held=Join-Path $private ('completed-packages-held-'+$Request.id)
+    $active=Join-Path $private 'archive-maintenance-active.json'
+    $usedPlan=Join-Path $private ('maintenance-used-plan-'+$Request.planId+'.json')
+    $marker=Join-Path $Lab 'maintenance-revision-06.json'
+    $planBytes=Read-UpdateBytes $Root (Join-Path $private ('maintenance-plan-'+$Request.planId+'.json')) 8192
+    $plan=ConvertFrom-UpdateBytes $planBytes
+    if((Get-UpdateHash $planBytes) -cne $Request.planSha256 -or $plan.id -cne $Request.planId -or
+       $plan.sequence -ne $State.sequence -or (Get-UpdateUtc $plan.expiresUtc) -le [DateTime]::UtcNow -or
+       (Test-Path -LiteralPath $held) -or (Test-Path -LiteralPath $usedPlan)){throw 'Plan binding rejected.'}
+    $entries=@(Get-ArchiveMaintenanceArchive $Root $archive $Config $State $false)
+    if((Get-ArchiveMaintenanceSnapshot $Root $Lab $entries) -cne $plan.snapshotSha256){throw 'Planned predecessor changed.'}
+    Assert-ArchiveMaintenanceFresh $Request
+    Assert-UpdateWorkerIdle
+
+    $transaction=@{id=$Request.id;planId=$plan.id;planSha256=$Request.planSha256}
+    Write-ArchiveMaintenanceRecord $usedPlan $transaction
+    Write-ArchiveMaintenanceRecord $active $transaction
+    Write-ArchiveMaintenanceRecord $marker $transaction
+    $markerHash=Get-UpdateHash (Read-UpdateBytes $Lab $marker)
+    try{
+        Assert-UpdateWorkerIdle
+    }catch{
+        if((Get-UpdateHash (Read-UpdateBytes $Lab $marker)) -cne $markerHash){throw 'Maintenance marker changed.'}
+        Remove-Item -LiteralPath $marker -ErrorAction Stop
+        Remove-Item -LiteralPath $active -ErrorAction Stop
+        throw
+    }
+    [IO.Directory]::Move($archive,$held)
+    $preserved=@(Get-ArchiveMaintenanceArchive $Root $held $Config $State $false)
+    if((Get-ArchiveMaintenanceDigest $preserved) -cne (Get-ArchiveMaintenanceDigest $entries) -or
+       (Test-Path -LiteralPath $archive) -or
+       (Get-UpdateHash (Read-UpdateBytes $Lab $marker)) -cne $markerHash){throw 'Moved archive requires reconciliation.'}
+    Remove-Item -LiteralPath $marker -ErrorAction Stop
+    $Result.status='applied'
+    $Result.preserved=$preserved.Count
+    $Result.planId=$plan.id
+}
+function Invoke-ArchiveMaintenanceTick([string]$Root,[string]$Lab,$Config,$State) {
+    $path=Join-Path $Root 'inbox\_archive-maintenance.json'
+    Assert-UpdatePath $Root $path
+    if((Get-Item -LiteralPath $path -Force).PSIsContainer){throw 'Invalid maintenance slot type.'}
+    try{
+        $bytes=Read-UpdateBytes $Root $path 8192
+        $request=Test-ArchiveMaintenanceEnvelope $bytes $Config $State
+    }catch{
+        $cause=$_.Exception.GetBaseException()
+        if($cause -is [IO.IOException] -and ($cause.HResult -band 0xffff) -in @(32,33)){return}
+        # An invalid envelope cannot select a result path or privileged operation.
+        Remove-Item -LiteralPath $path -ErrorAction Stop
+        return
+    }
+    $private=Join-Path $Root 'private'
+    $active=Join-Path $private 'archive-maintenance-active.json'
+    $resultPath=Join-Path $Root ('public\maintenance-'+$request.id+'.json')
+    $claim=Join-Path $private ('maintenance-request-'+$request.id+'.json')
+    if((Test-Path -LiteralPath $resultPath) -or (Test-Path -LiteralPath $claim)){
+        Remove-Item -LiteralPath $path -ErrorAction Stop
+        return
+    }
+    $result=@{id=$request.id;operation=$request.operation;sequence=$State.sequence;status='rejected';utc=[DateTime]::UtcNow.ToString('o')}
+    try{Assert-ArchiveMaintenanceFresh $request}catch{
+        Write-ArchiveMaintenanceRecord $resultPath $result
+        Remove-Item -LiteralPath $path -ErrorAction Stop
+        return
+    }
+    if(Get-UpdateWorkerActivity){return}
+    Write-ArchiveMaintenanceRecord $claim @{id=$request.id;requestSha256=(Get-UpdateHash $bytes);utc=$result.utc}
+    Remove-Item -LiteralPath $path -ErrorAction Stop
+    try{
+        if($request.operation -ceq 'Plan'){
+            $archive=Join-Path $private 'completed-packages'
+            $entries=@(Get-ArchiveMaintenanceArchive $Root $archive $Config $State $true)
+            $snapshot=Get-ArchiveMaintenanceSnapshot $Root $Lab $entries
+            $inventory=Get-UpdateInboxInventory $Root $Config $State
+            if($inventory.eligible -lt 1){throw 'No eligible packages to retire.'}
+            Assert-ArchiveMaintenanceFresh $request
+            $planPath=Join-Path $private ('maintenance-plan-'+$request.id+'.json')
+            $expires=[DateTime]::UtcNow.AddHours(2).ToString('o')
+            Write-ArchiveMaintenanceRecord $planPath @{id=$request.id;sequence=$State.sequence;expiresUtc=$expires;snapshotSha256=$snapshot}
+            $result.planSha256=Get-UpdateHash (Read-UpdateBytes $Root $planPath 8192)
+            $result.expiresUtc=$expires
+            $result.inboxEntries=$inventory.entries
+            $result.archived=$entries.Count
+            $result.eligible=$inventory.eligible
+            $result.status='planned'
+        }else{
+            Invoke-ArchiveMaintenanceApply $Root $Lab $Config $State $request $result
+        }
+    }catch{
+        if(Test-Path -LiteralPath $active){$result.status='blocked_reconciliation'}
+        $result.failureType=$_.Exception.GetType().Name
+    }
+    Write-ArchiveMaintenanceRecord $resultPath $result
+    if($result.status -ceq 'applied'){Remove-Item -LiteralPath $active -ErrorAction Stop}
+    Publish-UpdateState $Root $Config $State (Test-Path -LiteralPath $active)
+}
 function Invoke-UpdateTick([string]$Root,[string]$Lab) {
     $config=Read-UpdateJson $Root (Join-Path $Root 'bin\config.json')
     $state=Read-UpdateJson $Root (Join-Path $Root 'private\state.json')
@@ -158,9 +354,16 @@ function Invoke-UpdateTick([string]$Root,[string]$Lab) {
     if(Test-Path -LiteralPath $active){Publish-UpdateState $Root $config $state $true;return}
     $retirementBlocked=Join-Path $Root 'private\inbox-retirement-blocked.json'
     if(Test-Path -LiteralPath $retirementBlocked){Publish-UpdateState $Root $config $state $true;return}
+    if(Test-Path -LiteralPath (Join-Path $Root 'private\archive-maintenance-active.json')){
+        Publish-UpdateState $Root $config $state $true;return
+    }
     $marker=Join-Path $Lab 'maintenance-revision-06.json'
     if((Test-Path -LiteralPath $marker) -or (Test-Path -LiteralPath (Join-Path $Lab 'maintenance-revision-07.json'))){
         Publish-UpdateState $Root $config $state $true;return
+    }
+    if(Test-Path -LiteralPath (Join-Path $Root 'inbox\_archive-maintenance.json')){
+        Invoke-ArchiveMaintenanceTick $Root $Lab $config $state
+        return
     }
     $workerIdle=(Get-ScheduledTask -TaskName GsoClientLab-Worker -TaskPath '\').State -ceq 'Ready'
     if($workerIdle){
@@ -171,7 +374,7 @@ function Invoke-UpdateTick([string]$Root,[string]$Lab) {
     }
     $inbox=Join-Path $Root 'inbox'
     Assert-UpdatePath $Root $inbox
-    $pending=@(Get-ChildItem -LiteralPath $inbox -Filter '*.json' -File | Sort-Object Name)
+    $pending=@(Get-ChildItem -LiteralPath $inbox -Filter '*.json' -File|Where-Object Name -CNE '_archive-maintenance.json'|Sort-Object Name)
     if($pending.Count -gt 16){throw 'Inbox exceeds its limit.'}
     foreach($item in $pending){
         if($item.BaseName -cnotmatch '\A[0-9a-f-]{36}\z'){continue}
