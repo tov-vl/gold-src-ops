@@ -11,6 +11,7 @@ import unittest
 
 MODULE = Path(__file__).resolve().parents[1] / "verify_updater_archive.py"
 CAPTURE = MODULE.with_name("capture_updater_archive_manifest.py")
+RESTORE_PLAN = MODULE.with_name("plan_updater_archive_restore.py")
 spec = importlib.util.spec_from_file_location("verify_updater_archive", MODULE)
 archive_review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(archive_review)
@@ -112,6 +113,19 @@ class UpdaterArchiveReconciliationTests(unittest.TestCase):
     def take_inventory(self, plan_sha=None):
         return self.run_capture("capture", self.snapshot, "--apply-id", APPLY_ID, "--plan-id", PLAN_ID,
                                 "--plan-sha256", plan_sha or self.manifest["planSha256"])
+
+    def run_restore_plan(self):
+        digest = self.write_json(self.manifest_path, self.manifest)
+        return subprocess.run(
+            [sys.executable, "-B", str(RESTORE_PLAN), str(self.snapshot),
+             "--manifest", str(self.manifest_path), "--manifest-sha256", digest],
+            capture_output=True, text=True, timeout=30,
+        )
+
+    def get_restore_plan(self):
+        result = self.run_restore_plan()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
 
     def prepare_binding(self):
         self.prepare_predecessor()
@@ -243,6 +257,72 @@ class UpdaterArchiveReconciliationTests(unittest.TestCase):
         result = self.run_capture("bind", manifest_path, "--predecessor-sha256", digest, "--claim", claim_path)
         self.assertEqual(result.returncode, 1)
         self.assertIn("Expected an unbound predecessor manifest", result.stderr)
+
+    def test_return_plan_names_only_the_verified_held_directory(self):
+        self.move_archive()
+        decision = self.get_restore_plan()
+        self.assertEqual(decision["action"], "review-held-archive-return")
+        self.assertTrue(decision["requiresFreshQuiescence"])
+        self.assertEqual(decision["sourceRelative"], f"updater/private/completed-packages-held-{APPLY_ID}")
+        self.assertEqual(decision["destinationRelative"], "updater/private/completed-packages")
+        self.assertFalse(self.archive.exists())
+        self.assertTrue(self.held.is_dir())
+        self.assertTrue(self.active_record.is_file())
+
+    def test_return_plan_preserves_in_place_archive(self):
+        decision = self.get_restore_plan()
+        self.assertEqual(decision["action"], "preserve-for-reconciliation")
+        self.assertEqual(decision["reason"], "archive-in-place")
+        self.assertNotIn("sourceRelative", decision)
+
+    def test_return_plan_preserves_applied_archive_and_receipt(self):
+        self.move_archive()
+        self.write_json(self.apply_receipt, {"id": APPLY_ID, "planId": PLAN_ID, "sequence": 142,
+                                             "operation": "ApplyArchiveCapacity", "status": "applied",
+                                             "preserved": 128})
+        decision = self.get_restore_plan()
+        self.assertEqual(decision["action"], "preserve-for-reconciliation")
+        self.assertEqual(decision["reason"], "held-with-applied-receipt")
+        self.assertNotIn("destinationRelative", decision)
+
+    def test_return_plan_preserves_held_archive_with_active_worker_marker(self):
+        self.move_archive()
+        self.write_json(self.worker_marker, self.binding)
+        decision = self.get_restore_plan()
+        self.assertEqual(decision["action"], "preserve-for-reconciliation")
+        self.assertEqual(decision["reason"], "additional-maintenance-marker")
+
+    def test_return_plan_preserves_held_archive_with_another_updater_lock(self):
+        self.move_archive()
+        self.write_json(self.private / "active.json", {})
+        decision = self.get_restore_plan()
+        self.assertEqual(decision["action"], "preserve-for-reconciliation")
+        self.assertEqual(decision["reason"], "additional-maintenance-marker")
+
+    def test_return_plan_requires_published_block(self):
+        self.move_archive()
+        self.write_json(self.public / "state.json", {"sequence": 142, "blocked": False})
+        decision = self.get_restore_plan()
+        self.assertEqual(decision["action"], "preserve-for-reconciliation")
+        self.assertEqual(decision["reason"], "published-block-unconfirmed")
+
+    def test_return_plan_rejects_both_archive_locations(self):
+        self.move_archive()
+        self.archive.mkdir()
+        result = self.run_restore_plan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("exactly one archive location", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_return_plan_rejects_mismatched_receipt(self):
+        self.move_archive()
+        self.write_json(self.apply_receipt, {"id": APPLY_ID, "planId": APPLY_ID, "sequence": 142,
+                                             "operation": "ApplyArchiveCapacity", "status": "applied",
+                                             "preserved": 128})
+        result = self.run_restore_plan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Public apply receipt does not match", result.stderr)
+        self.assertEqual(result.stdout, "")
 
 
 if __name__ == "__main__":

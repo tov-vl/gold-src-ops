@@ -253,3 +253,28 @@ A mismatch or missing required file returns a nonzero exit code.
 These are inspection results. Evaluate recovery from the complete private
 snapshot and the reviewed procedure above. The checker performs no recovery
 actions.
+
+### Review a held archive return
+
+Run the return planner on the same quiescent copy and independently pinned
+manifest. It verifies all 144 package and receipt pairs before reporting a
+decision.
+
+```powershell
+python -B tools/client-lab/plan_updater_archive_restore.py $snapshotDirectory --manifest $manifestPath --manifest-sha256 $manifestSha256
+```
+
+`review-held-archive-return` identifies the exact held directory and absent
+destination. It requires a verified held copy without an Apply receipt,
+published blocked status and no additional maintenance marker.
+`preserve-for-reconciliation` leaves the current placement in review. This
+includes an archive already in place, an applied receipt, or another guard
+that still needs review. A nonzero exit indicates missing or inconsistent
+evidence. Preserve both directories when both are present.
+
+For a candidate return, a local administrator reconfirms exclusive updater and
+worker idle state and verifies the current bytes again immediately before the
+reviewed move. Compare the returned archive, inbox and original receipts by
+SHA-256 afterward. Keep the claim, used Plan and active record with the
+historical receipts. A verified directory return leaves the updater blocked
+until the transaction is reconciled separately.
