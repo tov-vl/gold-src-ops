@@ -5,10 +5,10 @@ release steps.
 
 ## Next Priorities
 
-Planning baseline: 2026-11-22, after Archive trigger stable publication,
-private Steam rejoin acceptance and stable player storage 0.40.0. The
-[current roadmap](roadmap.md) owns scope, dependencies and completion criteria;
-the records below retain historical release evidence.
+The 2026-12-03 planning baseline is `main` at `1e3c610`, after the
+client-lab evidence and updater recovery changes. The
+[current roadmap](roadmap.md) owns scope, dependencies and completion criteria.
+The records below retain historical release evidence.
 
 1. When two independent human participants/accounts are available: run one
    controlled gameplay pilot, then select at most one map/spawn or mechanic
@@ -16,15 +16,33 @@ the records below retain historical release evidence.
    [result template](templates/gameplay-pilot-result.md) and
    [Russian participant brief](gameplay-pilot-participants-ru.md) are prepared; no human
    acceptance is claimed until a session is actually recorded.
-2. Keep the accepted client lab as a regression tool. Further monitoring UI,
-   plugins and infrastructure need a concrete operator or player problem.
-   Bots and 24-hour human activity aggregation remain deferred.
+2. While the human pilot is pending, add phase-specific diagnostics for the
+   unresolved public first-spawn observation. Prove process, window, console
+   and frame failure classifications on isolated fixtures before one new
+   public acceptance. See the [client-lab roadmap](roadmap.md#client-lab-evidence-and-updater-recovery).
+3. Use the accepted offline updater recovery procedure during relevant client
+   maintenance. Maintain hourly Archive, daily PostgreSQL backups and weekly
+   player-data backups. Follow their runbooks when a new slot or recovery
+   check fails.
 
-Archive observation and player availability do not block unrelated bounded
-work. The roadmap update is documentation-only; no runtime, schedule or gameplay
-change is implied.
+Further monitoring UI, plugins and infrastructure need a concrete operator
+or player problem. Bots and 24-hour human activity aggregation remain deferred.
 
 ## Current Status
+
+[PR #602](https://github.com/tov-vl/gold-src-ops/pull/602) added
+[offline first-spawn evidence verification](../tools/client-lab/README.md#offline-first-spawn-evidence)
+to `main`.
+The isolated 0.40.0 auto-team scenario has retained frame and server evidence.
+Public manual team selection remains pending. The last public observation
+reported `request_preflight_failed` and produced zero frames.
+
+[PR #604](https://github.com/tov-vl/gold-src-ops/pull/604) and
+[PR #605](https://github.com/tov-vl/gold-src-ops/pull/605) completed the
+[offline updater archive procedure](client-updater-recovery.md#offline-reconciliation-after-interruption).
+The 69 client-lab tests, eight disposable interruption rehearsals and the
+real Plan-expiry checks passed. The [push CI on `1e3c610`](https://github.com/tov-vl/gold-src-ops/actions/runs/47154674125)
+passed all nine applicable jobs.
 
 Accepted: [private Steam rejoin in the client lab](client-lab.md#live-steam-acceptance-on-2026-11-22).
 Two owned client launches had server-confirmed Steam authorization for one
