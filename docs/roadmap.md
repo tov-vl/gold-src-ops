@@ -1,8 +1,9 @@
 # GoldSrcOps Roadmap
 
-Updated on 2026-12-02 with remote maintenance acceptance for the client updater.
-The 2026-11-30 update recorded the decision to retain daily PostgreSQL backups
-and the evidence that hourly Archive resumed.
+Updated on 2026-12-03 against accepted `main` revision `1e3c610` and its
+[green push CI](https://github.com/tov-vl/gold-src-ops/actions/runs/47154674125).
+This update records the accepted client-lab evidence tools, the remaining
+public first-spawn work and the latest bounded Archive observations.
 The earlier repository planning baseline
 is `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`; runtime identities remain in their
 own release and acceptance records.
@@ -36,6 +37,16 @@ Development should advance a concrete operator or player outcome.
 - [Remote archive capacity maintenance](client-updater-recovery.md#remote-archive-capacity-maintenance)
   passed target acceptance. A signed plan and apply preserved 128 archived
   packages and let the updater free 14 of 16 inbox slots over two ordinary ticks.
+- The [offline updater recovery procedure](client-updater-recovery.md#offline-reconciliation-after-interruption)
+  now covers predecessor capture, binding the sender's Apply claim, independent
+  verification of an interrupted archive and review of a held directory return.
+  [PR #604](https://github.com/tov-vl/gold-src-ops/pull/604) and
+  [PR #605](https://github.com/tov-vl/gold-src-ops/pull/605) are in `main`.
+- The [offline first-spawn verifier](../tools/client-lab/README.md#offline-first-spawn-evidence)
+  from [PR #602](https://github.com/tov-vl/gold-src-ops/pull/602) checks the
+  isolated 0.40.0 scenario using two frames, an independent server observation
+  and a process-bound OpenGL review. Public manual team selection has its own
+  pending acceptance.
 - The [external Archive trigger rc.4](archive-trigger-progress.md#rc4-candidate-and-r3-acceptance)
   has accepted candidate and R3 evidence. Its [seven-day assessment](archive-trigger-progress.md#seven-day-assessment-on-2026-11-22)
   verified 168 of 168 hourly slots and independent Recovery.
@@ -68,6 +79,10 @@ roadmap owns future priorities; it is not a live production health report.
 
 | Order | Outcome | Dependency | Completion criterion |
 | --- | --- | --- | --- |
+| Product priority when participants are available | Validate the existing mode with two human players | Two independent Steam accounts and a controlled session | Use the prepared protocol and result form, record observed results and failures, and select at most one evidenced follow-up |
+| Next independent client-lab task | Identify the failed phase of public first-spawn observation | Existing signed runner and isolated fixtures | Safe, distinct diagnostics identify process attribution, window readiness, console observation and frame collection failures in fixture checks |
+| After the diagnosis | Accept one controlled public first-spawn observation | Fresh client and server preflight, reviewed diagnostics and verified evidence collection | Record connection, manual team selection, first spawn, `/rules` and `/guns` hints, process-bound OpenGL and cleanup, or preserve the exact failed phase |
+| During routine operations | Verify hourly Archive, daily PostgreSQL backups and weekly player-data backups | Existing schedules, observer and runbooks | Verify receipts on schedule and investigate a newly missed or unverified slot using the preserved history |
 | Completed | v2.131 command dispatcher health across Operator views | Accepted v2.130 observation contract | Independent API/Web and authenticated eight-source UI/report acceptance passed |
 | Assessment completed | Assess the external Archive trigger over seven days | Accepted rc.4, single automatic owner and independent observer | 168 slots verified, maximum success age 1h 2m 9s, zero closed coverage gaps and fresh independent Recovery |
 | Stable published | Archive trigger 2.132.0 | Accepted rc.4 and seven-day assessment | Signed stable tag at the candidate revision and independently verified byte-identical assets |
@@ -78,7 +93,6 @@ roadmap owns future priorities; it is not a live production health report.
 | Stable and production accepted | [Player-data process-crash recovery](player-storage-0.40.0-release.md) | Paired addon and i386 nVault, schema-2 guard transition | Full CI, production A2S/RCON, both independent Recover checks, same-byte stable ZIP verification |
 | Isolated acceptance completed | [One-hour logical-backup RPO for accepted telemetry](postgresql-backup.md#logical-backup-rpo-rehearsals) | Dedicated B2 test repository, separate reader and disposable PostgreSQL | After one missed 30-minute slot, the catch-up started at 45 minutes. Independent Recover measured a maximum verified recovery-point age of 45m 48.477s. |
 | Cross-provider test acceptance completed | [Recover from the reserve while the primary test path is unavailable](postgresql-backup.md#cross-provider-rehearsal) | Two dedicated S3 test repositories, isolated source and separate recovery host | All four restores and receipt admission completed during the controlled outage with the source stopped. The measured maximum recovery-point age was 48m 45.913s against a one-hour target. |
-| Protocol prepared; session pending | Validate the existing mode with two human players | Two independent participants/accounts and a controlled session | Use the prepared protocol/result form; a bounded pilot records observed results, failures and at most one evidenced follow-up |
 | After the pilot | Improve one evidenced gameplay problem | Pilot findings | One map/spawn adjustment or mechanic passes technical and player acceptance |
 | Later | Human activity analysis and community growth | Real visits and an agreed observation window | Decisions use actual human activity with explicit coverage limits |
 
@@ -90,6 +104,36 @@ The [server preflight](gameplay-pilot.md#freeze-immediately-before-playing)
 provides a repeatable read-only snapshot immediately before the session.
 Its [first completed sample](gameplay-pilot.md#server-preflight-evidence-on-2026-11-22)
 matched all 77 checks with zero players and bots.
+
+## Client Lab Evidence And Updater Recovery
+
+The last controlled public trial launched the game process and reported
+`request_preflight_failed` during public observation with an empty frame set.
+Its exact failure phase remains open. Use the existing runner to distinguish
+process ownership, window readiness, console observation and frame collection.
+Keep the phase and its timing in the result and retain sensitive evidence in
+the private operator record. Check each failure outcome on an isolated fixture
+before admitting one new public trial. The trial can measure time from
+connection to first spawn and check the `/rules` and `/guns` hints with one
+owned client. The two-player pilot uses its own participant and preflight
+gates.
+
+The signed capacity operation from
+[PR #603](https://github.com/tov-vl/gold-src-ops/pull/603) has target acceptance
+recorded in the [updater runbook](client-updater-recovery.md#target-acceptance---2026-12-02).
+The later [held archive return planner](client-updater-recovery.md#review-a-held-archive-return)
+passed 69 client-lab tests and eight interruption cases on Windows PowerShell
+5.1 and PowerShell 7, including two large-archive cases. A separate wall-clock
+rehearsal verified rejection of a fresh Apply after Plan expiry. The rehearsals
+used disposable copies and kept the active block and original receipts through
+restart. At the next relevant maintenance, collect and pin the predecessor
+before sending Apply and preserve the local claim with the signed request's
+digest for reconciliation.
+
+Browser Smoke passed four full local runs, including two resource-limited
+runs, and the first-attempt PR and main CI for
+[PR #605](https://github.com/tov-vl/gold-src-ops/pull/605). A recurring failure
+would warrant investigation on its exact revision and runner.
 
 ## Accepted v2.131 Operator Command Dispatcher Health
 
@@ -165,6 +209,15 @@ and claim history were retained. Both consecutive slots, 20:53 and 21:53 MSK,
 passed independent Recovery with matching segment SHA-256 and reproducible
 reports. The [runbook records the two runs and the exact coverage gap](archive-trigger-rollout.md#forward-archive-resumption-on-2026-11-30).
 The seven-day assessment still describes its original observation window.
+
+On 2026-12-02, the 21:53, 22:53 and 23:53 MSK slots passed writer and receipt
+checks. On 2026-12-03, all five hourly slots from 14:53 to 18:53 MSK passed.
+Each of those five runs started two seconds after its slot. The maximum
+interval between validated receipts was 1h 00m 11s, and the five requested
+windows covered 28 continuous hours. This observation covers the writer and
+requested window boundaries. Independent Recovery and source completeness
+retain their own checks. See the [first](https://github.com/tov-vl/gold-src-ops/actions/runs/47100176736)
+and [last observed runs](https://github.com/tov-vl/gold-src-ops/actions/runs/47143906824).
 
 The 24-hour export window is unrelated to the deferred 24-hour human activity
 aggregation. Neither scheduling changes nor successful Recovery can reconstruct
@@ -300,6 +353,12 @@ bounded rollback. Avoid duplicating the existing rank and persistence system.
   require a demonstrated player need. Do not accumulate mechanics in advance.
 - Generic engine support, service extraction, a broker or infrastructure
   expansion: require observed scaling, ownership or failure-isolation pressure.
+- Automated live updater archive return or expanded client access requires a
+  concrete recovery need and its own authority and rollback review. Use the
+  operator-reviewed offline procedure for the current recovery scope.
+- More frequent PostgreSQL backups or a second production storage provider
+  require a changed recovery objective. The daily decision remains the
+  production baseline.
 - Sandbox entitlements and payments: not near-term priorities; real payments
   remain outside scope pending a separate product decision and sandbox work.
 
