@@ -196,10 +196,36 @@ and unblocked at the same sequence and revision.
 Keep the updater and worker quiescent when collecting the private snapshot.
 Use a copy whose top-level directories are `updater` and `lab`, with the
 updater's `bin`, `inbox`, `private` and `public` directories preserved.
-Record the original Apply request and plan IDs, the maintenance envelope digest,
-and the expected predecessor and package digests before Apply. Bind the
-expected manifest to an independently recorded SHA-256. Deriving it from the
-interrupted copy would leave the predecessor unverified.
+
+After Plan and before sending Apply, choose the Apply ID and capture the
+predecessor from a quiescent copy. Take the Plan ID and SHA-256 from the verified
+`planned` receipt. The capture checks the package and receipt bytes against the
+Plan's pinned predecessor digest and rejects a snapshot with evidence that this
+Apply has already started. Run the evidence commands in PowerShell 7 on the
+controller.
+
+```powershell
+$predecessor = python -B tools/client-lab/capture_updater_archive_manifest.py capture $preApplySnapshot --apply-id $applyId --plan-id $planId --plan-sha256 $planSha256
+if ($LASTEXITCODE -ne 0) { throw 'Predecessor capture failed.' }
+$predecessor | Out-File -LiteralPath $predecessorPath -Encoding utf8NoBOM -NoClobber -ErrorAction Stop
+$predecessorSha256 = (Get-FileHash -LiteralPath $predecessorPath -Algorithm SHA256).Hash
+```
+
+Keep that hash in the private operator record before sending Apply with the same
+ID. The controller writes a local `<apply-id>.claim.json` before transmission.
+Use that claim from the controller's receipt directory, including after a
+transport timeout. The bind step pins the original inventory and adds the
+signed request digest from the matching local claim.
+
+```powershell
+$manifest = python -B tools/client-lab/capture_updater_archive_manifest.py bind $predecessorPath --predecessor-sha256 $predecessorSha256 --claim $localApplyClaim
+if ($LASTEXITCODE -ne 0) { throw 'Apply claim binding failed.' }
+$manifest | Out-File -LiteralPath $manifestPath -Encoding utf8NoBOM -NoClobber -ErrorAction Stop
+$manifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
+```
+
+Record the final manifest hash independently of the interrupted copy. The
+capture and bind commands read their inputs and emit JSON.
 
 The manifest has `schema=1`, `id`, `planId`, `planSha256`,
 `requestSha256`, and the predecessor `sequence`. Its `pins` object records
@@ -227,3 +253,28 @@ A mismatch or missing required file returns a nonzero exit code.
 These are inspection results. Evaluate recovery from the complete private
 snapshot and the reviewed procedure above. The checker performs no recovery
 actions.
+
+### Review a held archive return
+
+Run the return planner on the same quiescent copy and independently pinned
+manifest. It verifies all 144 package and receipt pairs before reporting a
+decision.
+
+```powershell
+python -B tools/client-lab/plan_updater_archive_restore.py $snapshotDirectory --manifest $manifestPath --manifest-sha256 $manifestSha256
+```
+
+`review-held-archive-return` identifies the exact held directory and absent
+destination. It requires a verified held copy without an Apply receipt,
+published blocked status and no additional maintenance marker.
+`preserve-for-reconciliation` leaves the current placement in review. This
+includes an archive already in place, an applied receipt, or another guard
+that still needs review. A nonzero exit indicates missing or inconsistent
+evidence. Preserve both directories when both are present.
+
+For a candidate return, a local administrator reconfirms exclusive updater and
+worker idle state and verifies the current bytes again immediately before the
+reviewed move. Compare the returned archive, inbox and original receipts by
+SHA-256 afterward. Keep the claim, used Plan and active record with the
+historical receipts. A verified directory return leaves the updater blocked
+until the transaction is reconciled separately.
