@@ -45,8 +45,9 @@ Development should advance a concrete operator or player outcome.
 - The [offline first-spawn verifier](../tools/client-lab/README.md#offline-first-spawn-evidence)
   from [PR #602](https://github.com/tov-vl/gold-src-ops/pull/602) checks the
   isolated 0.40.0 scenario using two frames, an independent server observation
-  and a process-bound OpenGL review. Public manual team selection has its own
-  pending acceptance.
+  and a process-bound OpenGL review. The separate
+  [manual first-spawn scenario](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
+  passed on the isolated 0.40.0 fixture and in one public run on 2026-12-04.
 - The [external Archive trigger rc.4](archive-trigger-progress.md#rc4-candidate-and-r3-acceptance)
   has accepted candidate and R3 evidence. Its [seven-day assessment](archive-trigger-progress.md#seven-day-assessment-on-2026-11-22)
   verified 168 of 168 hourly slots and independent Recovery.
@@ -80,8 +81,7 @@ roadmap owns future priorities; it is not a live production health report.
 | Order | Outcome | Dependency | Completion criterion |
 | --- | --- | --- | --- |
 | Product priority when participants are available | Validate the existing mode with two human players | Two independent Steam accounts and a controlled session | Use the prepared protocol and result form, record observed results and failures, and select at most one evidenced follow-up |
-| Next independent client-lab task | Identify the failed phase of public first-spawn observation | Existing signed runner and isolated fixtures | Safe, distinct diagnostics identify process attribution, window readiness, console observation and frame collection failures in fixture checks |
-| After the diagnosis | Accept one controlled public first-spawn observation | Fresh client and server preflight, reviewed diagnostics and verified evidence collection | Record connection, manual team selection, first spawn, `/rules` and `/guns` hints, process-bound OpenGL and cleanup, or preserve the exact failed phase |
+| During client changes | Maintain the [first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection) | Existing signed runner, captured-frame replay and isolated fixture | Verify that initial choices stop at spawn, then review `/rules`, `/guns` and process-bound OpenGL when live acceptance is needed |
 | During routine operations | Verify hourly Archive, daily PostgreSQL backups and weekly player-data backups | Existing schedules, observer and runbooks | Verify receipts on schedule and investigate a newly missed or unverified slot using the preserved history |
 | Completed | v2.131 command dispatcher health across Operator views | Accepted v2.130 observation contract | Independent API/Web and authenticated eight-source UI/report acceptance passed |
 | Assessment completed | Assess the external Archive trigger over seven days | Accepted rc.4, single automatic owner and independent observer | 168 slots verified, maximum success age 1h 2m 9s, zero closed coverage gaps and fresh independent Recovery |

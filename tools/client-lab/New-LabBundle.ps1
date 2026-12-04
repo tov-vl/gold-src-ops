@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory = $true)][string]$ProfilePath,
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
     [string]$GunsBaselinePath,
-    [string]$RendererRecoveryPlanPath
+    [string]$RendererRecoveryPlanPath,
+    [string]$FirstSpawnPlanPath
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'Lab.Tooling.psm1') -Force
@@ -43,6 +44,40 @@ if($guns.Count){foreach($language in @('ru','en')){foreach($name in @('primary-d
     $key=$name+'-'+$language;$orderedGuns[$key]=$guns[$key]
 }}}
 $tokens.GUNS_BASELINES = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($orderedGuns | ConvertTo-Json -Compress)))
+$tokens.FIRST_SPAWN_PLAN = ''
+if ($FirstSpawnPlanPath) {
+    $item = Get-Item -LiteralPath $FirstSpawnPlanPath
+    if ($item.PSIsContainer -or $item.Length -gt 4096 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Invalid first-spawn plan file.'
+    }
+    $plan = [IO.File]::ReadAllText($item.FullName) | ConvertFrom-Json
+    Assert-LabShape $plan @('schema','id','expiresUtc','address','port','name')
+    if (($plan.schema -isnot [int] -and $plan.schema -isnot [long]) -or $plan.schema -ne 1 -or
+        $plan.id -isnot [string] -or $plan.id -cnotmatch '\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z' -or
+        [guid]$plan.id -eq [guid]::Empty -or $plan.name -isnot [string] -or $plan.name -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9 ._-]{1,61}[A-Za-z0-9]\z' -or
+        ($plan.port -isnot [int] -and $plan.port -isnot [long]) -or $plan.port -notin @(27015,27025) -or $guns.Count -ne 8) {
+        throw 'First-spawn plan requires a fixed job, server and eight reviewed weapons baselines.'
+    }
+    $ip = $null
+    if ($plan.address -isnot [string] -or ![Net.IPAddress]::TryParse($plan.address, [ref]$ip) -or
+        $ip.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetwork -or $plan.address -cne $ip.ToString()) {
+        throw 'First-spawn endpoint must be a canonical IPv4 address.'
+    }
+    $octets = $ip.GetAddressBytes()
+    if ($octets[0] -in @(0,127) -or $octets[0] -ge 224 -or ($plan.port -eq 27025 -and $plan.address -cne $profile.sourceAddress)) {
+        throw 'First-spawn endpoint is outside the fixed game or fixture route.'
+    }
+    $expires = if ($plan.expiresUtc -is [DateTime]) { $plan.expiresUtc.ToUniversalTime() } else {
+        [DateTime]::ParseExact($plan.expiresUtc, 'yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture,
+            [Globalization.DateTimeStyles]'AssumeUniversal,AdjustToUniversal')
+    }
+    $now = [DateTime]::UtcNow
+    if ($expires -le $now -or $expires -gt $now.AddMinutes(45)) { throw 'First-spawn plan must expire within 45 minutes.' }
+    $plan.expiresUtc = $expires.ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture)
+    $tokens.FIRST_SPAWN_PLAN = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($plan | ConvertTo-Json -Compress)))
+}
+$scenario = Join-Path $PSScriptRoot 'templates/scenario/FirstSpawn.ps1.in'
+$tokens.FIRST_SPAWN_SCENARIO = Expand-LabTemplate ([IO.File]::ReadAllText($scenario)) $tokens
 New-Item -ItemType Directory -Path $output -ErrorAction Stop | Out-Null
 foreach ($area in @('code','controller','updater')) {
     $destination = if ($area -eq 'controller') { Join-Path $output 'kit' } else { Join-Path $output ('kit/' + $area) }

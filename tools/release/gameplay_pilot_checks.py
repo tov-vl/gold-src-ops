@@ -216,6 +216,8 @@ def runtime_observations(replies, profile, expected_cvars):
         actual = cvar(replies.get(field, ''), field)
         if field == 'mapchangecfgfile':
             actual = value_if_matches(actual, r'[A-Za-z0-9_.-]{1,64}')
+        elif field == 'humans_join_team':
+            actual = value_if_matches(actual, r'(?:any|T|CT)')
         else:
             actual = value_if_matches(actual, NUMBER)
             actual = format(Decimal(actual).normalize(), 'f') if actual is not None else None
@@ -253,7 +255,10 @@ def control_plane(profile, protocol, expected_cvars):
     password = protocol.read_password(io.BytesIO(trusted(Path(mounts[0]['Source']), 130, owner=1654, mode=0o400)))
     address = (target['host'], target['port'])
     replies = {}
-    for command in protocol.PILOT_COMMANDS:
+    commands = protocol.PILOT_COMMANDS
+    if set(expected_cvars).issuperset(protocol.FIRST_SPAWN_CVARS):
+        commands += protocol.FIRST_SPAWN_CVARS
+    for command in commands:
         response = observed(lambda: protocol.query_pilot(address, password, command))
         if response is None:
             # A transport or authentication failure ends the command sequence.
@@ -274,7 +279,8 @@ def remote_main(role, profile, protocol, expected_cvars):
         if role == 'game':
             result = game_host(profile)
         else:
-            require(role == 'runtime' and set(expected_cvars) == set(protocol.PILOT_CVARS) - {'mp_timeleft'})
+            pilot = set(protocol.PILOT_CVARS) - {'mp_timeleft'}
+            require(role == 'runtime' and set(expected_cvars) in (pilot, pilot.union(protocol.FIRST_SPAWN_CVARS)))
             result = control_plane(profile, protocol, expected_cvars)
         print(json.dumps(result, separators=(',', ':')))
     except Exception:

@@ -1,5 +1,9 @@
 #requires -Version 5.1
-function Assert-LabInteractionBindings([string]$GameRoot) {
+function Assert-LabInteractionBindings([string]$GameRoot,[switch]$FirstSpawn) {
+    $keys=if($FirstSpawn){'u|0'}else{'F5|u|s|a'}
+    $required=if($FirstSpawn){@(@('u','messagemode2'),@('0','slot10'))}else{
+        @(@('f5','snapshot'),@('u','messagemode2'),@('s','+back'),@('a','+moveleft'))
+    }
     $path=Join-Path $GameRoot 'cstrike\config.cfg'
     foreach($item in @($GameRoot,(Join-Path $GameRoot 'cstrike'),$path)) {
         if((Get-Item -LiteralPath $item).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked binding input.'}
@@ -8,12 +12,12 @@ function Assert-LabInteractionBindings([string]$GameRoot) {
     if($item.Length -gt 256KB){throw 'Binding input too large.'}
     $bindings=@{}
     foreach($line in [IO.File]::ReadAllLines($path)) {
-        $target=[regex]::Match($line,'(?i)^\s*bind\s+(?:"(F5|u|s|a)"|(F5|u|s|a))(?=\s|$)')
-        $match=[regex]::Match($line,'(?i)^\s*bind\s+"(F5|u|s|a)"\s+"([^"\r\n]{1,128})"\s*$')
+        $target=[regex]::Match($line,('(?i)^\s*bind\s+(?:"({0})"|({0}))(?=\s|$)' -f $keys))
+        $match=[regex]::Match($line,('(?i)^\s*bind\s+"({0})"\s+"([^"\r\n]{{1,128}})"\s*$' -f $keys))
         if($target.Success -and -not $match.Success){throw 'A fixed binding contains unsupported syntax; no input will be sent.'}
         if($match.Success){$bindings[$match.Groups[1].Value.ToLowerInvariant()]=$match.Groups[2].Value}
     }
-    foreach($pair in @(@('f5','snapshot'),@('u','messagemode2'),@('s','+back'),@('a','+moveleft'))) {
+    foreach($pair in $required) {
         if(-not $bindings.ContainsKey($pair[0]) -or $bindings[$pair[0]] -cne $pair[1]){throw 'Required fixed game binding is unavailable; no binding will be changed.'}
     }
 }
@@ -106,8 +110,8 @@ function Get-LabWindowGuardObservation($Window) {
         activationAttempted=[bool]$Window.ActivationAttempted;activationAccepted=$Window.ActivationAccepted}
 }
 
-function Save-LabOwnedWindowFrame($Window,$Result,[string]$Destination) {
-    $bytes=$Window.CaptureFrame()
+function Save-LabOwnedWindowFrame($Window,$Result,[string]$Destination,[byte[]]$Bytes) {
+    if($null -eq $Bytes){$Bytes=$Window.CaptureFrame()}
     $stream=New-Object IO.MemoryStream(,$bytes)
     try{$bitmap=Read-LabBitmapInfo $stream 1920 1200}finally{$stream.Dispose()}
     $number=@($Result.images).Count+1
@@ -251,6 +255,14 @@ function Invoke-LabRulesInteraction([string]$Root,$Policy,$Job,$Result,[hashtabl
 #requires -Version 5.1
 $script:LabGunsBaselines = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{GUNS_BASELINES}}')) | ConvertFrom-Json
 function ConvertFrom-LabRunnerCommand([string]$Command) {
+    $firstSpawn=[regex]::Match($Command,'\Apublic-first-spawn ([0-9a-f-]{36})\z')
+    if($firstSpawn.Success){
+        $id=$firstSpawn.Groups[1].Value
+        Assert-LabId $id
+        if(!$script:LabPublicFirstSpawn -or $id -cne $script:LabPublicFirstSpawn.id -or
+            [DateTime]::UtcNow -ge (ConvertTo-LabUtc $script:LabPublicFirstSpawn.expiresUtc)){throw 'First-spawn attempt is unavailable.'}
+        return @{operation='public-first-spawn';id=$id}
+    }
     $rejoin=[regex]::Match($Command,'\A(guns-round|guns-rejoin|guns-steam-round|guns-observe) ([0-9a-f-]{36})\z')
     if($rejoin.Success){Assert-LabId $rejoin.Groups[2].Value;return @{operation=$rejoin.Groups[1].Value;id=$rejoin.Groups[2].Value;language='en'}}
     $checkpoint=[regex]::Match($Command,'\Acheckpoint ([0-9a-f-]{36}) (primary-exit|primary-reopened|pistol-selected-close|pistol-exit)\z')
@@ -270,6 +282,7 @@ function Get-LabRejoinPhase($Job) {
 }
 
 function Assert-LabRunnerJob($Job) {
+    if($Job.action -ceq 'public-first-spawn'){Assert-LabFirstSpawnJob $Job;return}
     $fields=@($Job.PSObject.Properties.Name|Sort-Object)
     if('rejoinPhase' -cin $fields){
         $phase=Get-LabRejoinPhase $Job
@@ -308,6 +321,7 @@ function Get-LabAutonomousProfile($Job) {
 
 function New-LabRunnerInteractionProgram($Job) {
     Assert-LabRunnerJob $Job
+    if($Job.action -ceq 'public-first-spawn'){return ''}
     if($Job.action -ceq 'capture-guns' -or ($Job.action -ceq 'verify-panel' -and $Job.panel -ceq 'guns')){return New-LabGunsProgram $Job}
     if($Job.action -ceq 'verify-rules'){return New-LabInteractionProgram $Job}
     $capture=[pscustomobject]@{id=$Job.id;createdUtc=$Job.createdUtc;action='capture-panel';panel=(Get-LabInteractionPanel $Job);language=$Job.language}
@@ -343,6 +357,7 @@ function Get-LabRunnerFixtureReady($Policy,$Job) {
 }
 
 function Get-LabRunnerLaunchArguments($Job,[string]$ConfigName) {
+    if($Job.action -ceq 'public-first-spawn'){return Get-LabFirstSpawnLaunchArguments $Job $ConfigName}
     if($Job.action -cin @('verify-panel','capture-guns')){
         Assert-LabRunnerJob $Job
         $arguments=Get-LabLaunchArguments ([pscustomobject]@{action='capture-panel'}) $ConfigName
@@ -356,6 +371,7 @@ function Get-LabRunnerLaunchArguments($Job,[string]$ConfigName) {
 }
 
 function Get-LabRunnerImageLimit($Job) {
+    if($Job.action -ceq 'public-first-spawn'){return 3}
     if($Job.action -ceq 'capture-guns'){
         if((Get-LabRejoinPhase $Job) -ceq 'observe'){return 1}
         return 4
@@ -365,6 +381,7 @@ function Get-LabRunnerImageLimit($Job) {
 }
 
 function Get-LabRunnerCaptureLabels($Job) {
+    if($Job.action -ceq 'public-first-spawn'){return @('first-spawn-menu','rules','guns')}
     if($Job.action -ceq 'capture-guns'){
         if((Get-LabRejoinPhase $Job) -ceq 'observe'){return @('authorized-spawn')}
         return @('primary-default','pistol-default','primary-selected','pistol-selected')
@@ -375,6 +392,7 @@ function Get-LabRunnerCaptureLabels($Job) {
 }
 
 function Get-LabAutonomousMode([string]$Root,$Job) {
+    if($Job.action -ceq 'public-first-spawn'){return $true}
     $directory=Join-Path $Root 'queue\steps'
     if((Get-Item -LiteralPath $directory).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked mode directory.'}
     $path=Join-Path $directory ($Job.id+'.autonomous.json')
@@ -472,6 +490,10 @@ function Assert-LabAutoVisual($Assessment,[int]$FrameNumber) {
 function New-LabAutoPhaseClaim([string]$Destination,$Job,[string]$Phase,[string]$Hash) {
     $allowed=@('ok-first','controls','reopen','ok-last','guns-menu-open','guns-setup-open-settings','guns-setup-open-languages','guns-setup-language-ru','guns-setup-language-en','guns-setup-close-player-menu','guns-setup-ack-ru','guns-setup-ack-en','guns-capture-primary-default','guns-capture-pistol-default','guns-capture-primary-selected','guns-capture-pistol-selected','guns-baseline-select-primary','guns-baseline-select-pistol','guns-baseline-repeat-primary','guns-baseline-reopen')
     if((Get-LabRejoinPhase $Job) -cin @('round','steam-round')){$allowed+=@('guns-warmup-open','guns-warmup-close')}
+    if($Job.action -ceq 'public-first-spawn'){
+        Assert-LabFirstSpawnJob $Job
+        $allowed=@('public-welcome-ok','public-initial-team','public-initial-class')
+    }
     if($Phase -cnotin $allowed -or $Hash -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Invalid fixed phase claim.'}
     if((Get-Item -LiteralPath $Destination).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked phase destination.'}
     $path=Join-Path $Destination ('auto-phase-'+$Phase+'.json')
@@ -1141,3 +1163,5 @@ function Get-LabTerminalArchiveCandidates([string]$Root, [switch]$RetainedPrelau
         @{id=$job.id;sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash}
     }
 }
+
+{{FIRST_SPAWN_SCENARIO}}

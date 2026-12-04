@@ -202,6 +202,28 @@ namespace GsoLab.Checks
             foreach (var message in port.Messages) { Require(message.Data == (516 | (936 << 16)), "Fixed client coordinates."); }
             Require(port.Messages[1].Word == 1 && port.Messages[2].Word == 0 && port.Reads == 3, "Mouse state and per-message guard.");
 
+            port = new FakeWindowPort(); window = new GameWindow(port); window.ChooseInitialAdmissionItem();
+            Require(port.Messages.Count == 3 && port.Messages[0].Id == 0x200 && port.Messages[1].Id == 0x201 &&
+                port.Messages[2].Id == 0x202 && port.Messages.TrueForAll(message => message.Data == (505 | (316 << 16))),
+                "First-spawn selection is a fixed click without any key or console command.");
+            port = new FakeWindowPort { State = { Foreground = false } }; window = new GameWindow(port);
+            Refused(window.ChooseInitialAdmissionItem, "No initial selection on a background window.");
+
+            port = new FakeWindowPort { State = { Width = 640, Height = 480 } }; window = new GameWindow(port);
+            port.BeforeRead = observed =>
+            {
+                if (observed.Reads != 2) { return; }
+                observed.State.Width = 1920;
+                observed.State.Height = 1200;
+            };
+            window.WaitForFirstSpawnWindow();
+            Require(port.Reads == 2 && port.Delays.Count == 1 && port.Delays[0] == 200 && port.Messages.Count == 0,
+                "The first-spawn window may resize before any input.");
+            port = new FakeWindowPort { State = { WindowCount = 2 } }; window = new GameWindow(port);
+            Refused(window.WaitForFirstSpawnWindow, "Ambiguous window ownership must fail immediately.");
+            Require(port.Reads == 1 && port.Delays.Count == 0, "An ambiguous startup window is not polled for recovery.");
+            Require(!RussianWeaponMenuGate.Matches(bytes: null), "Absent weapon-menu pixels cannot confirm first spawn.");
+
             port = new FakeWindowPort(); window = new GameWindow(port); window.MoveControls();
             Require(port.Messages.Count == 4 && port.Messages[0].Word == 0x53 && port.Messages[2].Word == 0x41, "Only S and A movement.");
             Require(port.Delays.Count == 2 && port.Delays[0] == 250 && port.Delays[1] == 250, "Bounded movement duration.");

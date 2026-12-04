@@ -53,9 +53,10 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
     New-Item -ItemType Directory -Path $paths.result -ErrorAction Stop | Out-Null
     $result = [ordered]@{ id = $job.id; action = $job.action; status = 'claimed'; stage = 'preflight'; launchRequested = $false; gamePid = $null; gameStartedUtc = $null; images = @(); rendererVerified = $false; acceptancePassed = $false; panelVerified = $false; languageVerified = $false; fixture = $null; cleanupVerified = $false; failureStage = $null; labels = @('scene','scene') }
     if(-not $expired){$result.labels = @(Get-LabRunnerCaptureLabels $job)}
+    $firstSpawn = $job.action -ceq 'public-first-spawn'
     $result.gameSessionId=$policy.gameSessionId
-    $result.expectedWidth = $(if ($job.action -cin @('capture-panel','capture-guns','verify-rules','verify-panel')) { 1920 } else { 1280 })
-    $result.expectedHeight = $(if ($job.action -cin @('capture-panel','capture-guns','verify-rules','verify-panel')) { 1200 } else { 800 })
+    $result.expectedWidth = $(if ($firstSpawn -or $job.action -cin @('capture-panel','capture-guns','verify-rules','verify-panel')) { 1920 } else { 1280 })
+    $result.expectedHeight = $(if ($firstSpawn -or $job.action -cin @('capture-panel','capture-guns','verify-rules','verify-panel')) { 1200 } else { 800 })
     $result.configCleanupVerified = $false
     $result.rendererEvidence = New-LabRendererUnknown $job.id 'not_launched'
     if($job.action -ceq 'capture-guns'){$result.language=$job.language}
@@ -90,6 +91,11 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
             $result.stage = 'fixture_readiness'
             $result.fixture = Get-LabRunnerFixtureReady $policy $job
         }
+        if ($firstSpawn) {
+            $result.stage = 'fixture_readiness'
+            Assert-LabPanelPolicy $policy
+            $result.fixture = Get-LabPublicServerInfo 0 ''
+        }
         $result.stage='prerequisites'
         foreach ($folder in @($policy.gameRoot, (Join-Path $policy.gameRoot 'cstrike'))) {
             if ((Get-Item -LiteralPath $folder).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked game directory.' }
@@ -98,6 +104,7 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw 'Game prerequisite missing.' }
         }
         if($job.action -cin @('verify-rules','verify-panel')){Assert-LabInteractionBindings $policy.gameRoot}
+        if($firstSpawn){Assert-LabInteractionBindings $policy.gameRoot -FirstSpawn}
         $result.stage = 'capture_preparation'
         $baseline = @{}
         foreach ($file in @(Get-LabSnapshots $policy.gameRoot)) { $baseline[$file.FullName] = $true }
@@ -106,8 +113,9 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
         # Finite native game program; no console input, desktop control or remote text.
         $program = ((@('wait') * 300) + @('snapshot') + (@('wait') * 120) + @('snapshot')) -join "`r`n"
         if ($job.action -ceq 'capture-panel') { $program = New-LabPanelProgram $job }
-        if ($job.action -cin @('verify-rules','verify-panel','capture-guns')) { $program = New-LabRunnerInteractionProgram $job }
+        if ($firstSpawn -or $job.action -cin @('verify-rules','verify-panel','capture-guns')) { $program = New-LabRunnerInteractionProgram $job }
         $rendererProbe=New-LabRendererProbe $policy $job.id
+        if($firstSpawn -and !$rendererProbe.enabled){throw 'First-spawn requires a clean renderer log boundary.'}
         $result.rendererEvidence=New-LabRendererUnknown $job.id $rendererProbe.reason ([bool]$rendererProbe.enabled)
         $program=Add-LabRendererProgram $job.id $program ([bool]$rendererProbe.enabled)
         if ([Text.Encoding]::ASCII.GetByteCount($program) -gt 32KB) { throw 'Generated config exceeds limit.' }
@@ -151,7 +159,10 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
             $readiness=Wait-LabGunsReady $Root $policy $job $result $baseline $launchUtc $resultPath
         }
         $result.stage = 'capture'
-        if($observe){
+        if($firstSpawn){
+            $result.stage='interaction'
+            Invoke-LabPublicFirstSpawn $Root $policy $job $result $rendererProbe ([Diagnostics.Stopwatch]::StartNew()) $launchUtc $resultPath
+        }elseif($observe){
             $result.status='captured_unreviewed'
         }elseif($job.action -ceq 'capture-guns'){
             Invoke-LabGunsBaseline $Root $policy $job $result $readiness $baseline $resultPath
@@ -219,6 +230,7 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
         $result.status = $(if ($result.launchRequested) { 'uncertain_error' } else { 'rejected_preflight' })
     }
     finally {
+        if($firstSpawn){try{Close-LabFirstSpawnSocket}catch{}}
         try {
             if($autonomous -and $result.launchRequested -and -not $result.gamePid){Find-LabDispatchedGame $policy $result $launchUtc $job.id}
             if($result.gamePid -and $launchUtc){

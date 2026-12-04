@@ -11,6 +11,7 @@ PILOT_CVARS = (
     'mp_autoteambalance', 'mp_limitteams', 'mapchangecfgfile', 'mp_timeleft',
 )
 PILOT_COMMANDS = (*COMMANDS, 'goldsrcops_maps_status', 'version', *PILOT_CVARS)
+FIRST_SPAWN_CVARS = ('mp_auto_join_team', 'humans_join_team')
 
 
 def require(value):
@@ -24,7 +25,7 @@ def query(address, password, command):
 
 
 def query_pilot(address, password, command):
-    require(command in PILOT_COMMANDS)
+    require(command in PILOT_COMMANDS or command in FIRST_SPAWN_CVARS)
     return _query(address, password, command)
 
 

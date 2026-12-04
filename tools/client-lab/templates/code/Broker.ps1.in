@@ -26,11 +26,16 @@ try {
         exit 0
     }
     $paths = Get-LabPaths $Root $request.id
-    if ($request.operation -in @('run','capture','verify-rules','auto-rules','auto-panel','capture-guns','guns-round','guns-rejoin','guns-steam-round','guns-observe')) {
+    if ($request.operation -in @('run','capture','verify-rules','auto-rules','auto-panel','capture-guns','guns-round','guns-rejoin','guns-steam-round','guns-observe','public-first-spawn')) {
         if ((Test-Path -LiteralPath (Join-Path $Root 'maintenance-revision-06.json')) -or (Test-Path -LiteralPath (Join-Path $Root 'maintenance-revision-07.json'))) { throw 'Maintenance in progress.' }
         if (@(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') -Filter '*.json' -File).Count -ge 8) { throw 'Session job limit reached.' }
         if ((Test-Path -LiteralPath $paths.request) -or (Test-Path -LiteralPath $paths.result) -or (Test-Path -LiteralPath $paths.archivedRequest)) { throw 'Existing job id; do not retry.' }
         $job = @{ id = $request.id; action = 'launch-local-smoke'; createdUtc = [DateTime]::UtcNow.ToString('o') }
+        if($request.operation -ceq 'public-first-spawn'){
+            Assert-LabPanelPolicy $policy
+            $job.action='public-first-spawn'
+            Assert-LabFirstSpawnJob ([pscustomobject]$job)
+        }
         if($request.operation -ceq 'capture-guns'){Assert-LabPanelPolicy $policy;$job.action='capture-guns';$job.language=$request.language}
         if ($request.operation -eq 'capture') {
             Assert-LabPanelPolicy $policy
