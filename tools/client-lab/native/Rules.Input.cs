@@ -393,12 +393,38 @@ namespace GsoLab.Interaction
         public void ClickOk()
         {
             // The fixed 1920x1200 MOTD button must first be approved in a fresh native frame.
-            var point = new IntPtr(516 | (936 << 16));
+            ClickFixedPoint(516, 936);
+        }
+
+        public void ChooseInitialAdmissionItem()
+        {
+            // The first-spawn runner must verify the first menu row in the owned window.
+            ClickFixedPoint(505, 316);
+        }
+
+        private void ClickFixedPoint(int x, int y)
+        {
+            var point = new IntPtr(x | (y << 16));
             Post(0x0200, IntPtr.Zero, point);
             _port.Delay(40);
             Post(0x0201, new IntPtr(1), point);
             try { _port.Delay(40); }
             finally { Post(0x0202, IntPtr.Zero, point); }
+        }
+
+        public void WaitForFirstSpawnWindow()
+        {
+            for (var sample = 0; ; sample++)
+            {
+                try { Check(requireForeground: false); return; }
+                catch (InvalidOperationException)
+                {
+                    var awaitingWindow = string.Equals(GuardCode, "window_count_mismatch", StringComparison.Ordinal) && VisibleWindowCount == 0;
+                    var awaitingResize = string.Equals(GuardCode, "client_size_mismatch", StringComparison.Ordinal) && ClientWidth < 1920 && ClientHeight < 1200;
+                    if (sample >= 15 || (!awaitingWindow && !awaitingResize)) { throw; }
+                }
+                _port.Delay(200);
+            }
         }
 
         public void MoveControls()
@@ -1477,6 +1503,81 @@ namespace GsoLab.Interaction
             thread.Start();
             if (!thread.Join(milliseconds)) { failure = null; return false; }
             failure = captured; // Read only after Join; a timeout never reads a concurrently written exception.
+            return true;
+        }
+    }
+
+    public static class RussianWeaponMenuGate
+    {
+        private sealed class TextRegion
+        {
+            internal TextRegion(int x, int y, int width, int height, bool title, int pixels, string reference)
+            {
+                X = x;
+                Y = y;
+                Width = width;
+                Height = height;
+                Title = title;
+                Pixels = pixels;
+                Reference = Convert.FromBase64String(reference);
+            }
+
+            internal readonly int X;
+            internal readonly int Y;
+            internal readonly int Width;
+            internal readonly int Height;
+            internal readonly bool Title;
+            internal readonly int Pixels;
+            internal readonly byte[] Reference;
+        }
+
+        // Two halves of the primary title, three weapon names, and the localized exit label.
+        // The text mask excludes scenery, the selected-weapon suffix and the buy-zone HUD.
+        private static readonly TextRegion[] Regions =
+        {
+            new TextRegion(x: 18, y: 371, width: 186, height: 36, title: true, pixels: 1324, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAfAAAAAAAAAAAAAAAAAAAAAAAAAAAA4P8AAAAAAAAAAAAAAAAAAAAAAAAAAADAgwcAAAAAAAAAAAAAAAAAAAAAAAAAAAAPHvDw8OAH/+HhwQ/gAYAfPI8H7/BgDx7w8M/Dwz/8j4eHf+AfAP/wfzyez/M9eMDjPw+P//E8Hh7/w3sA/sf/8Xg+z/fgAY+HPDyfz/N4eD4fxwM8Pg+P4/C9x4MHPA/w/zw8z+H/eXgeD/DwPDzeg/ceDx7wPMD/8/D8h//n4fk/wMPz8HgP/D+8eMDxAP/Pw/M//p+H5/8AD8/Dwx/4//HDg8cDPDwPz+N5eB6eBwA8PA8Pf+C9xw8fHh7y8Hw+j+fh8Xw8COB4PB74wfM8H/g/+M/D4388nofH//A/gP/xf+ADz/N8wH/APw8P//A/Hh7+gf8A/MP/gA8ej/cAfAA8PDz4wX94eOAD+AHAB+8AHnw8/gEAAAAAAAAAAAAAAAAAAAAAPAB4AAAAAAAAAAAAAAAAAAAAAAAAAADwAPABAAAAAAAAAAAAAAAAAAAAAAAAAMADwAMAAAAAAAAAAAAAAAAAAAAAAAAAAA8ADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
+            new TextRegion(x: 215, y: 371, width: 263, height: 36, title: true, pixels: 1848, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAAgAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB3gAMPw/8AB+8D/4APgH+IE/PA/4wePx+A988PA8PPwDA/4AGP4f/oF/+B/+AfwH/uE//g/+4fN8/Af/eHgeH/+BAXsADv+P/+E//I/3AJ6H//E//4f/8Xk+/sN7PDyPz/PAgXgAh4fH4fgQnsfxAM/D8wmex+fz8b0P7/F4Hp7n53ngQDyAw8Pz8DwAz/N4gOfw8ADPw/Pw8N6D93g8/8/78zxw4B/A4eF5eB6A5/k/wH94ePjh4Xl4+P/gefyf/+fteR448A/g8PA8PA/A8/wf4H88PPzx8Dw8/P/wPP7P//P3+A8cCABweHgengfweR4A8HgeHuB5eB4e3nt4Hg/g4fl5+AcODAIwPDyfz4d4PB4EeDyfb/A8Pp+P53kejw/y8Pw8/gMD/gEYHh7/w38/Hv8DPB7/83/+D//D87z/j/95eD4e74EB/wAMDw//wL8PD/8B/gf/+B//A//wePz/h/88PA/P9+AAHwCMhwc+gM+DB38A/wEe8If3AD98PP7/gz8enof3eTAAAAAEAAAAAAAAAAAAAAAAAMADAAAAAPDgAQAAAAAAABwAAAAGAAAAAAAAAAAAAAAAAOABAAAAAHjwAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAPAAAAAAADx4AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+            new TextRegion(x: 45, y: 431, width: 42, height: 27, title: false, pixels: 234, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGDB8wD9gwPAP/4ABw3EcAA4Oh3MAODgczg/g4HA4/4DHw2EAAxsbxwEcTGT8A3Awm/EDwMFsxgEAB+MYBwAMjGMcADgwhHEAfuAQzgFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="),
+            new TextRegion(x: 45, y: 463, width: 62, height: 24, title: false, pixels: 272, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIMDBAADD/wAIcDgA4PAfAAccBgA4AAbAAccAAA/AAVDAGQDgAzAANnAHAOgADoAI3AAAO4ABMAZ/AEAOcACMwR98mAMMgGPwDB//AwPgPxwHwP9gAPgPhwEADhgAB8fBAIADB8CAcXAA4MAAMGAcGAA4OAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
+            new TextRegion(x: 45, y: 492, width: 58, height: 26, title: false, pixels: 279, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYMAADCAAGIABAziAAHAADg7gAAfwATg4wAMc4Afg4IAPUIAdgIMDOmADcAAeH+yACMABbGyQA2MAB7CxYQ6MARzAbMb/EAZwALMZ/+M/wAGMY4CD/wAHMI4BDgcHHOAQDjgMGHCAQzjgMODAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
+            new TextRegion(x: 46, y: 666, width: 84, height: 28, title: false, pixels: 562, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMA/AAAAAAAAAAAA/A8AAAAAAAAAAMD/AAAAAAAAAAAAPB4AAAAAAAAAAMDj8ACexwMG8B8APA4P4Hk8/AP/AcB/8AAe7+F/8B8A/AcP4OEODgfvAcD/8Q8efOBwcB4APBz/58EHDw/nAcDD83AefPDweB4APDwP78EHDofjAcDD8fAe7uBwOB4A/B8P5/Ee/uf/A8D/8D+ex8E//j8A/AP/4Hk8YOD/AwAAAAAAAAAAHjwAAAAAAAAAAODBAwAAAAAAAAAAHjwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        };
+
+        public static bool Matches(byte[] bytes)
+        {
+            const int width = 1920;
+            const int height = 1200;
+            const int headerBytes = 54;
+            if (bytes == null || bytes.Length != headerBytes + width * height * 3 || bytes[0] != 66 || bytes[1] != 77 ||
+                BitConverter.ToInt32(bytes, 2) != bytes.Length || BitConverter.ToInt32(bytes, 10) != headerBytes ||
+                BitConverter.ToInt32(bytes, 14) != 40 || BitConverter.ToInt32(bytes, 18) != width ||
+                BitConverter.ToInt32(bytes, 22) != height || BitConverter.ToUInt16(bytes, 26) != 1 ||
+                BitConverter.ToUInt16(bytes, 28) != 24 || BitConverter.ToInt32(bytes, 30) != 0)
+            { return false; }
+
+            foreach (var region in Regions)
+            {
+                var hits = 0;
+                var extra = 0;
+                var maskIndex = 0;
+                for (var y = 0; y < region.Height; y++)
+                {
+                    var offset = headerBytes + ((height - 1 - region.Y - y) * width + region.X) * 3;
+                    for (var x = 0; x < region.Width; x++, offset += 3, maskIndex++)
+                    {
+                        if (bytes[offset + 2] != 255) { continue; }
+                        var matchesColor = region.Title
+                            ? bytes[offset + 1] >= 200 && bytes[offset] < 240
+                            : bytes[offset + 1] == 255 && bytes[offset] == 255;
+                        if (!matchesColor) { continue; }
+                        if ((region.Reference[maskIndex >> 3] & (1 << (maskIndex & 7))) != 0) { hits++; }
+                        else { extra++; }
+                    }
+                }
+
+                // Require the shape in each region and reject large patches of matching scenery.
+                if (hits * 10 < region.Pixels * 9 || extra * 10 > region.Pixels) { return false; }
+            }
             return true;
         }
     }

@@ -6,7 +6,7 @@ from a second laptop through a fixed SSH command handler. No cloud VM is needed.
 
 See [the runbook](../../docs/client-lab.md) before preparing a local profile.
 The example profile is synthetic and cannot be used as an installed activation.
-Generated bundles, keys, machine configuration, game assets and evidence stay
+Generated bundles, keys, machine configuration, game assets and raw evidence stay
 outside tracked source. This directory does not provision Windows access.
 
 Entry points:
@@ -24,7 +24,7 @@ Entry points:
 | `lab_fixture.py` | Explicit plan/start/relay/stop lifecycle, with no client dispatch |
 | `New-ArchivePlan.ps1` | Select exact completed requests for signed queue maintenance without deleting evidence |
 | `New-UpdaterRecovery.ps1` | Prepare a predecessor-bound local trust-engine migration for receipt-bound inbox retirement |
-| `Test-ClientLab.ps1` | Offline policy, parser, native compilation and synthetic-frame tests on Windows |
+| `Test-ClientLab.ps1` | Offline policy, parser, native compilation and screenshot replay on Windows |
 | `fixture_vgui_guard.sma` | Fixture-only join-menu suppression, synthetic leaderboard data and independent panel/movement markers |
 
 Run policy checks from a fresh PowerShell 7 process on Windows:
@@ -39,8 +39,9 @@ Renderer identity is a separate [process-bound evidence gate](../../docs/v2.108-
 it never changes historical `rendererVerified=false` or visual review results.
 
 The native harness targets .NET Framework 4.8 and C# 5 to preserve compatibility
-with Windows PowerShell 5.1. Tests use mocked process/task/SSH operations and
-synthetic pixels. They never activate a desktop window or send input. A matching
+with Windows PowerShell 5.1. Tests use mocked process/task/SSH operations,
+synthetic pixels and a redacted screenshot replay. They never activate a desktop
+window or send input. A matching
 Windows Desktop runtime enables an additional PowerShell 7 compilation check;
 its absence does not skip the mandatory target-runtime compilation.
 Normal .NET dependency restore may use NuGet; no lab endpoint, Steam or Docker
@@ -97,8 +98,44 @@ or differs.
 
 The verified 0.40.0 isolated scenario used native auto-team assignment.
 The recorded first spawn was visible under the MOTD. One click closed the MOTD
-and exposed the automatic weapon menu. Public-server manual team selection
-still requires its own live acceptance.
+and exposed the automatic weapon menu.
+
+## First spawn with manual team selection
+
+For `mp_auto_join_team=0` and `humans_join_team=any`, use `New-LabBundle.ps1`
+with `-FirstSpawnPlanPath` and the eight reviewed `-GunsBaselinePath` entries.
+The private JSON plan has `schema` 1, one fresh `id`, a UTC `expiresUtc` within
+45 minutes, the exact IPv4 `address`, `port` and A2S `name`. Port 27015 targets
+the reviewed game endpoint. Port 27025 is restricted to the profile's LAN
+controller address. Review and sign the generated runner with the existing
+updater workflow. The plan is bound to the code bytes and expires independently
+of the access lease. The usual owned desktop and renderer log checks apply.
+
+For a public run, verify the approved server profile with the dedicated
+read-only check immediately before dispatch.
+
+```powershell
+python -B tools/release/check-gameplay-pilot.py --profile $pilotProfile --profile-sha256 $pilotProfileSha256 --first-spawn --execute --output $preflightReport
+& (Join-Path $bundle 'kit/Invoke-Panel.ps1') -Operation public-first-spawn -JobId $jobId -FirstSpawnPreflightPath $preflightReport
+```
+
+Proceed on `ready` with the reviewed endpoint and an empty server. The
+controller checks the report's freshness and endpoint digest against the
+signed plan. The fixed broker command is `public-first-spawn <id>`, with no
+payload or target arguments. For the LAN fixture use the same operation
+without the public report argument. The fixture must use the manual-join
+profile and show the native admission menus.
+Use the same ID to reconcile the result after transport interruption. The
+scenario records first spawn, `/rules` and `/guns`, then observes the owned
+window for at least 22 seconds. Review the three frame hashes and the separate
+renderer evidence before accepting the result.
+
+The startup program emits only the renderer marker and dump. It does not
+schedule `jointeam` or `joinclass`. After the MOTD the runner selects the first
+item of each verified admission menu once. A fresh frame containing evidence of
+spawn locks both choices, including under a late overlay. The Windows policy
+suite exercises this behavior with an inert window and a frame captured during
+the late `CHOOSE A CLASS` failure.
 
 ## Fixture observer checks
 

@@ -645,7 +645,7 @@ function Assert-LabDesktopRequest([string]$Root,$Policy,[string]$Id) {
     $paths=Get-LabPaths $Root $Id
     $job=Read-LabJson $paths.request
     Assert-LabRunnerJob $job
-    if($job.id -cne $Id -or $job.action -cnotin @('verify-rules','verify-panel','capture-guns') -or -not (Get-LabAutonomousMode $Root $job)){throw 'Desktop launch requires a fixed autonomous panel job.'}
+    if($job.id -cne $Id -or $job.action -cnotin @('verify-rules','verify-panel','capture-guns','public-first-spawn') -or -not (Get-LabAutonomousMode $Root $job)){throw 'Desktop launch requires a fixed autonomous job.'}
     $result=Read-LabJson (Join-Path $paths.result 'result.json')
     if($result.id -cne $Id -or $result.status -cne 'launch_claimed' -or -not $result.launchRequested){throw 'Desktop launch claim differs.'}
     if($Policy.PSObject.Properties['gameSessionMode'] -and $Policy.gameSessionMode -ceq 'current-user-interactive' -and
@@ -663,10 +663,14 @@ function Assert-LabDesktopRequest([string]$Root,$Policy,[string]$Id) {
     }
     $program=Add-LabRendererProgram $Id (New-LabRunnerInteractionProgram $job) $rendererEnabled
     if((Get-Item -LiteralPath $configPath).Length -gt 32KB -or [IO.File]::ReadAllText($configPath) -cne $program){throw 'Desktop launch program differs.'}
-    if((Get-LabInteractionPanel $job) -ceq 'guns'){
-        Assert-LabGunsBindings $Policy.gameRoot
+    if($job.action -ceq 'public-first-spawn'){
+        if(!$rendererEnabled){throw 'First-spawn requires its bound console log.'}
+        Assert-LabPanelPolicy $Policy
+        Assert-LabInteractionBindings $Policy.gameRoot -FirstSpawn
+    }else{
+        if((Get-LabInteractionPanel $job) -ceq 'guns'){Assert-LabGunsBindings $Policy.gameRoot}
+        Assert-LabInteractionBindings $Policy.gameRoot
     }
-    Assert-LabInteractionBindings $Policy.gameRoot
     if(-not (Get-LabClientReadiness (Get-LabClientObservation $Policy)).ready){throw 'Desktop launch prerequisites differ.'}
     if((Get-LabDesktopLaunchState $Root $Policy) -cne 'ready'){throw 'Desktop is no longer available for launch.'}
     return @{job=$job;directory=$paths.result;arguments=(Add-LabRendererLaunchArguments (Get-LabRunnerLaunchArguments $job $configName) $rendererEnabled)}

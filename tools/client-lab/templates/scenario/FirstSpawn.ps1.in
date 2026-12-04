@@ -1,0 +1,659 @@
+$script:LabPublicFirstSpawn = if ('{{FIRST_SPAWN_PLAN}}') {
+    [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{FIRST_SPAWN_PLAN}}')) | ConvertFrom-Json
+}
+$script:LabFirstSpawnSocket = $null
+
+function Assert-LabFirstSpawnJob($Job) {
+    if (!$script:LabPublicFirstSpawn -or (($Job.PSObject.Properties.Name | Sort-Object) -join ',') -cne 'action,createdUtc,id' -or
+        $Job.action -cne 'public-first-spawn' -or $Job.id -cne $script:LabPublicFirstSpawn.id) {
+        throw 'First-spawn request differs from the signed attempt.'
+    }
+    Assert-LabId $Job.id
+    $now = [DateTime]::UtcNow
+    $created = ConvertTo-LabUtc $Job.createdUtc
+    if ($now -ge (ConvertTo-LabUtc $script:LabPublicFirstSpawn.expiresUtc) -or
+        $created -gt $now.AddSeconds(10) -or $created -le $now.AddMinutes(-3)) { throw 'First-spawn attempt is stale or expired.' }
+}
+
+function Get-LabFirstSpawnLaunchArguments($Job, [string]$ConfigName) {
+    Assert-LabFirstSpawnJob $Job
+    if ($ConfigName -cne ('gso_lan_' + ([guid]$Job.id).ToString('N') + '.cfg')) { throw 'First-spawn config identity differs.' }
+    $target = $script:LabPublicFirstSpawn
+    return ('-applaunch 10 -gl -windowed -w 1920 -h 1200 +connect {0}:{1} +exec {2}' -f $target.address,$target.port,$ConfigName)
+}
+
+function Assert-LabFirstSpawnPreflight($Report) {
+    $target = $script:LabPublicFirstSpawn
+    $bytes = [Text.Encoding]::ASCII.GetBytes(('{0}:{1}' -f $target.address,$target.port))
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $endpointHash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
+    finally { $sha.Dispose() }
+    $age = ([DateTime]::UtcNow - (ConvertTo-LabUtc $Report.observedAtUtc)).TotalSeconds
+    if ($Report.schema -ne 1 -or $Report.result -cne 'ready' -or $Report.firstSpawnTargetSha256 -ine $endpointHash -or
+        $age -lt 0 -or $age -gt 40 -or $Report.a2s.players -ne 0 -or $Report.a2s.bots -ne 0 -or
+        $Report.checks.mp_auto_join_team.observed -cne '0' -or $Report.checks.humans_join_team.observed -cne 'any' -or
+        $Report.checks.'game.firstSpawnWindow'.observed -ne $true) { throw 'Fresh first-spawn server preflight is required.' }
+}
+
+function Close-LabFirstSpawnSocket {
+    if ($null -ne $script:LabFirstSpawnSocket) {
+        $script:LabFirstSpawnSocket.Dispose()
+        $script:LabFirstSpawnSocket = $null
+    }
+}
+
+function Get-LabPublicServerInfo([int]$Players, [string]$Map) {
+    $target = $script:LabPublicFirstSpawn
+    if (!$target -or [DateTime]::UtcNow -ge (ConvertTo-LabUtc $target.expiresUtc)) { throw 'First-spawn attempt expired.' }
+    if ($null -eq $script:LabFirstSpawnSocket) {
+        $udp = New-Object Net.Sockets.UdpClient
+        try {
+            $udp.Client.ReceiveTimeout = 1200
+            $udp.Client.SendTimeout = 1200
+            $udp.Connect([Net.IPAddress]::Parse($target.address), $target.port)
+            $script:LabFirstSpawnSocket = $udp
+        } catch { $udp.Dispose(); throw }
+    }
+    $udp = $script:LabFirstSpawnSocket
+    try {
+        if ($udp.Available -gt 0) { throw 'Unclaimed A2S response.' }
+        [byte[]]$query = @(255,255,255,255,84) + [Text.Encoding]::ASCII.GetBytes("Source Engine Query`0")
+        $remote = New-Object Net.IPEndPoint([Net.IPAddress]::Any,0)
+        $null = $udp.Send($query,$query.Length)
+        [byte[]]$reply = $udp.Receive([ref]$remote)
+        if ($reply.Length -eq 9 -and [BitConverter]::ToInt32($reply,0) -eq -1 -and $reply[4] -eq 0x41) {
+            [byte[]]$challenge = $query + $reply[5..8]
+            $null = $udp.Send($challenge,$challenge.Length)
+            $reply = $udp.Receive([ref]$remote)
+        }
+        $info = ConvertFrom-LabInfo $reply
+        if ($info.name -cne $target.name -or $info.folder -cne 'cstrike' -or $info.app -ne 10 -or $info.bots -ne 0 -or
+            $info.players -ne $Players -or $info.maximum -ne 4 -or
+            $info.map -cnotin @('de_dust2','de_inferno','de_nuke','de_train','cs_office') -or
+            ($Map -and $info.map -cne $Map)) { throw 'First-spawn server identity, map or occupancy changed.' }
+        return @{map=$info.map;players=$info.players;app=$info.app;queriedUtc=[DateTime]::UtcNow.ToString('o')}
+    } catch { Close-LabFirstSpawnSocket; throw }
+}
+
+function Set-LabPublicPhase([hashtable]$Diagnostic, $Clock, [string]$Phase, [string]$Code) {
+    $Diagnostic.phase = $Phase
+    $Diagnostic.code = $Code
+    $Diagnostic.phaseStartedMs = [long]$Clock.ElapsedMilliseconds
+    $Diagnostic.Remove('nativeError')
+}
+
+function Test-LabPublicConnected([string]$Text,[string]$Id,[switch]$RequireBinding,[hashtable]$Diagnostic) {
+    $nonce=([guid]$Id).ToString('N')
+    $expected='{0}:{1}' -f $script:LabPublicFirstSpawn.address,$script:LabPublicFirstSpawn.port
+    $events=[regex]::Matches($Text,'(?m)^Connection accepted by ([^\r\n]+)\r?\n')
+    if(!$events.Count){return $false}
+    if($events.Count -ne 1 -or $events[0].Groups[1].Value.Trim() -cne $expected){
+        throw 'Console connection acceptance does not match the signed attempt.'
+    }
+    # The boot marker proves the file belongs to this launch, regardless of the relative
+    # order of the native +connect and +exec output.
+    $bound=[regex]::Matches($Text,'(?m)^GSO_RENDERER_BEGIN_'+$nonce+'[ \t]*\r?$')
+    if($bound.Count -gt 1){
+        if($Diagnostic){$Diagnostic.phase='launch_marker';$Diagnostic.code='launch_marker_invalid'}
+        throw 'Duplicate launch marker.'
+    }
+    if($RequireBinding -and $bound.Count -ne 1){return $false}
+    return $true
+}
+
+function Read-LabPublicConsole($Probe,[DateTime]$LaunchUtc,[hashtable]$Diagnostic) {
+    $present=@($Probe.paths | ForEach-Object {Get-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue})
+    if(!$present.Count){
+        if($Diagnostic){$Diagnostic.waitingFor='console_log_not_observed'}
+        return ''
+    }
+    if($present.Count -ne 1){
+        if($Diagnostic){$Diagnostic.code='console_paths_ambiguous'}
+        throw 'Ambiguous client console logs.'
+    }
+    $log=$present[0]
+    if($log.PSIsContainer -or ($log.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+       $log.CreationTimeUtc -lt $LaunchUtc.AddSeconds(-1) -or $log.Length -gt 1MB) {
+        if($Diagnostic){$Diagnostic.code='console_boundary_invalid'}
+        throw 'Client console log is outside the owned boundary.'
+    }
+    $f=[IO.File]::Open($log.FullName,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+    try{
+        if($f.Length -gt 1MB){
+            if($Diagnostic){$Diagnostic.code='console_size_exceeded'}
+            throw 'Client console exceeds bound.'
+        }
+        $sink=New-Object byte[] ([int]$f.Length)
+        $read=0
+        while($read -lt $sink.Length) {
+            $n=$f.Read($sink,$read,$sink.Length-$read)
+            if(!$n){break}
+            $read+=$n
+        }
+        return [Text.Encoding]::ASCII.GetString($sink,0,$read)
+    } finally {$f.Dispose()}
+}
+
+function Get-LabPublicGunsLanguage([byte[]]$Bytes) {
+    $languagesFound=@()
+    foreach($language in @('ru','en')){
+        foreach($phase in @('primary-default','primary-selected')){
+            $entry=$script:LabGunsBaselines.PSObject.Properties[$phase+'-'+$language]
+            if(!$entry -or $entry.Value -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Reviewed primary-menu baseline unavailable.'}
+            if([GsoLab.Interaction.GunsFrameGate]::Analyze($Bytes,$entry.Value).PanelMatches){
+                $languagesFound+=,$language
+                break
+            }
+        }
+    }
+    if($languagesFound.Count -gt 1){throw 'Weapons menu language is ambiguous.'}
+    if($languagesFound.Count -eq 1){return $languagesFound[0]}
+    if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($Bytes)){return 'ru'}
+}
+
+function Test-LabPublicWelcomeMotd([byte[]]$Bytes) {
+    if($null -eq $Bytes -or $Bytes.Length -ne 6912054 -or $Bytes[0] -ne 66 -or $Bytes[1] -ne 77 -or
+        [BitConverter]::ToInt32($Bytes,2) -ne $Bytes.Length -or [BitConverter]::ToInt32($Bytes,10) -ne 54 -or
+        [BitConverter]::ToInt32($Bytes,14) -ne 40 -or [BitConverter]::ToInt32($Bytes,18) -ne 1920 -or
+        [BitConverter]::ToInt32($Bytes,22) -ne 1200 -or [BitConverter]::ToUInt16($Bytes,26) -ne 1 -or
+        [BitConverter]::ToUInt16($Bytes,28) -ne 24 -or [BitConverter]::ToInt32($Bytes,30) -ne 0){return $false}
+    # Pin the opaque message and only the solid orange glyphs in the
+    # translucent server caption and OK button. The moving map is excluded.
+    $regions=@(
+        @{x=354;y=297;w=315;h=85;mask=$false;hash='CB9B8760F5B2940928049A850671497570E6849509DF03FB9C16E4CAC98A0916'},
+        @{x=350;y=95;w=375;h=36;mask=$true;hash='4331CF4BCBD0A286B88EA4158F051A8669A010797F67921FD02F3CF4B35B3B69'},
+        @{x=494;y=921;w=46;h=29;mask=$true;hash='61B53F5B9AEC1E0BD9A4F81A5661FA098CF91242297364A381DBE58ED0ADC373'}
+    )
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try{
+        foreach($region in $regions){
+            $stride=if($region.mask){$region.w}else{$region.w*3}
+            $pixels=[byte[]]::new($stride*$region.h)
+            for($row=0;$row -lt $region.h;$row++){
+                $offset=54+((1199-$region.y-$row)*1920+$region.x)*3
+                $target=$row*$stride
+                if(!$region.mask){
+                    [Buffer]::BlockCopy($Bytes,$offset,$pixels,$target,$stride)
+                }else{
+                    for($column=0;$column -lt $region.w;$column++){
+                        if($Bytes[$offset] -eq 0 -and $Bytes[$offset+1] -eq 176 -and $Bytes[$offset+2] -eq 255){
+                            $pixels[$target+$column]=1
+                        }
+                        $offset+=3
+                    }
+                }
+            }
+            if([BitConverter]::ToString($sha.ComputeHash($pixels)).Replace('-','') -cne $region.hash){return $false}
+        }
+        return $true
+    } finally {$sha.Dispose()}
+}
+
+function Test-LabPublicSpawnBehindTeamMenu([byte[]]$Bytes,[switch]$ClassMenu,[switch]$TitleOnly) {
+    if($null -eq $Bytes -or $Bytes.Length -ne 6912054 -or $Bytes[0] -ne 66 -or $Bytes[1] -ne 77 -or
+        [BitConverter]::ToInt32($Bytes,2) -ne $Bytes.Length -or [BitConverter]::ToInt32($Bytes,10) -ne 54 -or
+        [BitConverter]::ToInt32($Bytes,14) -ne 40 -or [BitConverter]::ToInt32($Bytes,18) -ne 1920 -or
+        [BitConverter]::ToInt32($Bytes,22) -ne 1200 -or [BitConverter]::ToUInt16($Bytes,26) -ne 1 -or
+        [BitConverter]::ToUInt16($Bytes,28) -ne 24 -or [BitConverter]::ToInt32($Bytes,30) -ne 0){return $false}
+
+    # Require the fixed overlay lettering and, before input, live weapon-menu lettering.
+    $regions=if($ClassMenu){@(
+            @{x=346;y=96;w=270;h=41;color='overlay';hash='E9A218156D825063DB6CD603C46BF64BB54DCE30DF4A0779EE72212A481C9195'},
+            @{x=361;y=698;w=165;h=32;color='overlay';hash='C157AD6EF7B7B714E4E6421B5BB6D85B8BE1EE3E2EAC10D7355A841ED07FFB7F'},
+            @{x=18;y=371;w=190;h=36;color='weapon-title';core='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8BAAAAAAAAAAAAAAAAAAAAAAAAAAAA4P8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAPHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAADx7wMABAAv/g4QEAwAAABgAGB+fwYA/DAQf/HAAAwH94eAAA/ADwD4DDwXk83sN4wOM/BwAA4DweHgFAcQD4B+DxWD7P9zge8HjIAwAAAI+HRwAwHADCAXA4As5zPI8HPA/wAQQAgOH/OUAODwBwBDwOgPcez+MBzwP8HwAAAPh/DoD7AwA8Bw43wP/D23DA8QD/zwMAAICfB+D+AADPA8Id8P/wMzx4PMDD87AAEIDnATgAAMDxAPAH3nv8DA8eDvLwOBwAAMBxABwAAHA8APjA8zAfg/+D/zw8/gcAAXD8A/8D+B9/AD5wPMzHwH/APw8P/zAAABj+gf8A/MMfAAcej/cwgAPAw8MDD3wAAAYeAAcAGPAMwIFDwh0MAAAAAAAAAAAAAAAAAAAAADwAeAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8ADgAAAAAAAAAAAAAAAAAAAAAAAAAAAALAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';pixels=948;extraPercent=50},
+            @{x=45;y=434;w=41;h=23;color='weapon-choices';core='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADhh/4BwYM//APDBiO4wA4OBzOAXBwOJwf4OBwOP/g4+MwgMHGxnEAh42NfwAOsxk/ABxmMw4AOIxjHAAwGMc4AHAwhHEAfnAI5wA4AAAAAAAAAAAAAAAAAAAAAA==';pixels=240;extraPercent=15},
+            @{x=45;y=465;w=61;h=23;color='weapon-choices';core='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgIMBAIb/AQhwOADg8B+AAw4DABwAA3DAMQDAAyAACjgDAHwABmADZwCADmAAROAGANgBDMAY/AEAOcABGIM/+DAHGABj8Awf/wMD8B+OA+B/MAD+w2EAgAMG4OA4GABw4AAMGAcHAA4MgAHjwADAwQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';pixels=267;extraPercent=15},
+            @{x=45;y=495;w=55;h=22;color='weapon-choices';core='AAAAAAAAAAAAAAAAAAAGDMAAAoABAwZwAAHggAEDOMABfMDBAR7gAD/g4IAPUIAdcHBAB2wADnx8sAMiAAc2NsiBMYADGxvmwBjAgdmM/2EM4MBsxv/4D3BgHAMc/Ac4MI4BDgcHHBjCAIcBAw4O4YDDgAEHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';pixels=276;extraPercent=15}
+        )}else{@(
+        @{x=346;y=96;w=219;h=41;color='overlay';hash='7AFE31E3C7B1C7C26B36203AE3995392875932552A8DA175404F9F7052E88879'},
+        @{x=354;y=701;w=111;h=27;color='overlay';hash='0A1D7DEEAA8DF53235695F96965178DF3E0110224DC0191FE5138EA2AF1C07D3'},
+        @{x=18;y=371;w=190;h=36;color='weapon-title';hash='F636480C3F4FBC0FC8E96C60F430F43C2E4C88187601C5F5072587DD5BF16880'},
+        @{x=18;y=427;w=187;h=93;color='weapon-choices';hash='F91FBAA0418EC7E263483230F02D54E895752E401B53C1B3D0DC9A7EB14EA2CB'}
+    )}
+    if($TitleOnly){$regions=@($regions[0])}
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try{
+        foreach($region in $regions){
+            $mask=[byte[]]::new($region.w*$region.h)
+            for($row=0;$row -lt $region.h;$row++){
+                $offset=54+((1199-$region.y-$row)*1920+$region.x)*3
+                for($column=0;$column -lt $region.w;$column++){
+                    if($Bytes[$offset+2] -eq 255){
+                        $blue=$Bytes[$offset]
+                        $green=$Bytes[$offset+1]
+                        $match=switch($region.color){
+                            'overlay' {$green -eq 176 -and $blue -eq 0}
+                            'weapon-title' {$green -ge 220 -and $blue -le 140}
+                            'weapon-choices' {$green -eq 255 -and $blue -eq 255}
+                        }
+                        if($match){$mask[$row*$region.w+$column]=1}
+                    }
+                    $offset+=3
+                }
+            }
+            if($region.ContainsKey('core')){
+                $core=[Convert]::FromBase64String($region.core)
+                $hits=0
+                $extra=0
+                for($i=0;$i -lt $mask.Length;$i++){
+                    if(!$mask[$i]){continue}
+                    if($core[$i -shr 3] -band (1 -shl ($i -band 7))){$hits++}else{$extra++}
+                }
+                if($hits*100 -lt $region.pixels*95 -or $extra*100 -gt $region.pixels*$region.extraPercent){return $false}
+            }elseif([BitConverter]::ToString($sha.ComputeHash($mask)).Replace('-','') -cne $region.hash){return $false}
+        }
+        return $true
+    } finally {$sha.Dispose()}
+}
+
+function Test-LabPublicResumeMenu([byte[]]$Bytes) {
+    if($null -eq $Bytes -or $Bytes.Length -ne 6912054 -or $Bytes[0] -ne 66 -or $Bytes[1] -ne 77){return $false}
+    $stream=[IO.MemoryStream]::new($Bytes)
+    try { $null=Read-LabBitmapInfo $stream 1920 1200 } catch { return $false } finally { $stream.Dispose() }
+    $regions=@(
+        @{x=186;y=507;w=219;h=40;highlight=$true;reference='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwgAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACABxwAAAAAAAAAAAAAAAAAAAACDIADAAAAAAAAPOAB+AAAAAAAgB8HAHwAAOA/fAQcPw4A+AAA4AEH8D84DgAA0P//APwHAID/wH/g//8B+A8AAA884P/BfxAAgP//P/B/AAD/B/4H//9/4P8AAPj/gAccD4ADIDzwwcEDAgAYeAA4eOCBgwcEAMD/BxzgcAA8gOGBBx4OMADgwAPAwwMPPBxgAAD+D+D/jwfgAQ4PPPDw/wEABx7AHx544OH/AwDwf4D/f/gBD3h44IHH/w8AOPgA/vDAA4//HwCAxwP8/wE/eMDDAw88/v8AwP8D8IcHHnj8/wEAPDzgAQDgwwMeHnjg8QAAAPwfgD888MDjAQAA4MEDDgAAHB7w8MADjwcAAMB/AODhgQceDwAAAA8c8AAA4PGAhwceeHgAAAD/wAAPDzzw8AAAAHDAgQ8AAI8PPjyQwMMHAAA4AA58eCCBhw8AAAADEPh/8D/4/2EAABj8DwDg//D/wwMAMPgfAAAAAID/gf/B/w8BAIDAfwAA/h//Hx4AAIH/AAAAAAD4B/AH/HsAAAAA/AEA8P/w5/AAAAD4AwAAAAAADAACAMMDAAAAAAYAAP8PD4YHAAAADAAAAAAAAAAAAAAAAAAAAAAAAAB4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADDgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'},
+        @{x=187;y=589;w=171;h=34;highlight=$false;hash='FA76481FE25C5C4ACD73AA0D7C12C117FDC826EC17927D62C8170E4165A355C5'},
+        @{x=187;y=669;w=155;h=37;highlight=$false;hash='2BA2048548A8DEE3863202D03CA535AD468735406C464337B6F05759295433E4'}
+    )
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try {
+        foreach($region in $regions){
+            $mask=[byte[]]::new($region.w*$region.h)
+            for($row=0;$row -lt $region.h;$row++){
+                $offset=54+((1199-$region.y-$row)*1920+$region.x)*3
+                for($column=0;$column -lt $region.w;$column++){
+                    $blue=$Bytes[$offset]
+                    $green=$Bytes[$offset+1]
+                    $red=$Bytes[$offset+2]
+                    $match=if($region.highlight){$red -eq 255 -and $green -ge 235 -and $blue -le 40}
+                           else{$red -eq 238 -and $green -eq 174 -and $blue -eq 0}
+                    if($match){$mask[$row*$region.w+$column]=1}
+                    $offset+=3
+                }
+            }
+            if($region.highlight){
+                # Only the highlighted label can vary slightly with its animated glow.
+                $reference=[Convert]::FromBase64String($region.reference)
+                $different=0
+                for($i=0;$i -lt $mask.Length;$i++){
+                    $expected=($reference[$i -shr 3] -shr ($i -band 7)) -band 1
+                    if($mask[$i] -ne $expected){$different++}
+                    if($different -gt 10){return $false}
+                }
+            }elseif([BitConverter]::ToString($sha.ComputeHash($mask)).Replace('-','') -cne $region.hash){return $false}
+        }
+        return $true
+    } finally { $sha.Dispose() }
+}
+
+function Get-LabInitialSelectionPhase($Admission,[bool]$Team,[bool]$Class,[bool]$Spawn) {
+    if ($Spawn) { $Admission.phase='spawn-confirmed' }
+    if ($Team -eq $Class) { return }
+    if ($Admission.phase -ceq 'await-team' -and $Team) { return 'public-initial-team' }
+    if ($Admission.phase -ceq 'await-class' -and $Class) { return 'public-initial-class' }
+}
+
+function Get-LabInitialSelectionFrame([byte[]]$Frame) {
+    $class=Test-LabPublicSpawnBehindTeamMenu $Frame -ClassMenu -TitleOnly
+    $team=Test-LabPublicSpawnBehindTeamMenu $Frame -TitleOnly
+    $language=Get-LabPublicGunsLanguage $Frame
+    $spawn=[bool]$language -or ($class -and (Test-LabPublicSpawnBehindTeamMenu $Frame -ClassMenu)) -or
+        ($team -and (Test-LabPublicSpawnBehindTeamMenu $Frame))
+    return @{class=$class;team=$team;spawn=$spawn;language=$language}
+}
+
+function Test-LabInitialSelectionButton([byte[]]$Frame,[string]$Phase) {
+    $expected=if($Phase -ceq 'public-initial-team'){
+        '1C19327565A7FCB7A216EC4B5F211189D3451D9C45DA0143030906E3AC2632A8'
+    }elseif($Phase -ceq 'public-initial-class'){
+        '2678E55DB8CE8AE6DA54C57C22133A2D5AC26C19007F94AAC782BB621C6864F3'
+    }else{return $false}
+    # Pin only the opaque orange lettering on the first row at 1920x1200.
+    $mask=[byte[]]::new(260*28)
+    for($row=0;$row -lt 28;$row++){
+        $offset=54+((1199-302-$row)*1920+352)*3
+        for($column=0;$column -lt 260;$column++){
+            if($Frame[$offset] -eq 0 -and $Frame[$offset+1] -eq 176 -and $Frame[$offset+2] -eq 255){
+                $mask[$row*260+$column]=1
+            }
+            $offset+=3
+        }
+    }
+    return (Get-LabRendererHash $mask).ToUpperInvariant() -ceq $expected
+}
+
+function Invoke-LabInitialSelection([string]$Root,$Policy,$Job,$Result,$Clock,$Window,
+    [string]$Destination,[string]$Map,[hashtable]$Diagnostic,$Admission,[string]$Phase) {
+    # A latched spawn (or a consumed class selection) cannot reach any input or claim.
+    if (($Phase -ceq 'public-initial-team' -and $Admission.phase -cne 'await-team') -or
+        ($Phase -ceq 'public-initial-class' -and $Admission.phase -cne 'await-class') -or
+        $Phase -cnotin @('public-initial-team','public-initial-class')) { return }
+    # Revalidate the chosen overlay after all slow checks and before consuming the one-shot claim.
+    Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
+    $null=Get-LabPublicServerInfo 1 $Map
+    Set-LabPublicPhase $Diagnostic $Clock 'context' 'context_check_failed'
+    Assert-LabAutoContext $Root $Policy $Job $Clock -BeforeInput -Diagnostic $Diagnostic
+    Assert-LabInteractionOwner $Policy $Result $Diagnostic
+    if($Clock.ElapsedMilliseconds -ge 68000){return}
+    $fresh=$Window.CaptureFrame()
+    $check=Get-LabInitialSelectionFrame $fresh
+    if((Get-LabInitialSelectionPhase $Admission $check.team $check.class $check.spawn) -cne $Phase){return}
+    if(!(Test-LabInitialSelectionButton $fresh $Phase)){
+        Set-LabPublicPhase $Diagnostic $Clock 'frame_classification' 'initial_item_not_recognized'
+        return
+    }
+    $frameHash=(Get-LabRendererHash $fresh).ToUpperInvariant()
+    $observed=$Clock.ElapsedMilliseconds
+    # Advance before sending input. If delivery is uncertain, this phase is never retried.
+    $Admission.phase=if($Phase -ceq 'public-initial-team'){'await-class'}else{'await-spawn'}
+    New-LabAutoPhaseClaim $Destination $Job $Phase $frameHash
+    $action=[ordered]@{phase=$Phase;frameSha256=$frameHash;observedMs=$observed;sentMs=$null}
+    $Admission.actions+=@($action)
+    if ($Clock.ElapsedMilliseconds - $observed -gt 1000 -or $Clock.ElapsedMilliseconds -ge 69000) {
+        throw 'Initial selection frame expired before input.'
+    }
+    Set-LabPublicPhase $Diagnostic $Clock 'menu_input' 'initial_selection_delivery_uncertain'
+    $Window.ChooseInitialAdmissionItem()
+    $action.sentMs=$Clock.ElapsedMilliseconds
+}
+
+function Get-LabPublicTiming([long]$LastUnacceptedMs,[long]$AcceptedObservedMs,[long]$EvidenceMs) {
+    if($LastUnacceptedMs -lt 0 -or $LastUnacceptedMs -gt $AcceptedObservedMs -or $AcceptedObservedMs -gt $EvidenceMs){
+        throw 'Monotonic evidence is unordered.'
+    }
+    return @{connectionLogObservationWindowMs=@($LastUnacceptedMs,$AcceptedObservedMs);
+        firstSpawnEvidenceMs=$EvidenceMs;fromConnectionLogToEvidenceMs=($EvidenceMs-$AcceptedObservedMs);spawnUpperBoundMs=$EvidenceMs;
+        evidence='automatic-primary-menu';exactSpawnTimeProven=$false}
+}
+
+function New-LabPublicObservationReport([hashtable]$Diagnostic,$Clock,[string]$Panel,$Window) {
+    $report=[ordered]@{
+        schema=2;panel=$Panel;phase=$Diagnostic.phase;code=$Diagnostic.code
+        elapsedMs=[long]$Clock.ElapsedMilliseconds;phaseStartedMs=$Diagnostic.phaseStartedMs
+        windowGuardCode=$null;nativeError=$null;visibleWindowCount=$null;clientWidth=$null;clientHeight=$null
+    }
+    if ($Diagnostic.ContainsKey('nativeError') -and $Diagnostic.nativeError -is [int]) {
+        $report.nativeError=$Diagnostic.nativeError
+    }
+    if ($Window -and $report.phase -cin @('window_geometry','window_preparation','frame_capture','menu_input')) {
+        try {
+            if ($Window.GuardObservationComplete) {
+                $report.visibleWindowCount=$Window.VisibleWindowCount
+                if ($Window.GuardFlags -band 128) {
+                    $report.clientWidth=$Window.ClientWidth
+                    $report.clientHeight=$Window.ClientHeight
+                }
+            }
+            $guard=$Window.GuardCode
+            if ($guard -cin @('ready','window_observation_failed','window_state_unavailable',
+                'window_identity_changed','process_identity_changed','window_count_mismatch','invalid_window_handle',
+                'window_not_visible','window_minimized','window_not_foreground','desktop_not_default','session_not_active',
+                'physical_geometry_unverified','client_size_mismatch','input_delivery_uncertain',
+                'owned_frame_capture_failed','owned_frame_capture_unavailable','owned_frame_size_mismatch',
+                'window_preparation_already_used','window_activation_failed','window_activation_unavailable',
+                'window_activation_denied')) {
+                $report.windowGuardCode=$guard
+            }
+        } catch { }
+        try {
+            $native=$Window.NativeErrorCode
+            if ($native -is [int]) { $report.nativeError=$native }
+        } catch { }
+    }
+    return $report
+}
+
+function Wait-LabPublicFrame([string]$Root,$Policy,$Job,$Result,$Clock,$Window,[string]$Panel,[string]$Language,[hashtable]$Diagnostic) {
+    $until=$Clock.ElapsedMilliseconds+12000
+    while($Clock.ElapsedMilliseconds -lt $until) {
+        Set-LabPublicPhase $Diagnostic $Clock 'context' 'context_check_failed'
+        Assert-LabAutoContext $Root $Policy $Job $Clock -Diagnostic $Diagnostic
+        Set-LabPublicPhase $Diagnostic $Clock 'process_owner' 'game_identity_read_failed'
+        Assert-LabInteractionOwner $Policy $Result $Diagnostic
+        Set-LabPublicPhase $Diagnostic $Clock 'frame_capture' 'frame_capture_failed'
+        $bytes=$Window.CaptureFrame()
+        Set-LabPublicPhase $Diagnostic $Clock 'frame_classification' 'frame_classification_failed'
+        if((Test-LabPublicSpawnBehindTeamMenu $bytes -ClassMenu -TitleOnly) -or
+            (Test-LabPublicSpawnBehindTeamMenu $bytes -TitleOnly)){
+            Set-LabPublicPhase $Diagnostic $Clock 'post_spawn_observation' 'late_overlay_observed'
+            throw 'An admission menu appeared after first spawn.'
+        }
+        if($Panel -ceq 'rules' -and [GsoLab.Interaction.RulesFrameGate]::AnalyzePanel($bytes,'rules',$Language).PanelMatches){return ,$bytes}
+        if($Panel -ceq 'guns' -and (Get-LabPublicGunsLanguage $bytes) -ceq $Language){return ,$bytes}
+        Wait-LabAutoTick 150
+    }
+    Set-LabPublicPhase $Diagnostic $Clock 'panel_deadline' 'panel_not_confirmed'
+    throw 'Fixed public panel was not visually confirmed.'
+}
+
+function Invoke-LabFirstSpawnWelcome([string]$Root,$Policy,$Job,$Result,$Clock,$Window,
+    [string]$Destination,[string]$Map,[hashtable]$Diagnostic) {
+    $null = Get-LabPublicServerInfo 1 $Map
+    Assert-LabAutoContext $Root $Policy $Job $Clock -BeforeInput -Diagnostic $Diagnostic
+    Assert-LabInteractionOwner $Policy $Result $Diagnostic
+    Set-LabPublicPhase $Diagnostic $Clock 'frame_capture' 'welcome_recapture_failed'
+    $fresh = $Window.CaptureFrame()
+    if (!(Test-LabPublicWelcomeMotd $fresh)) { return }
+    $observed = $Clock.ElapsedMilliseconds
+    $hash = (Get-LabRendererHash $fresh).ToUpperInvariant()
+    New-LabAutoPhaseClaim $Destination $Job 'public-welcome-ok' $hash
+    if ($Clock.ElapsedMilliseconds - $observed -gt 1000 -or $Clock.ElapsedMilliseconds -ge 69000) {
+        throw 'Welcome frame expired before input.'
+    }
+    Set-LabPublicPhase $Diagnostic $Clock 'menu_input' 'welcome_input_uncertain'
+    $Window.ClickOk()
+    $Result.diagnostics.publicWelcome = @{schema=1;status='click_sent';clickFrameSha256=$hash;
+        beforeFrameObservedMs=$observed;clickObservedMs=$Clock.ElapsedMilliseconds}
+}
+
+function Invoke-LabPublicFirstSpawn([string]$Root,$Policy,$Job,$Result,$Probe,$Clock,[DateTime]$LaunchUtc,[string]$ResultPath) {
+    $diagnostic=@{}
+    Set-LabPublicPhase $diagnostic $Clock 'job' 'public_job_invalid'
+    $panel='first-spawn'
+    $window=$null
+    try {
+        Assert-LabFirstSpawnJob $Job
+        Set-LabPublicPhase $Diagnostic $Clock 'interaction_types' 'interaction_types_unavailable'
+        Initialize-LabInteractionTypes (Join-Path $Root 'code\Rules.Input.cs')
+        $destination=Split-Path -Parent $ResultPath
+        $map=$Result.fixture.map
+        $accepted=$null
+        $lastClean=0L
+        $language=$null
+        $bindingObserved=$null
+        $observedFrames=0
+        $seen=$null
+        $welcomeHandled=$false
+        $admission=[ordered]@{phase='await-team';actions=@()}
+        $Result.diagnostics['publicInitialSelection']=$admission
+        $waitingFor='game_process_not_observed'
+        while($Clock.ElapsedMilliseconds -lt 70000) {
+            Set-LabPublicPhase $Diagnostic $Clock 'context' 'context_check_failed'
+            Assert-LabAutoContext $Root $Policy $Job $Clock -Diagnostic $diagnostic
+            if(!$window){
+                Set-LabPublicPhase $Diagnostic $Clock 'process_discovery' 'process_attribution_failed'
+                Find-LabDispatchedGame $Policy $Result $LaunchUtc $Job.id
+                if($Result.gamePid){
+                    Set-LabPublicPhase $Diagnostic $Clock 'process_owner' 'game_identity_read_failed'
+                    Assert-LabInteractionOwner $Policy $Result $diagnostic
+                    Set-LabPublicPhase $Diagnostic $Clock 'window_discovery' 'game_window_lookup_failed'
+                    $game=Get-LabProcess $Policy ([int]$Result.gamePid)
+                    if(!$game.MainWindowHandle){
+                        $waitingFor='game_window_not_observed'
+                        Wait-LabAutoTick 150
+                        continue
+                    }
+                    Set-LabPublicPhase $Diagnostic $Clock 'window_construction' 'game_window_construction_failed'
+                    $window=New-Object GsoLab.Interaction.GameWindow($Result.gamePid, (ConvertTo-LabUtc $Result.gameStartedUtc).Ticks,(Join-Path $Policy.gameRoot 'hl.exe'),$Policy.gameSessionId)
+                    Set-LabPublicPhase $Diagnostic $Clock 'window_geometry' 'game_window_geometry_failed'
+                    $window.WaitForFirstSpawnWindow()
+                    Set-LabPublicPhase $Diagnostic $Clock 'window_preparation' 'game_window_preparation_failed'
+                    $window.PrepareOwnWindow()
+                } else {Wait-LabAutoTick 150;continue}
+            }
+            Set-LabPublicPhase $Diagnostic $Clock 'process_owner' 'game_identity_read_failed'
+            Assert-LabInteractionOwner $Policy $Result $diagnostic
+            $before=$Clock.ElapsedMilliseconds
+            Set-LabPublicPhase $Diagnostic $Clock 'console_read' 'console_read_failed'
+            $diagnostic.waitingFor='connection_not_observed'
+            $log=Read-LabPublicConsole $Probe $LaunchUtc $diagnostic
+            $waitingFor=$diagnostic.waitingFor
+            Set-LabPublicPhase $Diagnostic $Clock 'connection_marker' 'connection_marker_invalid'
+            if(Test-LabPublicConnected $log $Job.id -Diagnostic $diagnostic){
+                if($null -eq $accepted){
+                    $accepted=$Clock.ElapsedMilliseconds
+                    $Result.diagnostics['publicConnection']=[ordered]@{schema=1;lastWithoutAcceptMs=$lastClean;
+                        acceptedObservedMs=$accepted;markerObservedMs=$null}
+                }
+                $waitingFor='launch_marker_not_observed'
+                Set-LabPublicPhase $Diagnostic $Clock 'launch_marker' 'launch_marker_invalid'
+                if(Test-LabPublicConnected $log $Job.id -RequireBinding -Diagnostic $diagnostic) {
+                    if($null -eq $bindingObserved){
+                        $bindingObserved=$Clock.ElapsedMilliseconds
+                        $Result.diagnostics.publicConnection.markerObservedMs=$bindingObserved
+                    }
+                    $waitingFor='spawn_menu_not_recognized'
+                    Set-LabPublicPhase $Diagnostic $Clock 'frame_capture' 'frame_capture_failed'
+                    $welcome=$window.CaptureFrame()
+                    $seen=$Clock.ElapsedMilliseconds
+                    Set-LabPublicPhase $Diagnostic $Clock 'frame_classification' 'frame_classification_failed'
+                    $observedFrames++
+                    if(Test-LabPublicWelcomeMotd $welcome){
+                        $waitingFor='welcome_menu_still_visible'
+                        if(!$welcomeHandled -and $Clock.ElapsedMilliseconds -lt 68000){
+                            Invoke-LabFirstSpawnWelcome $Root $Policy $Job $Result $Clock $window $destination $map $diagnostic
+                            $welcomeHandled=$Result.diagnostics.Contains('publicWelcome')
+                        }
+                    }else{
+                        $frame=Get-LabInitialSelectionFrame $welcome
+                        $phase=Get-LabInitialSelectionPhase $admission $frame.team $frame.class $frame.spawn
+                        if($frame.team -or $frame.class){
+                            $waitingFor=if($frame.class){'class_menu_observed'}else{'team_menu_observed'}
+                            if($frame.spawn){
+                                Set-LabPublicPhase $diagnostic $Clock 'post_spawn_observation' 'late_overlay_observed'
+                                throw 'An admission menu was visible with first-spawn evidence.'
+                            }
+                            if($phase -and $welcomeHandled){
+                                Invoke-LabInitialSelection $Root $Policy $Job $Result $Clock $window $destination $map $diagnostic $admission $phase
+                            }
+                        }elseif($frame.language){
+                            if($admission.actions.Count -ne 2 -or $null -eq $admission.actions[1].sentMs){
+                                Set-LabPublicPhase $diagnostic $Clock 'first_spawn' 'initial_selection_unverified'
+                                throw 'Initial admission was not confirmed.'
+                            }
+                            $language=$frame.language
+                            break
+                        }
+                    }
+                }
+            } elseif($null -eq $accepted){$lastClean=$before}
+            Wait-LabAutoTick 150
+        }
+        if(!$language){
+            Set-LabPublicPhase $Diagnostic $Clock 'spawn_deadline' $waitingFor
+            $deadline=[ordered]@{schema=1;connectionObservedMs=$accepted;bindingObservedMs=$bindingObserved;
+                lastFrameObservedMs=$seen;observedFrames=$observedFrames;frameStatus='no_bound_frame'}
+            $Result.diagnostics['publicSpawnDeadline']=$deadline
+            if($observedFrames -gt 0){
+                try{
+                    $deadline.frameStatus='server_guard_rejected'
+                    $null=Get-LabPublicServerInfo 1 $map
+                    $deadline.frameStatus='save_failed'
+                    Save-LabOwnedWindowFrame $window $Result $destination $welcome
+                    $Result['labels']=@('spawn-deadline-diagnostic')
+                    $deadline.frameStatus='retained'
+                } catch {
+                    # Preserve the original deadline result.
+                }
+            }
+            throw 'Connection or first-spawn menu could not be confirmed.'
+        }
+        Set-LabPublicPhase $Diagnostic $Clock 'frame_persistence' 'frame_persistence_failed'
+        Save-LabOwnedWindowFrame $window $Result $destination $welcome
+        Set-LabPublicPhase $Diagnostic $Clock 'timing' 'timing_invalid'
+        $Result['timing']=Get-LabPublicTiming $lastClean $accepted $seen
+        $Result['language']=$language
+        Set-LabPublicPhase $Diagnostic $Clock 'receipt_persistence' 'receipt_persistence_failed'
+        Write-LabJson $ResultPath $Result
+
+        # Preserve the original occupancy checks and fixed menu actions.
+        $panel='rules'
+        Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
+        $null=Get-LabPublicServerInfo 1 $map
+        Set-LabPublicPhase $Diagnostic $Clock 'context' 'context_check_failed'
+        Assert-LabAutoContext $Root $Policy $Job $Clock -BeforeInput -Diagnostic $diagnostic
+        Set-LabPublicPhase $Diagnostic $Clock 'process_owner' 'game_identity_read_failed'
+        Assert-LabInteractionOwner $Policy $Result $diagnostic
+        Set-LabPublicPhase $Diagnostic $Clock 'menu_input' 'menu_input_failed'
+        $beforeExit = Get-LabInitialSelectionFrame ($window.CaptureFrame())
+        if ($beforeExit.team -or $beforeExit.class -or $beforeExit.language -cne $language) {
+            throw 'The first-spawn weapons menu changed before dismissal.'
+        }
+        $window.SelectGunsItem('exit-primary')
+        Wait-LabAutoTick 500
+        $window.ReopenRules()
+        $rules=Wait-LabPublicFrame $Root $Policy $Job $Result $Clock $window 'rules' $language $diagnostic
+        Set-LabPublicPhase $Diagnostic $Clock 'frame_persistence' 'frame_persistence_failed'
+        Save-LabOwnedWindowFrame $window $Result $destination $rules
+        Set-LabPublicPhase $Diagnostic $Clock 'receipt_persistence' 'receipt_persistence_failed'
+        Write-LabJson $ResultPath $Result
+
+        $panel='guns'
+        Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
+        $null=Get-LabPublicServerInfo 1 $map
+        Set-LabPublicPhase $Diagnostic $Clock 'context' 'context_check_failed'
+        Assert-LabAutoContext $Root $Policy $Job $Clock -BeforeInput -Diagnostic $diagnostic
+        Set-LabPublicPhase $Diagnostic $Clock 'process_owner' 'game_identity_read_failed'
+        Assert-LabInteractionOwner $Policy $Result $diagnostic
+        Set-LabPublicPhase $Diagnostic $Clock 'frame_capture' 'frame_capture_failed'
+        $beforeDismissal=$window.CaptureFrame()
+        Set-LabPublicPhase $Diagnostic $Clock 'frame_classification' 'frame_classification_failed'
+        if(-not [GsoLab.Interaction.RulesFrameGate]::AnalyzePanel($beforeDismissal,'rules',$language).PanelMatches){
+            $diagnostic.code='rules_changed_before_dismissal'
+            throw 'The rules panel changed before dismissal.'
+        }
+        Set-LabPublicPhase $Diagnostic $Clock 'menu_input' 'menu_input_failed'
+        $window.ClickOk()
+        Wait-LabAutoTick 500
+        $window.ReopenGuns()
+        $guns=Wait-LabPublicFrame $Root $Policy $Job $Result $Clock $window 'guns' $language $diagnostic
+        Set-LabPublicPhase $Diagnostic $Clock 'frame_persistence' 'frame_persistence_failed'
+        Save-LabOwnedWindowFrame $window $Result $destination $guns
+        $Result['panelVerified']=$true
+        $Result['languageVerified']=$true
+        $panel='post-spawn-observation'
+        Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
+        $null=Get-LabPublicServerInfo 1 $map
+        $windowStart=$Clock.ElapsedMilliseconds
+        $watch=[ordered]@{schema=1;status='running';startedMs=$windowStart;endedMs=$null;frames=0;
+            classOverlay=$false;teamOverlay=$false;pauseOverlay=$false;manualSelectionQueued=$false}
+        $Result.diagnostics['publicPrevention']=$watch
+        while($Clock.ElapsedMilliseconds -lt ($windowStart+22000)){
+            Set-LabPublicPhase $Diagnostic $Clock 'context' 'observation_context_failed'
+            Assert-LabAutoContext $Root $Policy $Job $Clock -Diagnostic $diagnostic
+            Assert-LabInteractionOwner $Policy $Result $diagnostic
+            Set-LabPublicPhase $Diagnostic $Clock 'frame_capture' 'observation_frame_failed'
+            $frame=$window.CaptureFrame()
+            $watch.frames++
+            $watch.classOverlay=Test-LabPublicSpawnBehindTeamMenu $frame -ClassMenu -TitleOnly
+            $watch.teamOverlay=Test-LabPublicSpawnBehindTeamMenu $frame -TitleOnly
+            $watch.pauseOverlay=Test-LabPublicResumeMenu $frame
+            if($watch.classOverlay -or $watch.teamOverlay -or $watch.pauseOverlay){
+                $watch.status='overlay_observed'
+                $watch.endedMs=$Clock.ElapsedMilliseconds
+                Set-LabPublicPhase $Diagnostic $Clock 'post_spawn_observation' 'late_overlay_observed'
+                throw 'An unexpected overlay appeared after first spawn.'
+            }
+            Wait-LabAutoTick 250
+        }
+        Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
+        $null=Get-LabPublicServerInfo 1 $map
+        $watch.endedMs=$Clock.ElapsedMilliseconds
+        if($watch.frames -lt 30){throw 'Too few post-spawn observations.'}
+        $watch.status='verified'
+        $Result.status='autonomous_captured_unreviewed'
+    } catch {
+        $Result.diagnostics['publicObservation']=New-LabPublicObservationReport $diagnostic $Clock $panel $window
+        throw
+    }
+}

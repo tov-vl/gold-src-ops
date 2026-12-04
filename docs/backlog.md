@@ -16,10 +16,10 @@ The records below retain historical release evidence.
    [result template](templates/gameplay-pilot-result.md) and
    [Russian participant brief](gameplay-pilot-participants-ru.md) are prepared; no human
    acceptance is claimed until a session is actually recorded.
-2. While the human pilot is pending, add phase-specific diagnostics for the
-   unresolved public first-spawn observation. Prove process, window, console
-   and frame failure classifications on isolated fixtures before one new
-   public acceptance. See the [client-lab roadmap](roadmap.md#client-lab-evidence-and-updater-recovery).
+2. Keep the [manual first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
+   in the Windows policy suite. Use the signed one-attempt scenario when a
+   change affects public entry or the first-spawn hints. See the
+   [client-lab roadmap](roadmap.md#client-lab-evidence-and-updater-recovery).
 3. Use the accepted offline updater recovery procedure during relevant client
    maintenance. Maintain hourly Archive, daily PostgreSQL backups and weekly
    player-data backups. Follow their runbooks when a new slot or recovery
@@ -34,8 +34,12 @@ or player problem. Bots and 24-hour human activity aggregation remain deferred.
 [offline first-spawn evidence verification](../tools/client-lab/README.md#offline-first-spawn-evidence)
 to `main`.
 The isolated 0.40.0 auto-team scenario has retained frame and server evidence.
-Public manual team selection remains pending. The last public observation
-reported `request_preflight_failed` and produced zero frames.
+On 2026-12-04 the manual-join scenario also passed on the isolated 0.40.0
+profile and in one public `de_dust2` run. The isolated observer confirmed both
+selections before spawn and stable team, class and loadout afterwards. The
+public run verified OpenGL, first spawn, `/rules` and `/guns`, with no late
+class overlay in 67 frames over 22 seconds. The one-attempt runner and a
+redacted late-menu replay are covered by the Windows policy suite.
 
 [PR #604](https://github.com/tov-vl/gold-src-ops/pull/604) and
 [PR #605](https://github.com/tov-vl/gold-src-ops/pull/605) completed the

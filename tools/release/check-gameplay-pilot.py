@@ -128,9 +128,11 @@ def make_header(report, expected_cvars):
     ))
 
 
-def preflight(profile, *, collect=invoke):
+def preflight(profile, *, first_spawn=False, collect=invoke):
     started = dt.datetime.now(dt.timezone.utc)
     expected = expected_cvars()
+    if first_spawn:
+        expected.update(mp_auto_join_team='0', humans_join_team='any')
     checks = {}
     collection_errors = {}
 
@@ -151,6 +153,10 @@ def preflight(profile, *, collect=invoke):
             check(checks, 'runtime.snapshot', True, True if runtime is not None else None)
             if runtime is not None:
                 checks.update(runtime['checks'])
+                if first_spawn:
+                    time_left = runtime['timeLeft']
+                    minutes = int(time_left.split(':')[0]) if time_left is not None else None
+                    check(checks, 'game.firstSpawnWindow', True, minutes >= 3 if minutes is not None else None)
             after = read_snapshot('game', 'game.after')
             if after is None:
                 stable = None
@@ -168,6 +174,9 @@ def preflight(profile, *, collect=invoke):
         'mapReceiptSha256': before.get('mapReceiptSha256') if before else None,
         'engine': runtime.get('engine') if runtime else None, 'timeLeft': runtime.get('timeLeft') if runtime else None,
     }
+    if first_spawn:
+        target = profile['acceptance']
+        report['firstSpawnTargetSha256'] = hashlib.sha256(f"{target['host']}:{target['port']}".encode('ascii')).hexdigest()
     report['pilotHeader'] = make_header(report, expected)
     return report
 
@@ -178,6 +187,7 @@ def main():
     parser.add_argument('--profile-sha256', required=True)
     parser.add_argument('--output', type=Path, help='Write a new private JSON report with the Markdown pilot header.')
     parser.add_argument('--execute', action='store_true', help='Use the pinned SSH profile and one server observation.')
+    parser.add_argument('--first-spawn', action='store_true', help='Require the manual-join profile and at least three minutes on the current map.')
     args = parser.parse_args()
     try:
         profile = load_profile(args.profile, args.profile_sha256)
@@ -186,7 +196,7 @@ def main():
             parser.error('the output already exists')
     except (OSError, ValueError, TypeError, KeyError):
         parser.error('the profile or SSH configuration failed validation')
-    result = preflight(profile) if args.execute else {'result': 'validated-plan', 'network': False}
+    result = preflight(profile, first_spawn=args.first_spawn) if args.execute else {'result': 'validated-plan', 'network': False}
     presentation = json.dumps(result, ensure_ascii=True, indent=2) + '\n'
     if args.output:
         with args.output.open('x', encoding='utf-8') as target:

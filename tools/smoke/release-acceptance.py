@@ -328,6 +328,31 @@ class GameplayPilotTests(unittest.TestCase):
         self.assertEqual(report['result'], 'drift')
         self.assertEqual(report['drift'], {'mp_respawn_immunitytime': {'expected': '2', 'observed': '4'}})
 
+    def test_first_spawn_checks_manual_join_and_time_left(self):
+        for auto, team, time_left, result, failed in (
+            ('0', 'any', '03:00', 'ready', None),
+            ('1', 'any', '03:00', 'drift', 'mp_auto_join_team'),
+            ('0', 'T', '03:00', 'drift', 'humans_join_team'),
+            ('0', 'any', '02:59', 'drift', 'game.firstSpawnWindow'),
+        ):
+            with self.subTest(auto=auto, team=team, time_left=time_left):
+                responses = {**self.responses, 'mp_auto_join_team': f'"mp_auto_join_team" is "{auto}"',
+                             'humans_join_team': f'"humans_join_team" is "{team}"',
+                             'mp_timeleft': f'"mp_timeleft" is "{time_left}"'}
+
+                def collect(role, profile, expected):
+                    if role == 'game':
+                        return self.game
+                    self.assertEqual(expected, {**self.expected, 'mp_auto_join_team': '0', 'humans_join_team': 'any'})
+                    return pilot_checks.runtime_observations(responses, profile, expected)
+
+                report = pilot.preflight(self.profile, first_spawn=True, collect=collect)
+                self.assertEqual(result, report['result'])
+                self.assertEqual([] if failed is None else [failed], list(report['drift']))
+                target = self.profile['acceptance']
+                endpoint = f"{target['host']}:{target['port']}".encode('ascii')
+                self.assertEqual(hashlib.sha256(endpoint).hexdigest(), report['firstSpawnTargetSha256'])
+
     def test_missing_and_duplicate_server_fields_are_unavailable(self):
         del self.responses['mp_timeleft']
         self.responses['goldsrcops_maps_status'] += '\n' + self.responses['goldsrcops_maps_status']
@@ -399,13 +424,16 @@ class GameplayPilotTests(unittest.TestCase):
 
     def test_pilot_protocol_rejects_lookup_and_cvar_writes_before_network(self):
         with patch.object(protocol, '_query') as transport:
-            for text in ('mp_forcerespawn 1', 'changelevel de_nuke',
+            for text in ('mp_forcerespawn 1', 'mp_auto_join_team 1', 'humans_join_team T', 'changelevel de_nuke',
                          'goldsrcops_player_lookup 0123456789abcdef 41', 'status'):
                 with self.assertRaises(ValueError):
                     protocol.query_pilot(('192.0.2.10', 27015), b'fixture', text)
             transport.assert_not_called()
             protocol.query_pilot(('192.0.2.10', 27015), b'fixture', 'mp_timeleft')
-            transport.assert_called_once()
+            protocol.query_pilot(('192.0.2.10', 27015), b'fixture', 'mp_auto_join_team')
+            protocol.query_pilot(('192.0.2.10', 27015), b'fixture', 'humans_join_team')
+            self.assertEqual(['mp_timeleft', 'mp_auto_join_team', 'humans_join_team'],
+                             [call.args[2] for call in transport.call_args_list])
 
 
 if __name__ == '__main__': unittest.main(verbosity=2)
