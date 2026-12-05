@@ -219,6 +219,12 @@ requested window boundaries. Independent Recovery and source completeness
 retain their own checks. See the [first](https://github.com/tov-vl/gold-src-ops/actions/runs/47100176736)
 and [last observed runs](https://github.com/tov-vl/gold-src-ops/actions/runs/47143906824).
 
+On 2026-12-05, [R3 resumed hourly Archive](archive-trigger-rollout.md#forward-archive-resumption-on-2026-12-05) after a
+ledger `Unknown` on a successful run. Independent Recovery verified its object.
+The original ledger and claim were retained, and the first two natural slots
+in the new generation passed independent Recovery. The runbook records the
+unconfirmed interval before the first forward window.
+
 The 24-hour export window is unrelated to the deferred 24-hour human activity
 aggregation. Neither scheduling changes nor successful Recovery can reconstruct
 measurements that were absent from the source.
