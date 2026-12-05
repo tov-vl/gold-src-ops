@@ -107,16 +107,21 @@ matched all 77 checks with zero players and bots.
 
 ## Client Lab Evidence And Updater Recovery
 
-The last controlled public trial launched the game process and reported
-`request_preflight_failed` during public observation with an empty frame set.
-Its exact failure phase remains open. Use the existing runner to distinguish
-process ownership, window readiness, console observation and frame collection.
-Keep the phase and its timing in the result and retain sensitive evidence in
-the private operator record. Check each failure outcome on an isolated fixture
-before admitting one new public trial. The trial can measure time from
-connection to first spawn and check the `/rules` and `/guns` hints with one
-owned client. The two-player pilot uses its own participant and preflight
-gates.
+The controlled public run on 2026-12-05 verified the Russian first-spawn menu,
+`/rules`, `/guns` and process-bound OpenGL. The first spawn was confirmed
+6.062 seconds after the connection entry in the client log. The runner sent
+both initial choices before spawn and sent zero team or class choices after
+spawn. Independent review checked all three frame hashes. The runner logged
+67 observation frames over 22 seconds. The client closed the game and restored its temporary
+configuration. The final read-only server check passed all 80 checks with zero
+players and bots.
+
+The preceding `spawn_menu_not_recognized` result exposed localized glare over
+one half of the Russian menu title. The Windows policy suite now replays
+redacted dim and bright frames. Its negative cases cover broad or one-sided
+glare, missing weapon text and a late class overlay. Keep source frames and job
+receipts in the private operator record. The two-player pilot keeps its own
+participant and preflight gates.
 
 The signed capacity operation from
 [PR #603](https://github.com/tov-vl/gold-src-ops/pull/603) has target acceptance

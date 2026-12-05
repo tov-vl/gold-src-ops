@@ -6,23 +6,87 @@ foreach($name in 'Lab.Common.ps1','Diagnostics.ps1','Interaction.ps1'){
 }
 Initialize-LabInteractionTypes (Join-Path $Workspace 'kit/code/Rules.Input.cs')
 
-$path=Join-Path $PSScriptRoot 'fixtures/late-class-menu.bmp.gz'
-$source=[IO.File]::OpenRead($path)
-$stream=New-Object IO.Compression.GZipStream($source,[IO.Compression.CompressionMode]::Decompress)
-$late=[byte[]]::new(6912054)
-try {
-    $count=0
-    while($count -lt $late.Length){
-        $size=$stream.Read($late,$count,$late.Length-$count)
-        if($size -eq 0){throw 'Truncated late-menu fixture.'}
-        $count+=$size
+function Read-FirstSpawnFixture([string]$Name,[string]$Sha256) {
+    $path=Join-Path $PSScriptRoot ('fixtures/'+$Name)
+    $source=[IO.File]::OpenRead($path)
+    $stream=New-Object IO.Compression.GZipStream($source,[IO.Compression.CompressionMode]::Decompress)
+    $bytes=[byte[]]::new(6912054)
+    try {
+        $count=0
+        while($count -lt $bytes.Length){
+            $size=$stream.Read($bytes,$count,$bytes.Length-$count)
+            if($size -eq 0){throw "Truncated first-spawn fixture: $Name"}
+            $count+=$size
+        }
+        if($stream.ReadByte() -ne -1){throw "Trailing uncompressed fixture bytes: $Name"}
+    }finally{$stream.Dispose();$source.Dispose()}
+    if((Get-LabRendererHash $bytes) -ine $Sha256){
+        throw "The sanitized screenshot differs: $Name"
     }
-    if($stream.ReadByte() -ne -1){throw 'Trailing uncompressed fixture bytes.'}
-}finally{$stream.Dispose();$source.Dispose()}
-if((Get-LabRendererHash $late) -ine 'bca29a3b9121a9751ed26ceeda24b5266ed753a52c20c819fb3ebee263cf1f70'){
-    throw 'The sanitized screenshot differs.'
+    return ,$bytes
 }
 
+$russian=Read-FirstSpawnFixture 'russian-first-spawn-menu.bmp.gz' 'a51b84a4863e64f60ae11f08889413fb0647f3bd477e6c2cc53544f55069fe3e'
+$spawn=Get-LabInitialSelectionFrame $russian
+if(!$spawn.spawn -or $spawn.language -cne 'ru' -or $spawn.team -or $spawn.class){
+    throw 'The retained Russian menu must confirm first spawn.'
+}
+$admission=[ordered]@{phase='await-spawn';actions=@()}
+if((Get-LabInitialSelectionPhase $admission $spawn.team $spawn.class $spawn.spawn) -or $admission.phase -cne 'spawn-confirmed'){
+    throw 'A recognized Russian spawn must close initial menu admission.'
+}
+
+$missingRow=[byte[]]$russian.Clone()
+foreach($y in 463..486){
+    $offset=54+((1199-$y)*1920+45)*3
+    [Array]::Clear($missingRow,$offset,62*3)
+}
+if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($missingRow)){throw 'The Russian title alone cannot prove spawn.'}
+
+$extraInk=[byte[]]$russian.Clone()
+foreach($y in 371..372){
+    $offset=54+((1199-$y)*1920+215)*3
+    for($x=0;$x -lt 263;$x++){
+        $extraInk[$offset++]=60
+        $extraInk[$offset++]=192
+        $extraInk[$offset++]=248
+    }
+}
+if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($extraInk)){throw 'A noisy title region cannot prove spawn.'}
+Write-Host 'The retained Russian first-spawn frame passed, while missing and noisy regions stayed blocked.'
+
+$bright=Read-FirstSpawnFixture 'russian-first-spawn-bright-background.bmp.gz' 'ee4fdc7b552ccae437bb64b2468b2f14535aa6fd6d5741e1cd2917b2ad1d47e3'
+$brightSpawn=Get-LabInitialSelectionFrame $bright
+if(!$brightSpawn.spawn -or $brightSpawn.language -cne 'ru' -or $brightSpawn.team -or $brightSpawn.class){
+    throw 'The Russian weapons menu must confirm spawn through localized glare.'
+}
+$brightAdmission=[ordered]@{phase='await-spawn';actions=@()}
+if((Get-LabInitialSelectionPhase $brightAdmission $brightSpawn.team $brightSpawn.class $brightSpawn.spawn) -or
+    $brightAdmission.phase -cne 'spawn-confirmed'){throw 'Glare must not leave the initial selection gate open.'}
+
+$oneSidedGlare=[byte[]]$bright.Clone()
+foreach($y in 371..378){
+    $offset=54+((1199-$y)*1920+215)*3
+    [Array]::Clear($oneSidedGlare,$offset,263*3)
+}
+if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($oneSidedGlare)){throw 'One bright margin cannot justify excluding title strokes.'}
+
+$wideGlare=[byte[]]$bright.Clone()
+foreach($y in (371..378)+(399..406)){
+    $offset=54+((1199-$y)*1920+215)*3
+    for($i=0;$i -lt 263*3;$i++){$wideGlare[$offset+$i]=255}
+}
+if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($wideGlare)){throw 'Glare across the whole title cannot prove spawn.'}
+
+$brightMissingRow=[byte[]]$bright.Clone()
+foreach($y in 463..486){
+    $offset=54+((1199-$y)*1920+45)*3
+    [Array]::Clear($brightMissingRow,$offset,62*3)
+}
+if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($brightMissingRow)){throw 'Glare must not hide a missing weapon label.'}
+Write-Host 'The bright-background frame passed, while one-sided glare, wide glare and missing text stayed blocked.'
+
+$late=Read-FirstSpawnFixture 'late-class-menu.bmp.gz' 'bca29a3b9121a9751ed26ceeda24b5266ed753a52c20c819fb3ebee263cf1f70'
 $observed=Get-LabInitialSelectionFrame $late
 if(!$observed.class -or $observed.team -or !$observed.spawn -or !(Test-LabInitialSelectionButton $late 'public-initial-class')){
     throw 'The real late class frame must resemble a valid class choice and show a spawned player.'
