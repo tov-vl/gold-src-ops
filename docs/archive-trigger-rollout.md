@@ -234,3 +234,30 @@ The unverified coverage interval is `[2026-11-25 14:48, 2026-11-29 17:48)` UTC
 window before the incident to the start of the first resumed window. Historical
 catch-up was skipped. Completeness of source observations during that interval
 remains a separate question.
+
+## Forward Archive Resumption On 2026-12-05
+
+The external writer run [47239260512](https://github.com/tov-vl/gold-src-ops/actions/runs/47239260512) completed, but its
+ledger claim reached `Unknown` after `Accepted`. The timer kept running.
+The `Unknown` claim blocked admission of later slots. The underlying cause was not
+established from the service journal. Independent reader Recovery
+[47534597500](https://github.com/tov-vl/gold-src-ops/actions/runs/47534597500) verified the exact object and reproduced
+the report for the archived window ending 2026-12-04 00:48 UTC.
+
+The R3 cutover stopped the existing timer, paused GitHub admission and drained
+the writer. The complete original ledger was retained and verified byte for
+byte. Its `Unknown` claim and four original transitions remain in that copy.
+The same stable 2.132.0 component, existing roles and observer resumed hourly
+`:53` operation on a new ledger generation with legacy scheduling disabled.
+
+| Natural slot | Archive | Independent Recovery |
+| --- | --- | --- |
+| 2026-12-05 17:53 UTC | [47550571378](https://github.com/tov-vl/gold-src-ops/actions/runs/47550571378) | [47551619276](https://github.com/tov-vl/gold-src-ops/actions/runs/47551619276) |
+| 2026-12-05 18:53 UTC | [47556324159](https://github.com/tov-vl/gold-src-ops/actions/runs/47556324159) | [47557473549](https://github.com/tov-vl/gold-src-ops/actions/runs/47557473549) |
+
+Both natural slots reached `Verified` on attempt 1 and were confirmed by the
+observer. Separate B2 reader jobs matched the exact archived SHA-256 and length
+and reproduced the deterministic reports. The first accepted forward window
+starts 2026-12-04 17:48 UTC. The interval from
+2026-12-04 00:48 UTC to 2026-12-04 17:48 UTC
+remains unconfirmed. Keep the raw object, ledger and operator records private.

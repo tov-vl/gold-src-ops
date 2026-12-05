@@ -146,6 +146,12 @@ Verified claim/history were preserved. The
 passed. [Stable publication](archive-trigger-publication.md#stable-release-on-2026-11-22)
 verified the signed tag and byte-identical assets independently.
 
+Accepted: [2026-12-05 forward Archive resumption](archive-trigger-rollout.md#forward-archive-resumption-on-2026-12-05).
+The retained ledger preserves the original `Unknown` claim and transitions.
+Both natural slots in the new generation passed independent Recovery with the
+same stable component and existing roles. The runbook records the remaining
+unconfirmed interval.
+
 Prepared: [Archive reliability decision](archive-trigger-decision.md) and
 [implementation plan](archive-trigger-implementation-plan.md). A read-only
 seven-day audit found 25 successful scheduled jobs/receipts but a 6h 44m median
