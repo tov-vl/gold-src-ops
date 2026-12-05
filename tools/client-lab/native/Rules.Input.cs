@@ -1509,6 +1509,10 @@ namespace GsoLab.Interaction
 
     public static class RussianWeaponMenuGate
     {
+        private const int FrameWidth = 1920;
+        private const int FrameHeight = 1200;
+        private const int HeaderBytes = 54;
+
         private sealed class TextRegion
         {
             internal TextRegion(int x, int y, int width, int height, bool title, int pixels, string reference)
@@ -1545,40 +1549,95 @@ namespace GsoLab.Interaction
 
         public static bool Matches(byte[] bytes)
         {
-            const int width = 1920;
-            const int height = 1200;
-            const int headerBytes = 54;
-            if (bytes == null || bytes.Length != headerBytes + width * height * 3 || bytes[0] != 66 || bytes[1] != 77 ||
-                BitConverter.ToInt32(bytes, 2) != bytes.Length || BitConverter.ToInt32(bytes, 10) != headerBytes ||
-                BitConverter.ToInt32(bytes, 14) != 40 || BitConverter.ToInt32(bytes, 18) != width ||
-                BitConverter.ToInt32(bytes, 22) != height || BitConverter.ToUInt16(bytes, 26) != 1 ||
+            if (bytes == null || bytes.Length != HeaderBytes + FrameWidth * FrameHeight * 3 || bytes[0] != 66 || bytes[1] != 77 ||
+                BitConverter.ToInt32(bytes, 2) != bytes.Length || BitConverter.ToInt32(bytes, 10) != HeaderBytes ||
+                BitConverter.ToInt32(bytes, 14) != 40 || BitConverter.ToInt32(bytes, 18) != FrameWidth ||
+                BitConverter.ToInt32(bytes, 22) != FrameHeight || BitConverter.ToUInt16(bytes, 26) != 1 ||
                 BitConverter.ToUInt16(bytes, 28) != 24 || BitConverter.ToInt32(bytes, 30) != 0)
             { return false; }
 
             foreach (var region in Regions)
             {
-                var hits = 0;
-                var extra = 0;
-                var maskIndex = 0;
-                for (var y = 0; y < region.Height; y++)
-                {
-                    var offset = headerBytes + ((height - 1 - region.Y - y) * width + region.X) * 3;
-                    for (var x = 0; x < region.Width; x++, offset += 3, maskIndex++)
-                    {
-                        if (bytes[offset + 2] != 255) { continue; }
-                        var matchesColor = region.Title
-                            ? bytes[offset + 1] >= 200 && bytes[offset] < 240
-                            : bytes[offset + 1] == 255 && bytes[offset] == 255;
-                        if (!matchesColor) { continue; }
-                        if ((region.Reference[maskIndex >> 3] & (1 << (maskIndex & 7))) != 0) { hits++; }
-                        else { extra++; }
-                    }
-                }
-
-                // Require the shape in each region and reject large patches of matching scenery.
-                if (hits * 10 < region.Pixels * 9 || extra * 10 > region.Pixels) { return false; }
+                if (!MatchesRegion(bytes, region, occludedColumns: null) &&
+                    (!region.Title || !MatchesTitleWithGlare(bytes, region)))
+                { return false; }
             }
             return true;
+        }
+
+        private static bool MatchesTitleWithGlare(byte[] bytes, TextRegion region)
+        {
+            const int marginRows = 8;
+            const int minimumBrightRows = 3;
+            var occludedColumns = new bool[region.Width];
+            var occludedWidth = 0;
+            for (var x = 0; x < region.Width; x++)
+            {
+                // Bright background must be visible both above and below the title strokes.
+                if (CountBrightMargin(bytes, region, x, fromRow: 0, toRow: marginRows) < minimumBrightRows ||
+                    CountBrightMargin(bytes, region, x, fromRow: region.Height - marginRows, toRow: region.Height) < minimumBrightRows)
+                { continue; }
+                occludedColumns[x] = true;
+                occludedWidth++;
+            }
+            return occludedWidth > 0 && occludedWidth * 10 <= region.Width &&
+                MatchesRegion(bytes, region, occludedColumns);
+        }
+
+        private static int CountBrightMargin(byte[] bytes, TextRegion region, int x, int fromRow, int toRow)
+        {
+            var brightRows = 0;
+            for (var y = fromRow; y < toRow; y++)
+            {
+                var offset = PixelOffset(region.X + x, region.Y + y);
+                if (!ReferenceContains(region, y * region.Width + x) &&
+                    bytes[offset + 2] >= 225 && bytes[offset + 1] >= 215 && bytes[offset] >= 180)
+                {
+                    brightRows++;
+                }
+            }
+            return brightRows;
+        }
+
+        private static bool MatchesRegion(byte[] bytes, TextRegion region, bool[] occludedColumns)
+        {
+            var expected = region.Pixels;
+            var hits = 0;
+            var extra = 0;
+            var maskIndex = 0;
+            for (var y = 0; y < region.Height; y++)
+            {
+                var offset = PixelOffset(region.X, region.Y + y);
+                for (var x = 0; x < region.Width; x++, offset += 3, maskIndex++)
+                {
+                    var reference = ReferenceContains(region, maskIndex);
+                    if (occludedColumns != null && occludedColumns[x])
+                    {
+                        if (reference) { expected--; }
+                        continue;
+                    }
+
+                    // The title is translucent. Weapon names and the exit label use exact white.
+                    var matchesColor = region.Title
+                        ? bytes[offset + 2] >= 248 && bytes[offset + 1] >= 192 && bytes[offset] < 240
+                        : bytes[offset + 2] == 255 && bytes[offset + 1] == 255 && bytes[offset] == 255;
+                    if (!matchesColor) { continue; }
+                    if (reference) { hits++; }
+                    else { extra++; }
+                }
+            }
+
+            return expected * 10 >= region.Pixels * 9 && hits * 10 >= expected * 9 && extra * 10 <= expected;
+        }
+
+        private static int PixelOffset(int x, int y)
+        {
+            return HeaderBytes + ((FrameHeight - 1 - y) * FrameWidth + x) * 3;
+        }
+
+        private static bool ReferenceContains(TextRegion region, int index)
+        {
+            return (region.Reference[index >> 3] & (1 << (index & 7))) != 0;
         }
     }
 }
