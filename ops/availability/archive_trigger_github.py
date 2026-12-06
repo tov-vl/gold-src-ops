@@ -1,5 +1,6 @@
 """Fixed GitHub endpoints, bounded reads and a single POST with no retries."""
 import base64
+from contextlib import contextmanager
 import datetime as dt
 import hashlib
 import http.client
@@ -19,6 +20,29 @@ WORKFLOW = 350269402
 
 class ReadUnavailable(Exception):
     """A failed GET leaves the existing claim pending; it never permits POST."""
+
+
+class ReconciliationUncertain(ValueError):
+    """Fixed journal categories for an outcome that remains Unknown."""
+
+    def __init__(self, stage, error):
+        super().__init__('reconciliation-uncertain')
+        self.stage = stage
+        reason = error.args[0] if isinstance(error, ValueError) and len(error.args) == 1 else None
+        self.reason = reason if type(reason) is str and reason in (
+            'response-bound', 'request-budget', 'github-read-failed', 'remote-outcome-uncertain',
+            'untrusted-log-redirect', 'receipt-marker-count',
+        ) else 'contract'
+
+
+@contextmanager
+def evidence_stage(stage):
+    try:
+        yield
+    except ReadUnavailable:
+        raise
+    except Exception as error:
+        raise ReconciliationUncertain(stage, error) from None
 
 
 class GitHub:
@@ -58,13 +82,11 @@ class GitHub:
             status, content_type, location, raw = self._exchange('api.github.com', 'GET', BASE+suffix)
         except (OSError, http.client.HTTPException):
             raise ReadUnavailable('github-read-unavailable') from None
-        if status in (429, 500, 502, 503, 504):
-            raise ReadUnavailable('github-read-unavailable')
         if logs and status == 302:
             url = urlsplit(location or '')
             state.require(url.scheme == 'https' and url.hostname is not None
                 and url.hostname.endswith('.blob.core.windows.net') and url.port in (None, 443)
-                and url.username is None and url.password is None and not url.fragment)
+                and url.username is None and url.password is None and not url.fragment, 'untrusted-log-redirect')
             self.gets += 1
             state.require(self.gets <= 8)
             try:
@@ -72,6 +94,8 @@ class GitHub:
                     url.path + ('?' + url.query if url.query else ''), authenticated=False)
             except (OSError, http.client.HTTPException):
                 raise ReadUnavailable('github-read-unavailable') from None
+        if status in (429, 500, 502, 503, 504):
+            raise ReadUnavailable('github-read-unavailable')
         state.require(status == 200, 'github-read-failed')
         if logs:
             return raw
@@ -95,44 +119,48 @@ class GitHub:
     def evidence(self, row, now):
         run_id = row['run_id']
         state.require(type(run_id) is int and 0 < run_id < 2**63)
-        run = self.get(f'/actions/runs/{run_id}/attempts/1')
-        state.require(run.get('id') == run_id and type(run.get('id')) is int
-            and run.get('workflow_id') == WORKFLOW and run.get('event') == 'workflow_dispatch'
-            and run.get('head_branch') == 'main' and type(run.get('run_attempt')) is int
-            and run['run_attempt'] == 1)
-        if run.get('status') != 'completed':
-            return None
-        state.require(run.get('conclusion') == 'success', 'remote-outcome-uncertain')
-        head = state.digest(run.get('head_sha'), 40)
-        files = {}
-        for path in workflow.FILES:
-            obj = self.get(f'/contents/{path}?ref={head}')
-            state.require(obj.get('encoding') == 'base64' and obj.get('path') == path
-                and type(obj.get('size')) is int and 0 < obj['size'] <= 131072)
-            raw = base64.b64decode(obj['content'].replace('\n', ''), validate=True)
-            state.require(len(raw) == obj['size'])
-            files[path] = hashlib.sha256(raw.replace(b'\r\n', b'\n')).hexdigest()
-        state.require(state.manifest(files) == row['manifest'])
-        jobs = self.get(f'/actions/runs/{run_id}/attempts/1/jobs?per_page=10')
-        state.require(type(jobs.get('total_count')) is int and jobs['total_count'] == 1
-                      and len(jobs.get('jobs', [])) == 1)
-        job = jobs['jobs'][0]
-        state.require(job.get('name') == 'Archive Primary Evidence' and job.get('run_id') == run_id
-            and type(job.get('run_attempt')) is int and job['run_attempt'] == 1
-            and job.get('status') == 'completed' and job.get('conclusion') == 'success'
-            and type(job.get('id')) is int and 0 < job['id'] < 2**63)
-        steps = job.get('steps')
-        state.require(type(steps) is list and len(steps) <= 32)
-        for name in ('Validate Archive admission', 'Verify pinned exporter revision',
-                     'Export and archive primary evidence', 'Validate external Archive receipt'):
-            found = [s for s in steps if s.get('name') == name]
-            state.require(len(found) == 1 and found[0].get('conclusion') == 'success'
-                          and found[0].get('status') == 'completed')
-        raw = self.get(f"/actions/jobs/{job['id']}/logs", logs=True)
-        # Match only a timestamped stdout line, never the echoed shell source.
-        lines = re.findall(rb'^\d{4}-\d{2}-\d{2}T[^ ]+ ARCHIVE_TRIGGER_RECEIPT=(\{[^\r\n]+\})\r?$', raw, re.M)
-        state.require(len(lines) == 1)
-        receipt = workflow.decode(lines[0])
+        with evidence_stage('run'):
+            run = self.get(f'/actions/runs/{run_id}/attempts/1')
+            state.require(run.get('id') == run_id and type(run.get('id')) is int
+                and run.get('workflow_id') == WORKFLOW and run.get('event') == 'workflow_dispatch'
+                and run.get('head_branch') == 'main' and type(run.get('run_attempt')) is int
+                and run['run_attempt'] == 1)
+            if run.get('status') != 'completed':
+                return None
+            state.require(run.get('conclusion') == 'success', 'remote-outcome-uncertain')
+            head = state.digest(run.get('head_sha'), 40)
+        with evidence_stage('manifest'):
+            files = {}
+            for path in workflow.FILES:
+                obj = self.get(f'/contents/{path}?ref={head}')
+                state.require(obj.get('encoding') == 'base64' and obj.get('path') == path
+                    and type(obj.get('size')) is int and 0 < obj['size'] <= 131072)
+                raw = base64.b64decode(obj['content'].replace('\n', ''), validate=True)
+                state.require(len(raw) == obj['size'])
+                files[path] = hashlib.sha256(raw.replace(b'\r\n', b'\n')).hexdigest()
+            state.require(state.manifest(files) == row['manifest'])
+        with evidence_stage('job'):
+            jobs = self.get(f'/actions/runs/{run_id}/attempts/1/jobs?per_page=10')
+            state.require(type(jobs.get('total_count')) is int and jobs['total_count'] == 1
+                          and len(jobs.get('jobs', [])) == 1)
+            job = jobs['jobs'][0]
+            state.require(job.get('name') == 'Archive Primary Evidence' and job.get('run_id') == run_id
+                and type(job.get('run_attempt')) is int and job['run_attempt'] == 1
+                and job.get('status') == 'completed' and job.get('conclusion') == 'success'
+                and type(job.get('id')) is int and 0 < job['id'] < 2**63)
+            steps = job.get('steps')
+            state.require(type(steps) is list and len(steps) <= 32)
+            for name in ('Validate Archive admission', 'Verify pinned exporter revision',
+                         'Export and archive primary evidence', 'Validate external Archive receipt'):
+                found = [s for s in steps if s.get('name') == name]
+                state.require(len(found) == 1 and found[0].get('conclusion') == 'success'
+                              and found[0].get('status') == 'completed')
+        with evidence_stage('log'):
+            raw = self.get(f"/actions/jobs/{job['id']}/logs", logs=True)
+            # Match only a timestamped stdout line, never the echoed shell source.
+            lines = re.findall(rb'^\d{4}-\d{2}-\d{2}T[^ ]+ ARCHIVE_TRIGGER_RECEIPT=(\{[^\r\n]+\})\r?$', raw, re.M)
+            state.require(len(lines) == 1, 'receipt-marker-count')
+            receipt = workflow.decode(lines[0])
         proof = dict(run_id=run_id, attempt=1, event='workflow_dispatch', branch='main',
             workflow=WORKFLOW, head=head, manifest=files, created=run['created_at'],
             completed=job['completed_at'], job_success=True, pin_success=True, receipt_success=True)
@@ -145,13 +173,18 @@ def reconcile(ledger, claim, github, now, clock=None):
     state.require(row['state'] == 'Accepted')
     try:
         evidence = github.evidence(row, now)
-        return row if evidence is None else ledger.verify(claim, *evidence, clock() if clock else now)
+        if evidence is None:
+            return row
+        with evidence_stage('receipt'):
+            return ledger.verify(claim, *evidence, clock() if clock else now)
     except ReadUnavailable:
         return row
-    except Exception:
+    except Exception as error:
         if ledger.get(claim)['state'] == 'Accepted':
             ledger.unknown(claim, now)
-        raise ValueError('reconciliation-uncertain') from None
+        if isinstance(error, ReconciliationUncertain):
+            raise
+        raise ReconciliationUncertain('evidence', error) from None
 
 
 def projection(ledger, generation, now):

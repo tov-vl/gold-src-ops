@@ -259,6 +259,8 @@ if __name__ == '__main__':
     os.umask(0o077)
     try:
         main()
-    except Exception:
+    except Exception as error:
+        if isinstance(error, github.ReconciliationUncertain):
+            print(f'ARCHIVE_TRIGGER_RECONCILIATION={error.stage}:{error.reason}', file=sys.stderr)
         print('ARCHIVE_TRIGGER=stopped', file=sys.stderr)
         sys.exit(1)
