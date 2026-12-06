@@ -123,6 +123,14 @@ including on a locked or secure desktop. `desktop_session_inactive`,
 describe busy windows. `unverified` and `not_observed` cover unavailable
 observations. The sample contains no process identifiers, paths, arbitrary
 process names or window titles.
+For an active signed first-spawn plan, `worker.firstSpawnDesktopPreflight`
+reports admission for that job ID. A Steam WebHelper foreground window must
+be visible, top-level and idle for at least 120 seconds. The worker verifies
+its process ancestry to the configured `steam.exe`, the interactive session
+and user SID of every process, and the Valve signatures on the executables.
+It rechecks the same window and input timestamp after verifying the processes.
+An inaccessible signature, changed foreground or unknown ancestry defers the
+launch. Other requests continue to use `worker.desktopPreflight`.
 `worker.launchAdmission` reports the waiting request and its reason. The next
 worker cycle rechecks it within the existing three-minute request lifetime.
 Expiry or cancellation produces a terminal preflight result without launching
