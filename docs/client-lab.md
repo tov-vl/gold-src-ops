@@ -168,10 +168,12 @@ in the foreground.
 `Invoke-Panel.ps1 -Operation desktop-show-steam -JobId <guid>` explicitly
 requests Steam activation from the idle Windows desktop. It accepts the same
 fixed request ID and receives its receipt through `desktop-show-status`.
-The worker requires the shell desktop to own the foreground and rechecks
-two minutes of idle input, the interactive session and the foreground
-identity before attempting to focus the verified Steam window. A shell
-desktop with focus alone does not satisfy this operation.
+The foreground must be the Windows shell desktop or its verified idle
+taskbar. The worker rechecks two minutes of idle input, the interactive
+session and the foreground identity before attempting to focus the verified
+Steam window. An active taskbar menu, popup or input capture blocks the
+attempt. The receipt records the starting category and confirms the Steam
+window in the foreground after the request.
 If the Steam executable has no verified main window, this mode can target
 one unambiguous Steam WebHelper main window. The worker verifies its Valve
 signature, process ancestry, interactive session and owner. The separate

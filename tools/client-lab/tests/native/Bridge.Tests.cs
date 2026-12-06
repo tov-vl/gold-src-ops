@@ -339,6 +339,11 @@ namespace GsoLab.Checks
                     expected: new long[] { 1, 1, 1 }, targetWindow: 1, processId: 1, startedUtcTicks: 1, expectedSid: null),
                     "candidate_invalid", StringComparison.Ordinal),
                 "The shell desktop Steam operation must refuse a different session and cannot target the current window.");
+            Require(DesktopLaunchAdmission.CaptureIdleTaskbarForeground(-1).Length == 0 &&
+                string.Equals(DesktopLaunchAdmission.RequestSteamFocusFromIdleTaskbar(sessionId: -1,
+                    expected: new long[] { 1, 1, 1 }, targetWindow: 1, processId: 1, startedUtcTicks: 1, expectedSid: null),
+                    "candidate_invalid", StringComparison.Ordinal),
+                "The taskbar Steam operation must refuse a different session and cannot target the current window.");
 
             port = new FakeWindowPort { State = { Foreground = false } }; window = new GameWindow(port);
             window.PrepareOwnWindow();

@@ -1275,6 +1275,10 @@ function Read-LabIdleShellDesktopForeground($Policy) {
     return [GsoLab.Interaction.DesktopLaunchAdmission]::CaptureIdleShellDesktopForeground([int]$Policy.gameSessionId)
 }
 
+function Read-LabIdleTaskbarForeground($Policy) {
+    return [GsoLab.Interaction.DesktopLaunchAdmission]::CaptureIdleTaskbarForeground([int]$Policy.gameSessionId)
+}
+
 function Invoke-LabDesktopSteamWindow($Policy,[long[]]$Expected,$Target) {
     return [GsoLab.Interaction.DesktopLaunchAdmission]::TryActivateSteamFromMinimizedForeground(
         [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,[long]$Target.startedUtcTicks,$Policy.gameUserSid)
@@ -1285,8 +1289,13 @@ function Invoke-LabShellDesktopSteamWindow($Policy,[long[]]$Expected,$Target) {
         [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,[long]$Target.startedUtcTicks,$Policy.gameUserSid)
 }
 
-function Invoke-LabDesktopShowFromShell($Policy,$Receipt) {
-    $original=@(Read-LabIdleShellDesktopForeground $Policy)
+function Invoke-LabTaskbarSteamWindow($Policy,[long[]]$Expected,$Target) {
+    return [GsoLab.Interaction.DesktopLaunchAdmission]::RequestSteamFocusFromIdleTaskbar(
+        [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,[long]$Target.startedUtcTicks,$Policy.gameUserSid)
+}
+
+function Invoke-LabDesktopShowFromShell($Policy,$Receipt,[switch]$Taskbar) {
+    $original=@(if($Taskbar){Read-LabIdleTaskbarForeground $Policy}else{Read-LabIdleShellDesktopForeground $Policy})
     if($original.Count -ne 3 -or !(Test-LabDesktopShowForegroundOwner $Policy ([int]$original[1]))){
         $Receipt.status='shell_desktop_or_idle_unverified'
         return
@@ -1297,7 +1306,8 @@ function Invoke-LabDesktopShowFromShell($Policy,$Receipt) {
         return
     }
     $Receipt.method=if($target['webHelper']){'activate_steam_web_helper_from_desktop'}else{'activate_steam_from_desktop'}
-    $Receipt.nativeResult=Invoke-LabShellDesktopSteamWindow $Policy $original $target
+    $Receipt.nativeResult=if($Taskbar){Invoke-LabTaskbarSteamWindow $Policy $original $target}
+        else{Invoke-LabShellDesktopSteamWindow $Policy $original $target}
     $Receipt.actionIssued=$Receipt.nativeResult -cin @('accepted','restore_requested')
     if(!$Receipt.actionIssued){$Receipt.status='steam_activation_denied'}
 }
@@ -1359,8 +1369,8 @@ function Invoke-LabDesktopShowRequest([string]$Root,$Policy,$Observation) {
         } elseif($alreadyReady){
             $receipt.status='already_ready'
         } elseif($steam){
-            if($Observation.code -ceq 'ready' -and $Observation.ownerCategory -ceq 'shell_desktop'){
-                Invoke-LabDesktopShowFromShell $Policy $receipt
+            if($Observation.code -ceq 'ready' -and $Observation.ownerCategory -cin @('shell_desktop','idle_taskbar')){
+                Invoke-LabDesktopShowFromShell $Policy $receipt -Taskbar:($Observation.ownerCategory -ceq 'idle_taskbar')
             } else {
                 $receipt.status='shell_desktop_required'
             }
