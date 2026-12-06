@@ -107,6 +107,24 @@ function Broker([string]$Command,[bool]$Accepted){
         return ($text|ConvertFrom-Json)
     }finally{$process.Dispose()}
 }
+$desktopId=[guid]::NewGuid().ToString('D')
+$desktopRequest=Join-Path $sandbox 'queue/steps/desktop-show.request.json'
+Check ((Broker "desktop-show-status $desktopId" $true).status -ceq 'not_reported') 'Unknown desktop receipt was not distinguished.'
+Check ((Broker "desktop-show $desktopId" $true).status -ceq 'queued') 'Broker refused its fixed desktop command.'
+Broker "desktop-show $desktopId" $false | Out-Null
+Broker "desktop-show $desktopId extra" $false | Out-Null
+Check ((Broker 'status' $true).pending -eq 0 -and (Read-LabJson $desktopRequest).id -ceq $desktopId) 'Desktop request consumed a game slot or lost its identity.'
+[IO.File]::Delete($desktopRequest)
+$desktopReceipt=Join-Path $sandbox ("results/desktop-show.$desktopId.json")
+Write-LabJson $desktopReceipt @{id=$desktopId;status='ready'}
+Check ((Broker "desktop-show-status $desktopId" $true).status -ceq 'ready') 'Desktop receipt was not readable.'
+Broker "desktop-show $desktopId" $false | Out-Null
+$steamDesktopId=[guid]::NewGuid().ToString('D')
+Broker "desktop-show-steam $steamDesktopId extra" $false | Out-Null
+Check ((Broker "desktop-show-steam $steamDesktopId" $true).status -ceq 'queued') 'Broker refused its fixed Steam command.'
+$desktopMode=Read-LabJson $desktopRequest
+Check ($desktopMode.id -ceq $steamDesktopId -and $desktopMode.mode -ceq 'steam' -and (Broker 'status' $true).pending -eq 0) 'Steam command lost its mode or used a game slot.'
+[IO.File]::Delete($desktopRequest)
 Broker ('verify-rules '+$id+' ru') $true|Out-Null
 Broker ('verify-rules '+$id+' ru') $false|Out-Null
 $saved=Read-LabJson (Join-Path $sandbox ('queue\'+$id+'.json'))

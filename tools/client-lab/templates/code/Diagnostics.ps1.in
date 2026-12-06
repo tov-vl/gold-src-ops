@@ -672,7 +672,7 @@ function Assert-LabDesktopRequest([string]$Root,$Policy,[string]$Id) {
         Assert-LabInteractionBindings $Policy.gameRoot
     }
     if(-not (Get-LabClientReadiness (Get-LabClientObservation $Policy)).ready){throw 'Desktop launch prerequisites differ.'}
-    if((Get-LabDesktopLaunchState $Root $Policy) -cne 'ready'){throw 'Desktop is no longer available for launch.'}
+    if((Get-LabJobDesktopObservation $Root $Policy $job).code -cne 'ready'){throw 'Desktop is no longer available for launch.'}
     return @{job=$job;directory=$paths.result;arguments=(Add-LabRendererLaunchArguments (Get-LabRunnerLaunchArguments $job $configName) $rendererEnabled)}
 }
 
@@ -733,4 +733,73 @@ function Find-LabDispatchedGame($Policy,$Result,[DateTime]$LaunchUtc,[string]$Id
     if(@(Get-LabProcess $Policy).Count){throw 'Unattributed game remains after desktop dispatch.'}
     $Result.cleanupVerified=$true
     $Result.cleanup.game='verified_no_game_after_reconciliation'
+}
+
+function Get-LabDesktopSteamWindow($Policy,[switch]$AllowWebHelper) {
+    $inventory=Get-LabDesktopSteamWindowInventory $Policy -SteamOnly:(!$AllowWebHelper)
+    if($inventory.steamWindow){return $inventory.steamWindow}
+    if($AllowWebHelper -and $inventory.webHelperWindow){
+        $inventory.webHelperWindow.webHelper=$true
+        return $inventory.webHelperWindow
+    }
+}
+
+function Get-LabDesktopSteamWindowInventory($Policy,[switch]$SteamOnly) {
+    $diagnosis=[ordered]@{schema=1;steam='not_observed';webHelperProcesses=0;webHelperWindows=0;verifiedWebHelperWindows=0}
+    $inventory=@{diagnosis=$diagnosis;steamWindow=$null;webHelperWindow=$null}
+    $snapshot=@(Get-LabSteamProcessRows)
+    $rows=@($snapshot | Where-Object Name -IEQ 'steam.exe')
+    if($snapshot.Count -gt 32 -or $rows.Count -ne 1){$diagnosis.steam='process_inventory_unverified';return $inventory}
+    $steam=$rows[0]
+    if($steam.ExecutablePath -ine (Join-Path $Policy.steamRoot 'steam.exe')){$diagnosis.steam='path_mismatch';return $inventory}
+    if(!(Test-LabSteamChainIdentity $steam $Policy)){$diagnosis.steam='process_identity_unverified';return $inventory}
+    if(!(Test-LabValveSignature $steam.ExecutablePath)){$diagnosis.steam='signature_unverified';return $inventory}
+    $inventory.steamWindow=Read-LabDesktopSteamWindowCandidate $steam $Policy
+    $diagnosis.steam=if($inventory.steamWindow){'window_verified'}else{'main_window_absent_or_changed'}
+    if($SteamOnly){return $inventory}
+    $candidate=$null
+    foreach($helper in ($snapshot | Where-Object Name -IEQ 'steamwebhelper.exe')){
+        $diagnosis.webHelperProcesses++
+        try {
+            $current=Read-LabDesktopSteamWindowCandidate $helper $Policy
+            if($current){$diagnosis.webHelperWindows++;$candidate=$current}
+        } catch { }
+    }
+    if($diagnosis.webHelperWindows -eq 1){
+        $chain=@(Find-LabSteamWebChain $snapshot ([int]$candidate.processId) $Policy)
+        if($chain.Count -ge 2){
+            $helperChain=@($chain | Where-Object ProcessId -NE $steam.ProcessId)
+            if(!@($helperChain | Where-Object {!(Test-LabSteamChainIdentity $_ $Policy) -or !(Test-LabValveSignature $_.ExecutablePath)}).Count){
+                $diagnosis.verifiedWebHelperWindows=1
+                $inventory.webHelperWindow=$candidate
+            }
+        }
+    }
+    return $inventory
+}
+
+function Read-LabDesktopSteamWindowCandidate($Record,$Policy) {
+    $process=Get-Process -Id $Record.ProcessId -ErrorAction Stop
+    try {
+        $start=$process.StartTime.ToUniversalTime()
+        $window=$process.MainWindowHandle
+        if($window -ne [IntPtr]::Zero -and $process.SessionId -eq $Policy.gameSessionId -and
+            $process.Path -ieq $Record.ExecutablePath -and
+            [Math]::Abs(($start - $Record.CreationDate.ToUniversalTime()).TotalMilliseconds) -lt 1){
+            return @{window=$window.ToInt64();processId=$process.Id;startedUtcTicks=$start.Ticks}
+        }
+    } finally { $process.Dispose() }
+}
+
+function Get-LabDesktopSteamWindowDiagnosis($Policy) {
+    try { return (Get-LabDesktopSteamWindowInventory $Policy).diagnosis }
+    catch { return @{schema=1;steam='inventory_unavailable';webHelperProcesses=0;webHelperWindows=0;verifiedWebHelperWindows=0} }
+}
+
+function Get-LabDesktopSteamFocus($Policy,$Observation) {
+    if($Observation.code -ceq 'ready' -and $Observation.ownerCategory -ceq 'configured_steam'){return $Observation}
+    if($Observation.code -ceq 'desktop_busy' -and $Observation.ownerCategory -ceq 'steam_web_helper'){
+        return Get-LabFirstSpawnDesktopObservation $Policy $Observation
+    }
+    return @{code='steam_not_foreground';ownerCategory=$Observation.ownerCategory}
 }

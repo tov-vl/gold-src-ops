@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('status', 'capture', 'capture-guns', 'verify-rules', 'auto-rules', 'auto-panel', 'guns-round', 'guns-rejoin', 'guns-steam-round', 'guns-observe', 'public-first-spawn', 'step', 'result', 'image', 'checkpoint', 'cancel')][string]$Operation,
+    [Parameter(Mandatory=$true)][ValidateSet('status', 'capture', 'capture-guns', 'verify-rules', 'auto-rules', 'auto-panel', 'guns-round', 'guns-rejoin', 'guns-steam-round', 'guns-observe', 'public-first-spawn', 'desktop-show', 'desktop-show-steam', 'desktop-show-status', 'step', 'result', 'image', 'checkpoint', 'cancel')][string]$Operation,
     [string]$JobId,
     [ValidateSet(1, 2, 3, 4, 5)][int]$ImageNumber = 1,
     [ValidateSet('ranks','profile','topall','rules','primary','pistol','guns')][string]$Panel,
@@ -21,6 +21,7 @@ if (-not (Test-LabManualLease $pairing) -and [DateTime]::UtcNow -ge (ConvertTo-L
 $command = $Operation
 if(($Operation -ceq 'checkpoint') -ne [bool]$Checkpoint){throw 'Fixed checkpoint selection required.'}
 $launch='capture','capture-guns','verify-rules','auto-rules','auto-panel','guns-round','guns-rejoin','guns-steam-round','guns-observe','public-first-spawn'
+$desktopShow='desktop-show','desktop-show-steam'
 if($Operation -cne 'public-first-spawn' -and $FirstSpawnPreflightPath){throw 'First-spawn preflight requires its fixed operation.'}
 if($Operation -ceq 'public-first-spawn'){
     if($Panel -or $Language -or $Phase -or $FrameSha256 -or !$JobId){throw 'First spawn requires the signed job identity only.'}
@@ -30,7 +31,8 @@ if($Operation -ceq 'public-first-spawn'){
         Assert-LabFirstSpawnPreflight (Read-LabJson $FirstSpawnPreflightPath)
     }elseif($FirstSpawnPreflightPath){throw 'The LAN fixture uses its signed local endpoint.'}
 }
-if($Operation -cin ($launch+@('step'))) {
+if($Operation -cin ($launch+$desktopShow+@('step'))) {
+    if($Operation -cin $desktopShow -and ($Panel -or $Language -or !$JobId)){throw 'Desktop show requires only its own request ID.'}
     if($Operation -cin @('guns-round','guns-rejoin','guns-steam-round','guns-observe') -and ($Panel -or $Language -or -not $JobId)){throw 'Paired launch requires a fixed job identity only.'}
     if($Operation -ceq 'auto-panel' -and ($Panel -cnotin @('ranks','profile','topall','guns') -or -not $Language)){throw 'Fixed panel and language required.'}
     if($Operation -ceq 'capture-guns' -and (-not $Language -or $Panel)){throw 'Only language is accepted for weapons baseline capture.'}
@@ -59,7 +61,7 @@ if($Operation -ceq 'auto-panel') {
     $capability=(& $PSCommandPath -Operation status)|ConvertFrom-Json
     if(-not $capability.PSObject.Properties['autonomousPanels'] -or $Panel -cnotin $capability.autonomousPanels){throw 'Target fixed panel capability is unavailable; no dispatch.'}
 }
-if($Operation -cin $launch) {
+if($Operation -cin ($launch+$desktopShow)) {
     New-Item -ItemType Directory -Path $resultRoot -Force | Out-Null
     $claim = Join-Path $resultRoot $JobId
     New-Item -ItemType Directory -Path $claim -ErrorAction Stop | Out-Null
