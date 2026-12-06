@@ -989,6 +989,7 @@ namespace GsoLab.Interaction
         private const uint MinimumTaskbarIdleMs = 30000;
         private const uint MinimumSteamWebIdleMs = 120000;
         private const string ExplorerTaskbar = "explorer_taskbar";
+        private const string IdleTaskbar = "idle_taskbar";
 
         public static string Check(int sessionId, string steamExecutable)
         {
@@ -997,13 +998,19 @@ namespace GsoLab.Interaction
 
         public static DesktopLaunchObservation Observe(int sessionId, string steamExecutable)
         {
+            return Observe(sessionId, steamExecutable, IntPtr.Zero);
+        }
+
+        private static DesktopLaunchObservation Observe(int sessionId, string steamExecutable, IntPtr expectedForeground)
+        {
             if (sessionId <= 0 || !NativeWindowPort.IsSessionActive(sessionId))
             { return new DesktopLaunchObservation("desktop_session_inactive", "not_observed"); }
             if (!NativeWindowPort.IsInputDesktopDefault())
             { return new DesktopLaunchObservation("desktop_unavailable", "not_observed"); }
 
             var window = NativeMethods.GetForegroundWindow();
-            if (window == IntPtr.Zero) { return new DesktopLaunchObservation("desktop_foreground_unverified", "unverified"); }
+            if (window == IntPtr.Zero || (expectedForeground != IntPtr.Zero && window != expectedForeground))
+            { return new DesktopLaunchObservation("desktop_foreground_unverified", "unverified"); }
             var shellWindow = NativeMethods.GetShellWindow();
             if (window == shellWindow)
             {
@@ -1043,7 +1050,7 @@ namespace GsoLab.Interaction
             if (string.IsNullOrEmpty(executable))
             { return new DesktopLaunchObservation("desktop_foreground_unverified", "unverified"); }
             if (idleTaskbar && string.Equals(explorerRole, ExplorerTaskbar, StringComparison.Ordinal) && HasExecutableName(executable, "explorer.exe"))
-            { return new DesktopLaunchObservation("ready", "idle_taskbar"); }
+            { return new DesktopLaunchObservation("ready", IdleTaskbar); }
             return string.Equals(executable, steamExecutable, StringComparison.OrdinalIgnoreCase)
                 ? new DesktopLaunchObservation("ready", "configured_steam")
                 : new DesktopLaunchObservation("desktop_busy", ClassifyBusyForeground(executable, steamExecutable, explorerRole));
@@ -1080,6 +1087,19 @@ namespace GsoLab.Interaction
             return CaptureIdleForeground(sessionId, rejectCaret: true, reason: out reason, requireShellDesktop: true);
         }
 
+        public static long[] CaptureIdleTaskbarForeground(int sessionId)
+        {
+            var initial = CaptureIdleDesktopForeground(sessionId);
+            if (initial.Length != 3 ||
+                !string.Equals(Observe(sessionId, steamExecutable: null, expectedForeground: new IntPtr(initial[0])).OwnerCategory,
+                    IdleTaskbar, StringComparison.Ordinal))
+            { return Array.Empty<long>(); }
+
+            var observed = CaptureIdleDesktopForeground(sessionId);
+            return observed.Length == 3 && observed[0] == initial[0] && observed[1] == initial[1] && observed[2] == initial[2]
+                ? observed : Array.Empty<long>();
+        }
+
         public static bool TryActivateSteamFromMinimizedForeground(int sessionId, long[] expected, long targetWindow,
             int processId, long startedUtcTicks, string expectedSid)
         {
@@ -1092,6 +1112,13 @@ namespace GsoLab.Interaction
         {
             return RequestSteamFocus(sessionId, expected, targetWindow, processId, startedUtcTicks, expectedSid,
                 CaptureIdleShellDesktopForeground, allowRestore: true);
+        }
+
+        public static string RequestSteamFocusFromIdleTaskbar(int sessionId, long[] expected, long targetWindow,
+            int processId, long startedUtcTicks, string expectedSid)
+        {
+            return RequestSteamFocus(sessionId, expected, targetWindow, processId, startedUtcTicks, expectedSid,
+                CaptureIdleTaskbarForeground, allowRestore: true);
         }
 
         private static string RequestSteamFocus(int sessionId, long[] expected, long targetWindow,
