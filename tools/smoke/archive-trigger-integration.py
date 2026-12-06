@@ -221,11 +221,37 @@ class Tests(unittest.TestCase):
         self.accepted()
         receipt, run, jobs = self.fixture();receipt['claim']=str(uuid.uuid4())
         self.queue_evidence(receipt, run, jobs)
-        with self.assertRaises(ValueError):
-            github.reconcile(self.ledger,self.row['claim'],self.api,NOW)
+        with self.assertRaises(github.ReconciliationUncertain) as failure:
+            github.reconcile(self.ledger, self.row['claim'], self.api, NOW)
+        self.assertEqual((failure.exception.stage, failure.exception.reason), ('receipt', 'contract'))
         self.assertEqual(self.ledger.get(self.row['claim'])['state'],'Unknown')
         with self.assertRaises(ValueError):
             github.projection(self.ledger,self.generation,NOW)
+
+    def test_reconciliation_log_redirect_reports_only_fixed_categories(self):
+        self.accepted()
+        receipt, run, jobs = self.fixture()
+        self.queue_evidence(receipt, run, jobs)
+        self.responses[-1] = self.response({}, status=302,
+            location='https://untrusted.invalid/log?sig=private-test-marker')
+        with self.assertRaises(github.ReconciliationUncertain) as failure:
+            github.reconcile(self.ledger, self.row['claim'], self.api, NOW)
+        error = failure.exception
+        self.assertEqual((error.stage, error.reason), ('log', 'untrusted-log-redirect'))
+        self.assertNotIn('private-test-marker', str(error))
+        self.assertEqual(self.ledger.get(self.row['claim'])['state'], 'Unknown')
+        self.assertTrue(all(host == 'api.github.com' and method == 'GET' for host, method, *_ in self.sent))
+        self.assertEqual(len(self.sent), 6)
+
+    def test_reconciliation_unexpected_error_is_sanitized(self):
+        self.accepted()
+        with patch.object(self.api, 'evidence', side_effect=ValueError('private-test-marker')), \
+             self.assertRaises(github.ReconciliationUncertain) as failure:
+            github.reconcile(self.ledger, self.row['claim'], self.api, NOW)
+        self.assertEqual((failure.exception.stage, failure.exception.reason), ('evidence', 'contract'))
+        self.assertNotIn('private-test-marker', str(failure.exception))
+        self.assertEqual(self.ledger.get(self.row['claim'])['state'], 'Unknown')
+        self.assertFalse(self.sent)
 
     def test_completion_during_reads_uses_later_evaluation_clock(self):
         self.accepted()
@@ -258,6 +284,42 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.ledger.prepare(self.generation,state.stamp(NOW+dt.timedelta(hours=1)),
                                 'b'*40,workflow.content_manifest(ROOT),NOW+dt.timedelta(hours=1))
+
+    def test_temporary_log_storage_status_only_defers_reading_the_existing_claim(self):
+        self.accepted()
+        receipt, run, jobs = self.fixture()
+        connection = self.api._connection
+        for status in (429, 500, 502, 503, 504):
+            with self.subTest(status=status):
+                self.api = github.GitHub('synthetic-test-value', connection)
+                self.queue_evidence(receipt, run, jobs)
+                self.responses[-1] = self.response({}, status=302,
+                    location='https://fixture.blob.core.windows.net/logs?sig=synthetic')
+                self.responses.append(self.response({}, status=status))
+                row = github.reconcile(self.ledger, self.row['claim'], self.api, NOW)
+                self.assertEqual((row['state'], row['run_id']), ('Accepted', 123))
+                self.assertNotIn('Authorization', self.sent[-1][-1])
+                self.assertEqual(self.api.gets, 7)
+                self.assertEqual(self.api.posts, 0)
+        self.api = github.GitHub('synthetic-test-value', connection)
+        self.queue_evidence(receipt, run, jobs)
+        row = github.reconcile(self.ledger, self.row['claim'], self.api, NOW + dt.timedelta(minutes=5))
+        self.assertEqual((row['state'], row['run_id']), ('Verified', 123))
+        self.assertTrue(all(method == 'GET' for _, method, _, _, _ in self.sent))
+        self.assertEqual(self.api.posts, 0)
+
+    def test_log_storage_forbidden_persists_unknown(self):
+        self.accepted()
+        self.queue_evidence(*self.fixture())
+        self.responses[-1] = self.response({}, status=302,
+            location='https://fixture.blob.core.windows.net/logs?sig=synthetic')
+        self.responses.append(self.response({}, status=403))
+        with self.assertRaises(github.ReconciliationUncertain) as failure:
+            github.reconcile(self.ledger, self.row['claim'], self.api, NOW)
+        self.assertEqual((failure.exception.stage, failure.exception.reason), ('log', 'github-read-failed'))
+        row = self.ledger.get(self.row['claim'])
+        self.assertEqual((row['state'], row['run_id']), ('Unknown', 123))
+        self.assertEqual(self.api.posts, 0)
 
     def test_corrupt_json_duplicate_fields_and_oversize_fail(self):
         for raw in (b'{"a":1,"a":2}', b'{"a":NaN}', b'x'*16385, b'\xff'):
