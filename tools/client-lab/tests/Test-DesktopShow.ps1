@@ -208,6 +208,43 @@ foreach($case in 'other_window','locked_desktop','input_recent','foreign_owner',
         Assert-DesktopTest ($receipt.nativeResult -ceq 'windows_foreground_denied') 'Native refusal cause was lost.'
     }
 }
+$taskbar=@{code='ready';ownerCategory='idle_taskbar'}
+$script:taskbarSteamCalls=0
+function Read-LabIdleTaskbarForeground($Policy){
+    if($case -cnotin @('taskbar_menu','input_recent')){31;51;210}
+}
+function Invoke-LabTaskbarSteamWindow($Policy,[long[]]$Expected,$Target){
+    Assert-DesktopTest ($Expected[0] -eq 31 -and $Target.window -eq 303) 'Unexpected taskbar or target window.'
+    $script:taskbarSteamCalls++
+    if($case -ceq 'source_changed'){return 'source_or_input_changed'}
+    return 'restore_requested'
+}
+foreach($case in 'web_helper_ready','taskbar_menu','input_recent','foreign_owner','source_changed','web_helper_unverified'){
+    $script:authorizedOwner=$case -cne 'foreign_owner'
+    $script:afterAction=@{code='desktop_busy';ownerCategory='steam_web_helper'}
+    $attemptsBefore=$script:taskbarSteamCalls
+    $id=[guid]::NewGuid().ToString('D')
+    New-LabDesktopShowRequest $shellRoot $id -Steam
+    $null=Invoke-LabDesktopShowRequest $shellRoot $policy $taskbar
+    $receipt=Read-LabJson (Get-LabDesktopShowReceiptPath $shellRoot $id)
+    $expected=switch($case){
+        {$_ -cin @('taskbar_menu','input_recent','foreign_owner')} {'shell_desktop_or_idle_unverified'}
+        'source_changed' {'steam_activation_denied'}
+        'web_helper_ready' {'ready'}
+        'web_helper_unverified' {'desktop_not_ready'}
+    }
+    $shouldAttempt=$case -cin @('web_helper_ready','source_changed','web_helper_unverified')
+    Assert-DesktopTest ($receipt.id -ceq $id -and $receipt.before -ceq 'idle_taskbar' -and
+        $receipt.status -ceq $expected -and ($script:taskbarSteamCalls - $attemptsBefore) -eq [int]$shouldAttempt -and
+        $receipt.ready -eq ($case -ceq 'web_helper_ready')) "Taskbar activation check failed: $case, expected $expected, got $($receipt.status)."
+    if($case -ceq 'web_helper_ready'){
+        Assert-DesktopTest ($receipt.method -ceq 'activate_steam_web_helper_from_desktop' -and
+            $receipt.after -ceq 'verified_steam_web_helper' -and $receipt.nativeResult -ceq 'restore_requested') 'The taskbar receipt did not verify Steam WebHelper focus.'
+    }
+    if($case -ceq 'source_changed'){
+        Assert-DesktopTest (!$receipt.actionIssued -and $receipt.nativeResult -ceq 'source_or_input_changed') 'Changing input or focus must not issue an action.'
+    }
+}
 foreach($case in 'native_exception','receipt_write_failed'){
     $failureRoot=Join-Path $Workspace ('desktop-failure-test-'+[guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path (Join-Path $failureRoot 'queue/steps'),(Join-Path $failureRoot 'results') -Force | Out-Null
