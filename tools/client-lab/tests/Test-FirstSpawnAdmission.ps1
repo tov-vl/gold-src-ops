@@ -86,6 +86,39 @@ foreach($y in 463..486){
 if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($brightMissingRow)){throw 'Glare must not hide a missing weapon label.'}
 Write-Host 'The bright-background frame passed, while one-sided glare, wide glare and missing text stayed blocked.'
 
+$ak47=Read-FirstSpawnFixture 'russian-first-spawn-ak47.bmp.gz' '45a73fd4957d5c1ac9641de75e746719d36950b71eafcb84d6b1d86080e1f1e7'
+$ak47Spawn=Get-LabInitialSelectionFrame $ak47
+if(![GsoLab.Interaction.RussianWeaponMenuGate]::Matches($ak47) -or !$ak47Spawn.spawn -or
+    $ak47Spawn.language -cne 'ru' -or $ak47Spawn.team -or $ak47Spawn.class){
+    throw 'The retained AK-47 menu must confirm first spawn.'
+}
+$ak47Admission=[ordered]@{phase='await-spawn';actions=@()}
+if((Get-LabInitialSelectionPhase $ak47Admission $ak47Spawn.team $ak47Spawn.class $ak47Spawn.spawn) -or
+    $ak47Admission.phase -cne 'spawn-confirmed'){throw 'The recognized AK-47 menu must close initial selection admission.'}
+
+$dimAk47=[byte[]]$ak47.Clone()
+$noisyAk47=[byte[]]$ak47.Clone()
+$dimMp5=[byte[]]$ak47.Clone()
+foreach($y in 463..486){
+    $offset=54+((1199-$y)*1920+45)*3
+    for($i=0;$i -lt 62*3;$i++){
+        if($dimAk47[$offset+$i] -ne 0){$dimAk47[$offset+$i]=250}
+        $noisyAk47[$offset+$i]=251
+    }
+}
+foreach($y in 431..457){
+    $offset=54+((1199-$y)*1920+45)*3
+    for($i=0;$i -lt 42*3;$i++){
+        if($dimMp5[$offset+$i] -ne 0){$dimMp5[$offset+$i]=251}
+    }
+}
+if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($dimAk47) -or
+    [GsoLab.Interaction.RussianWeaponMenuGate]::Matches($noisyAk47) -or
+    [GsoLab.Interaction.RussianWeaponMenuGate]::Matches($dimMp5)){
+    throw 'Dim text, a bright background or a dimmed adjacent label cannot prove first spawn.'
+}
+Write-Host 'The retained AK-47 frame passed. Dim text, bright background and an adjacent dim label stayed blocked.'
+
 $late=Read-FirstSpawnFixture 'late-class-menu.bmp.gz' 'bca29a3b9121a9751ed26ceeda24b5266ed753a52c20c819fb3ebee263cf1f70'
 $observed=Get-LabInitialSelectionFrame $late
 if(!$observed.class -or $observed.team -or !$observed.spawn -or !(Test-LabInitialSelectionButton $late 'public-initial-class')){

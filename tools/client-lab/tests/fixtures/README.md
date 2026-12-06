@@ -33,3 +33,16 @@ The projection keeps candidate title, bright-background and white text pixels
 inside the six menu regions. It omits the surrounding scene and chat. The
 replay confirms spawn under localized glare and rejects one-sided glare,
 glare spanning the title and a missing weapon label.
+
+`russian-first-spawn-ak47.bmp.gz` projects the Russian weapons menu from
+the 2026-12-06 public first-spawn deadline frame. The original SHA-256 is
+`4256AF8D50239EA2177A4E232410857DC18B2A646171303373B9A54B821F3FF6`.
+The decompressed projection SHA-256 is
+`45A73FD4957D5C1AC9641DE75E746719D36950B71EAFECB84D6B1D86080E1F1E7`.
+
+The projection keeps candidate title, bright-background and white text
+pixels in the six menu regions, including near-white pixels in the AK-47
+label. The scene and chat are omitted. On this frame, the AK-47 label has
+238 of 272 exact-white pixels and 246 matches with a per-channel minimum of
+251. The replay verifies that this closes initial selection admission and
+rejects dim text, a bright background and a dimmed adjacent label.
