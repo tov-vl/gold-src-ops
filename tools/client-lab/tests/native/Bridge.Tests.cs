@@ -174,7 +174,6 @@ namespace GsoLab.Checks
             Require(!DesktopLaunchAdmission.HasTaskbarInputIdle(101, 101, 100), "A future tick is not idle evidence.");
             Require(DesktopLaunchAdmission.HasTaskbarInputIdle(uint.MaxValue - 999, uint.MaxValue - 999, 29000),
                 "Forward idle duration survives wraparound.");
-
             Require(!DesktopLaunchAdmission.HasInputIdle(100, 100, 120099, 120000), "Steam WebHelper needs two full idle minutes.");
             Require(DesktopLaunchAdmission.HasInputIdle(100, 100, 120100, 120000), "Steam WebHelper accepts two full idle minutes.");
             Require(!DesktopLaunchAdmission.HasInputIdle(100, 101, 240100, 120000), "A changed input timestamp invalidates the Steam sample.");
@@ -324,6 +323,22 @@ namespace GsoLab.Checks
                 "An inactive session must not report any foreground owner, and the legacy verdict must match.");
             Require(DesktopLaunchAdmission.CaptureSteamWebForeground(-1).Length == 0,
                 "Steam WebHelper admission must reject an inactive session before observing the foreground.");
+            Require(DesktopLaunchAdmission.CaptureIdleDesktopForeground(-1).Length == 0 &&
+                !DesktopLaunchAdmission.MinimizeIdleDesktopForeground(-1, new long[] { 1, 1, 1 }),
+                "A desktop action for another session must be refused before touching any window.");
+            long[] refusedForeground;
+            Require(string.Equals(DesktopLaunchAdmission.ReadIdleDesktopForegroundGate(-1, out refusedForeground),
+                "session_inactive", StringComparison.Ordinal) &&
+                refusedForeground.Length == 0, "The read-only diagnosis identifies the failed gate without a window snapshot.");
+            Require(DesktopLaunchAdmission.CaptureIdleMinimizedDesktopForeground(-1).Length == 0 &&
+                !DesktopLaunchAdmission.TryActivateSteamFromMinimizedForeground(sessionId: -1,
+                    expected: new long[] { 1, 1, 1 }, targetWindow: 1, processId: 1, startedUtcTicks: 1, expectedSid: null),
+                "The Steam foreground fallback must refuse a different session and cannot target the current window.");
+            Require(DesktopLaunchAdmission.CaptureIdleShellDesktopForeground(-1).Length == 0 &&
+                string.Equals(DesktopLaunchAdmission.RequestSteamFocusFromShellDesktop(sessionId: -1,
+                    expected: new long[] { 1, 1, 1 }, targetWindow: 1, processId: 1, startedUtcTicks: 1, expectedSid: null),
+                    "candidate_invalid", StringComparison.Ordinal),
+                "The shell desktop Steam operation must refuse a different session and cannot target the current window.");
 
             port = new FakeWindowPort { State = { Foreground = false } }; window = new GameWindow(port);
             window.PrepareOwnWindow();

@@ -766,6 +766,11 @@ namespace GsoLab.Interaction
 
         [DllImport("user32.dll", ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool ShowWindowAsync(IntPtr window, int command);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern IntPtr GetDCEx(IntPtr window, IntPtr clippingRegion, uint flags);
 
         [DllImport("user32.dll", ExactSpelling = true)]
@@ -1046,38 +1051,144 @@ namespace GsoLab.Interaction
 
         public static long[] CaptureSteamWebForeground(int sessionId)
         {
+            string reason;
+            return CaptureIdleForeground(sessionId, rejectCaret: false, reason: out reason);
+        }
+
+        public static long[] CaptureIdleDesktopForeground(int sessionId)
+        {
+            string reason;
+            return CaptureIdleForeground(sessionId, rejectCaret: true, reason: out reason);
+        }
+
+        public static string ReadIdleDesktopForegroundGate(int sessionId, out long[] snapshot)
+        {
+            string reason;
+            snapshot = CaptureIdleForeground(sessionId, rejectCaret: true, reason: out reason);
+            return reason;
+        }
+
+        public static long[] CaptureIdleMinimizedDesktopForeground(int sessionId)
+        {
+            string reason;
+            return CaptureIdleForeground(sessionId, rejectCaret: true, reason: out reason, requireMinimized: true);
+        }
+
+        public static long[] CaptureIdleShellDesktopForeground(int sessionId)
+        {
+            string reason;
+            return CaptureIdleForeground(sessionId, rejectCaret: true, reason: out reason, requireShellDesktop: true);
+        }
+
+        public static bool TryActivateSteamFromMinimizedForeground(int sessionId, long[] expected, long targetWindow,
+            int processId, long startedUtcTicks, string expectedSid)
+        {
+            return string.Equals(RequestSteamFocus(sessionId, expected, targetWindow, processId, startedUtcTicks,
+                expectedSid, CaptureIdleMinimizedDesktopForeground), "accepted", StringComparison.Ordinal);
+        }
+
+        public static string RequestSteamFocusFromShellDesktop(int sessionId, long[] expected, long targetWindow,
+            int processId, long startedUtcTicks, string expectedSid)
+        {
+            return RequestSteamFocus(sessionId, expected, targetWindow, processId, startedUtcTicks, expectedSid,
+                CaptureIdleShellDesktopForeground, allowRestore: true);
+        }
+
+        private static string RequestSteamFocus(int sessionId, long[] expected, long targetWindow,
+            int processId, long startedUtcTicks, string expectedSid, Func<int, long[]> captureForeground, bool allowRestore = false)
+        {
+            if (expected == null || expected.Length != 3 || targetWindow == 0 || targetWindow == expected[0] || processId <= 0)
+            { return "candidate_invalid"; }
+            if (!string.Equals(ProcessTokenOwner.Check(processId, startedUtcTicks, expectedSid).Code, "verified", StringComparison.Ordinal))
+            { return "target_owner_or_identity_changed"; }
+            var window = new IntPtr(targetWindow);
+            uint owner;
+            if (NativeMethods.GetWindowThreadProcessId(window, out owner) == 0 || owner != (uint)processId)
+            { return "target_window_process_changed"; }
+            if (NativeMethods.GetAncestor(window, RootOwnerAncestor) != window)
+            { return "target_is_not_root_owner"; }
+            if (!NativeMethods.IsWindowVisible(window)) { return "target_hidden"; }
+            var observed = captureForeground(sessionId);
+            if (observed.Length != 3 || observed[0] != expected[0] || observed[1] != expected[1] ||
+                observed[2] != expected[2]) { return "source_or_input_changed"; }
+            if (NativeMethods.GetWindowThreadProcessId(window, out owner) == 0 || owner != (uint)processId)
+            { return "target_window_process_changed"; }
+            if (!NativeMethods.IsWindowVisible(window)) { return "target_hidden"; }
+            if (NativeMethods.IsIconic(window))
+            {
+                if (!allowRestore) { return "target_minimized"; }
+                const int restore = 9;
+                return NativeMethods.ShowWindowAsync(window, restore) ? "restore_requested" : "windows_restore_denied";
+            }
+            return NativeMethods.SetForegroundWindow(window) ? "accepted" : "windows_foreground_denied";
+        }
+
+        public static bool MinimizeIdleDesktopForeground(int sessionId, long[] expected)
+        {
+            if (expected == null || expected.Length != 3) { return false; }
+            var observed = CaptureIdleDesktopForeground(sessionId);
+            if (observed.Length != 3 || observed[0] != expected[0] || observed[1] != expected[1] ||
+                observed[2] != expected[2]) { return false; }
+            const int minimize = 6;
+            return NativeMethods.ShowWindowAsync(new IntPtr(observed[0]), minimize);
+        }
+
+        private static long[] CaptureIdleForeground(int sessionId, bool rejectCaret, out string reason,
+            bool requireMinimized = false, bool requireShellDesktop = false)
+        {
+            reason = "session_inactive";
             using (var worker = Process.GetCurrentProcess())
             {
                 if (worker.SessionId != sessionId || !NativeWindowPort.IsSessionActive(sessionId))
                 { return Array.Empty<long>(); }
             }
+            reason = "input_desktop_unavailable";
             if (!NativeWindowPort.IsInputDesktopDefault()) { return Array.Empty<long>(); }
 
+            reason = "foreground_missing";
             var window = NativeMethods.GetForegroundWindow();
             if (window == IntPtr.Zero) { return Array.Empty<long>(); }
+            reason = "shell_desktop_required";
+            if (requireShellDesktop && window != NativeMethods.GetShellWindow()) { return Array.Empty<long>(); }
             uint owner;
+            reason = "foreground_thread_unverified";
             var thread = NativeMethods.GetWindowThreadProcessId(window, out owner);
-            if (thread == 0 || owner == 0 || owner > int.MaxValue ||
-                NativeMethods.GetAncestor(window, RootOwnerAncestor) != window ||
-                !NativeMethods.IsWindowVisible(window) || NativeMethods.IsIconic(window))
-            { return Array.Empty<long>(); }
+            if (thread == 0 || owner == 0 || owner > int.MaxValue) { return Array.Empty<long>(); }
+            reason = "foreground_not_root_owner";
+            if (NativeMethods.GetAncestor(window, RootOwnerAncestor) != window) { return Array.Empty<long>(); }
+            reason = "foreground_not_visible";
+            if (!NativeMethods.IsWindowVisible(window)) { return Array.Empty<long>(); }
+            reason = requireMinimized ? "foreground_not_minimized" : "foreground_minimized";
+            if (NativeMethods.IsIconic(window) != requireMinimized) { return Array.Empty<long>(); }
 
+            reason = "gui_thread_unverified";
             var gui = new NativeMethods.GuiThreadInfo { Size = (uint)Marshal.SizeOf<NativeMethods.GuiThreadInfo>() };
-            if (!NativeMethods.GetGUIThreadInfo(thread, ref gui) || gui.Active != window ||
-                gui.Capture != IntPtr.Zero || gui.MenuOwner != IntPtr.Zero ||
-                gui.MoveSize != IntPtr.Zero || gui.Flags != 0)
-            { return Array.Empty<long>(); }
+            if (!NativeMethods.GetGUIThreadInfo(thread, ref gui)) { return Array.Empty<long>(); }
+            reason = "foreground_not_gui_active";
+            if (!requireShellDesktop && gui.Active != window) { return Array.Empty<long>(); }
+            reason = "gui_caret_present";
+            if (rejectCaret && gui.Caret != IntPtr.Zero) { return Array.Empty<long>(); }
+            reason = "gui_capture_active";
+            if (gui.Capture != IntPtr.Zero) { return Array.Empty<long>(); }
+            reason = "gui_menu_active";
+            if (gui.MenuOwner != IntPtr.Zero) { return Array.Empty<long>(); }
+            reason = "gui_move_or_resize_active";
+            if (gui.MoveSize != IntPtr.Zero) { return Array.Empty<long>(); }
+            reason = "gui_state_flags_present";
+            if (gui.Flags != 0) { return Array.Empty<long>(); }
 
             var input = new NativeMethods.LastInputInfo { Size = (uint)Marshal.SizeOf<NativeMethods.LastInputInfo>() };
-            if (!NativeMethods.GetLastInputInfo(ref input) ||
-                !HasInputIdle(input.Tick, input.Tick, unchecked((uint)Environment.TickCount), MinimumSteamWebIdleMs))
+            reason = "last_input_unverified";
+            if (!NativeMethods.GetLastInputInfo(ref input)) { return Array.Empty<long>(); }
+            reason = "input_idle_below_minimum";
+            if (!HasInputIdle(input.Tick, input.Tick, unchecked((uint)Environment.TickCount), MinimumSteamWebIdleMs))
             { return Array.Empty<long>(); }
-
             uint currentOwner;
-            if (NativeMethods.GetForegroundWindow() != window ||
-                NativeMethods.GetWindowThreadProcessId(window, out currentOwner) != thread || currentOwner != owner)
-            { return Array.Empty<long>(); }
+            reason = "foreground_changed_during_check";
+            if (NativeMethods.GetForegroundWindow() != window || NativeMethods.GetWindowThreadProcessId(window, out currentOwner) != thread ||
+                currentOwner != owner || (requireShellDesktop && window != NativeMethods.GetShellWindow())) { return Array.Empty<long>(); }
 
+            reason = "native_gate_passed";
             return new[] { window.ToInt64(), owner, input.Tick };
         }
 

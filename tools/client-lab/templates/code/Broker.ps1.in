@@ -14,6 +14,8 @@ try {
         $state.autonomousPanels=@('rules','ranks','profile','topall')
         if(@($script:LabGunsBaselines.PSObject.Properties).Count -eq 8){$state.autonomousPanels+=@('guns')}
         $state.gunsBaselineCapture=$true
+        $state.desktopShow=$true
+        $state.desktopShowSteam=$true
         $state.gunsLanRejoin='guns' -cin $state.autonomousPanels
         $state.terminalArchiveCandidates=@(Get-LabTerminalArchiveCandidates $Root)
         if($state.gunsLanRejoin){
@@ -23,6 +25,20 @@ try {
         $heartbeat = Join-Path $Root 'results\worker.json'
         if (Test-Path -LiteralPath $heartbeat) { $state.worker = Read-LabJson $heartbeat }
         $state | ConvertTo-Json -Depth 5 -Compress
+        exit 0
+    }
+    if($request.operation -cin @('desktop-show','desktop-show-steam','desktop-show-status')){
+        $null=Get-LabDesktopShowRequestPath $Root
+        if($request.operation -ceq 'desktop-show-status'){
+            $receipt=Get-LabDesktopShowReceiptPath $Root $request.id
+            if(Test-Path -LiteralPath $receipt){Read-LabJson $receipt 2048 | ConvertTo-Json -Compress}
+            else{@{id=$request.id;status='not_reported'} | ConvertTo-Json -Compress}
+        } else {
+            if((Test-Path -LiteralPath (Join-Path $Root 'maintenance-revision-06.json')) -or
+                (Test-Path -LiteralPath (Join-Path $Root 'maintenance-revision-07.json'))){throw 'Maintenance in progress.'}
+            New-LabDesktopShowRequest $Root $request.id -Steam:($request.operation -ceq 'desktop-show-steam')
+            @{id=$request.id;status='queued'} | ConvertTo-Json -Compress
+        }
         exit 0
     }
     $paths = Get-LabPaths $Root $request.id

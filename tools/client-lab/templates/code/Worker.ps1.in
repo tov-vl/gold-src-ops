@@ -25,9 +25,24 @@ $client=Get-LabClientReadiness (Get-LabClientObservation $policy)
 $rendererDiagnostics=$(if($workerValid){Get-LabRetainedRendererDiagnostics $Root $policy}else{@{schema=1;status='worker_blocked';rendererAccepted=$false;files=@()}})
 $heartbeatPath = Join-Path $Root 'results\worker.json'
 $desktop=if($workerValid){Get-LabDesktopLaunchObservation $Root $policy}else{@{code='worker_blocked';ownerCategory='not_observed'}}
+if($workerValid){
+    try {
+        $desktopAfterShow=Invoke-LabDesktopShowRequest $Root $policy $desktop
+        if($desktopAfterShow){$desktop=$desktopAfterShow}
+    } catch { }
+}
 $observedUtc=[DateTime]::UtcNow.ToString('o')
 $desktopPreflight=@{schema=1;utc=$observedUtc;code=$desktop.code;ready=($desktop.code -ceq 'ready');ownerCategory=$desktop.ownerCategory}
 $heartbeat = @{ utc = $observedUtc; state = $(if($workerValid){'ready'}else{'blocked'}); session = (Get-Process -Id $PID).SessionId; configuredSession=$configuredSession; sessionMode=$(if($policy.PSObject.Properties['gameSessionMode']){$policy.gameSessionMode}else{'exact-session'}); client=$client; rendererDiagnostics=$rendererDiagnostics; rendererRecovery=$rendererRecovery; rendererRecoveryDiagnosis=$rendererRecoveryDiagnosis; rendererPreflight=$rendererPreflight; desktopPreflight=$desktopPreflight; launchAdmission=$null }
+if($workerValid -and $rendererPreflight.gameClosed){
+    $heartbeat.desktopShowDiagnosis=Get-LabDesktopShowDiagnosis $policy $desktop
+    if($desktop.ownerCategory -ceq 'shell_desktop' -and $client.ready){
+        $heartbeat.desktopSteamWindowDiagnosis=Get-LabDesktopSteamWindowDiagnosis $policy
+    }
+    $steamFocus=Get-LabDesktopSteamFocus $policy $desktop
+    $heartbeat.desktopSteamPreflight=@{schema=1;utc=[DateTime]::UtcNow.ToString('o');code=$steamFocus.code;
+        ready=($steamFocus.code -ceq 'ready');ownerCategory=$steamFocus.ownerCategory}
+}
 if($workerValid -and (Test-LabFirstSpawnPlanActive)){
     $firstSpawnDesktop=Get-LabFirstSpawnDesktopObservation $policy $desktop
     $heartbeat.firstSpawnDesktopPreflight=@{schema=1;id=$script:LabPublicFirstSpawn.id;utc=[DateTime]::UtcNow.ToString('o');

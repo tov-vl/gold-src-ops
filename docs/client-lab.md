@@ -37,7 +37,7 @@ flowchart LR
   setup and reviewed-profile-gated `auto-panel ... guns ...` interaction.
   See [the weapon-menu boundary](client-guns-acceptance.md); five main frames
   plus four checkpoints and independent inventory/respawn evidence are required.
-- Only the test process and owned game window receive actions. Focus denial,
+- Gameplay input goes only to the owned game window. Focus denial,
   a locked desktop, a competing game, changed process identity, unexpected
   pixels or expired/revoked authorization stop the attempt. There is no global
   keyboard/mouse fallback and no automatic retry after uncertain dispatch.
@@ -138,6 +138,52 @@ Steam or CS. These results can be archived through the existing signed flow.
 The worker rechecks the desktop immediately before dispatch. A
 change after the claim rejects that attempt and removes its temporary config.
 Game input still requires the owned game window to be in the foreground.
+
+On the fixed client-lab target, `Invoke-Panel.ps1 -Operation desktop-show -JobId <guid>`
+asks the interactive worker to minimize the verified foreground window.
+It reports whether Windows then gave focus to an allowed desktop or Steam
+window. Use a new request ID and read the outcome with
+`-Operation desktop-show-status -JobId <guid>`. The request expires after three
+minutes and uses one separate slot outside the game queue. The worker checks
+that there is no active game or incomplete game request, the desktop is
+unlocked, and the foreground window belongs to the interactive user and has
+had no input for two minutes. A changed window or input timestamp cancels
+the operation. An already-ready desktop requires no action.
+
+A durable claim precedes the window action. A `claimed` or
+`desktop_show_uncertain` receipt keeps the slot reserved for operator
+reconciliation. Read it with `desktop-show-status`. The broker admits a new
+request only after a conclusive receipt, and the worker leaves the request
+file in place. A final `ready` receipt means the
+ordinary desktop admission check passed after the window action. The next
+game launch still requires its own fresh admission.
+
+When Windows already reports a minimized foreground window, the worker can
+make one activation request for the visible main window of the configured,
+Valve-signed Steam process. It rechecks the interactive user, session,
+foreground and input timestamp before the request. Windows can deny
+activation. The worker reports `ready` only after observing configured Steam
+in the foreground.
+
+`Invoke-Panel.ps1 -Operation desktop-show-steam -JobId <guid>` explicitly
+requests Steam activation from the idle Windows desktop. It accepts the same
+fixed request ID and receives its receipt through `desktop-show-status`.
+The worker requires the shell desktop to own the foreground and rechecks
+two minutes of idle input, the interactive session and the foreground
+identity before attempting to focus the verified Steam window. A shell
+desktop with focus alone does not satisfy this operation.
+If the Steam executable has no verified main window, this mode can target
+one unambiguous Steam WebHelper main window. The worker verifies its Valve
+signature, process ancestry, interactive session and owner. The separate
+`desktopSteamPreflight` projection reports verified Steam focus. Ordinary
+game launch admission continues to use its original gate.
+The explicit mode can request one restore of the verified minimized window.
+The worker still verifies foreground after Windows processes the request.
+
+The idle worker publishes a separate read-only `desktopShowDiagnosis` field
+in `status` while the game is closed. It gives the first failed foreground
+check as a fixed code and reports the existing owner category. The projection
+omits window handles, process IDs and input timestamps.
 
 ## Local preparation
 
