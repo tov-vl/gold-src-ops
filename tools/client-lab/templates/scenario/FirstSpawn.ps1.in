@@ -3,6 +3,101 @@ $script:LabPublicFirstSpawn = if ('{{FIRST_SPAWN_PLAN}}') {
 }
 $script:LabFirstSpawnSocket = $null
 
+function Test-LabFirstSpawnPlanActive {
+    return ($null -ne $script:LabPublicFirstSpawn -and
+        [DateTime]::UtcNow -lt (ConvertTo-LabUtc $script:LabPublicFirstSpawn.expiresUtc))
+}
+
+function Read-LabSteamWebForeground($Policy) {
+    return [GsoLab.Interaction.DesktopLaunchAdmission]::CaptureSteamWebForeground([int]$Policy.gameSessionId)
+}
+
+function Get-LabSteamProcessRows {
+    return Get-CimInstance -ClassName Win32_Process -Filter "Name='steam.exe' OR Name='steamwebhelper.exe'" `
+        -Property Name,ProcessId,ParentProcessId,SessionId,ExecutablePath,CreationDate -OperationTimeoutSec 3 -ErrorAction Stop |
+        Select-Object -First 33
+}
+
+function Find-LabSteamWebChain($Rows,[int]$ProcessId,$Policy) {
+    $root = [IO.Path]::GetFullPath($Policy.steamRoot).TrimEnd('\')
+    $steam = @($Rows | Where-Object Name -IEQ 'steam.exe')
+    if ($Rows.Count -gt 32 -or $steam.Count -ne 1 -or $steam[0].ExecutablePath -ine (Join-Path $root 'steam.exe')) { return }
+    $helperPath = '\A' + [regex]::Escape((Join-Path $root 'bin\cef')) + '\\[^\\]+\\steamwebhelper\.exe\z'
+    $chain = @()
+    $latest = [DateTime]::MaxValue
+    for ($hop = 0; $hop -lt 8; $hop++) {
+        $match = @($Rows | Where-Object ProcessId -EQ $ProcessId)
+        if ($match.Count -ne 1) { return }
+        $item = $match[0]
+        if ($item.SessionId -ne $Policy.gameSessionId -or $item.CreationDate -isnot [DateTime] -or
+            $item.CreationDate.ToUniversalTime() -ge $latest -or !$item.ExecutablePath) { return }
+        $latest = $item.CreationDate.ToUniversalTime()
+        if ($hop -gt 0 -and $item.ProcessId -eq $steam[0].ProcessId) { return ($chain + @($item)) }
+        if ($item.Name -ine 'steamwebhelper.exe' -or $item.ExecutablePath -notmatch $helperPath -or
+            [IO.Path]::GetFullPath($item.ExecutablePath) -ine $item.ExecutablePath) { return }
+        $chain += $item
+        $ProcessId = [int]$item.ParentProcessId
+    }
+}
+
+function Test-LabValveSignature([string]$Path) {
+    $file = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    if ($file.PSIsContainer -or $file.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+    for ($directory = $file.Directory; $null -ne $directory; $directory = $directory.Parent) {
+        if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+    }
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path -ErrorAction Stop
+    return ($signature.Status -eq 'Valid' -and $null -ne $signature.SignerCertificate -and
+        $signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) `
+            -in @('Valve Corp.', 'Valve Corporation'))
+}
+
+function Test-LabSteamChainIdentity($Record,$Policy) {
+    $process = Get-Process -Id $Record.ProcessId -ErrorAction Stop
+    try {
+        $start = $process.StartTime.ToUniversalTime()
+        return ($process.SessionId -eq $Policy.gameSessionId -and $process.Path -ieq $Record.ExecutablePath -and
+            [Math]::Abs(($start - $Record.CreationDate.ToUniversalTime()).TotalMilliseconds) -lt 1 -and
+            [GsoLab.Interaction.ProcessTokenOwner]::Check($process.Id, $start.Ticks, $Policy.gameUserSid).Code -ceq 'verified')
+    } finally { $process.Dispose() }
+}
+
+function Get-LabFirstSpawnDesktopObservation($Policy,$Ordinary) {
+    $outcome = @{code=$Ordinary.code;ownerCategory=$Ordinary.ownerCategory;proof='ordinary_desktop'}
+    if ($Ordinary.code -cne 'desktop_busy' -or $Ordinary.ownerCategory -cne 'steam_web_helper') { return $outcome }
+    $outcome.proof = 'window_or_idle_unverified'
+    try {
+        $first = @(Read-LabSteamWebForeground $Policy)
+        if ($first.Count -ne 3) { return $outcome }
+        $outcome.proof = 'steam_parent_chain_unverified'
+        $chain = @(Find-LabSteamWebChain @(Get-LabSteamProcessRows) ([int]$first[1]) $Policy)
+        if ($chain.Count -lt 2) { return $outcome }
+        $outcome.proof = 'steam_process_identity_unverified'
+        foreach ($item in $chain) { if (!(Test-LabSteamChainIdentity $item $Policy)) { return $outcome } }
+        $outcome.proof = 'valve_signature_unverified'
+        foreach ($path in @($chain.ExecutablePath | Select-Object -Unique)) {
+            if (!(Test-LabValveSignature $path)) { return $outcome }
+        }
+        $outcome.proof = 'steam_process_identity_changed'
+        foreach ($item in $chain) { if (!(Test-LabSteamChainIdentity $item $Policy)) { return $outcome } }
+        $outcome.proof = 'foreground_or_input_changed'
+        $last = @(Read-LabSteamWebForeground $Policy)
+        if ($last.Count -ne 3 -or ($first -join '|') -cne ($last -join '|')) { return $outcome }
+        return @{code='ready';ownerCategory='verified_steam_web_helper';proof='valve_lineage_window_verified'}
+    } catch { return $outcome }
+}
+
+function Get-LabJobDesktopObservation([string]$Root,$Policy,$Job) {
+    $ordinary = Get-LabDesktopLaunchObservation $Root $Policy
+    if ($Job.action -ceq 'public-first-spawn') {
+        if (!(Test-LabFirstSpawnPlanActive) -or $Job.id -cne $script:LabPublicFirstSpawn.id) {
+            return @{code='desktop_foreground_unverified';ownerCategory='unverified';proof='first_spawn_plan_unavailable'}
+        }
+        return Get-LabFirstSpawnDesktopObservation $Policy $ordinary
+    }
+    return $ordinary
+}
+
 function Assert-LabFirstSpawnJob($Job) {
     if (!$script:LabPublicFirstSpawn -or (($Job.PSObject.Properties.Name | Sort-Object) -join ',') -cne 'action,createdUtc,id' -or
         $Job.action -cne 'public-first-spawn' -or $Job.id -cne $script:LabPublicFirstSpawn.id) {

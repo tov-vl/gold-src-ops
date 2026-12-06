@@ -146,3 +146,69 @@ if(!$rejected -or $failure.code -cne 'late_overlay_observed' -or $window.Clicks 
     throw 'The post-spawn capture path did not stop on the late class overlay.'
 }
 Write-Host 'Captured late CHOOSE A CLASS blocked. The initial class control clicked once; post-spawn team and class inputs stayed blocked.'
+
+$steamPolicy = @{steamRoot='C:\FixtureSteam';gameSessionId=7;gameUserSid='S-1-5-21-100-200-300-1001'}
+$steamBusy = @{code='desktop_busy';ownerCategory='steam_web_helper'}
+$parentStart = [DateTime]::UtcNow.AddMinutes(-20)
+function New-SteamRows {
+    $cef = Join-Path $steamPolicy.steamRoot 'bin\cef\cef.win64\steamwebhelper.exe'
+    return @(
+        [pscustomobject]@{Name='steamwebhelper.exe';ProcessId=103;ParentProcessId=102;SessionId=7;ExecutablePath=$cef;CreationDate=$parentStart.AddMinutes(2)}
+        [pscustomobject]@{Name='steamwebhelper.exe';ProcessId=102;ParentProcessId=101;SessionId=7;ExecutablePath=$cef;CreationDate=$parentStart.AddMinutes(1)}
+        [pscustomobject]@{Name='steam.exe';ProcessId=101;ParentProcessId=500;SessionId=7;ExecutablePath=(Join-Path $steamPolicy.steamRoot 'steam.exe');CreationDate=$parentStart}
+    )
+}
+function Get-LabDesktopLaunchObservation([string]$Root,$Policy){return $steamBusy}
+function Read-LabSteamWebForeground($Policy) {
+    $script:foregroundSamples++
+    if ($case -ceq 'recent-input') { return }
+    if ($case -ceq 'input-changed' -and $script:foregroundSamples -eq 2) { return @(99L,103L,14L) }
+    if ($case -ceq 'focus-changed' -and $script:foregroundSamples -eq 2) { return @(98L,103L,13L) }
+    return @(99L,103L,13L)
+}
+function Get-LabSteamProcessRows {
+    $rows = @(New-SteamRows)
+    switch ($case) {
+        'wrong-session' { $rows[1].SessionId=17 }
+        'reused-parent' { $rows[2].CreationDate=$parentStart.AddMinutes(3) }
+        'wrong-parent' { $rows[0].ParentProcessId=500 }
+        'wrong-path' { $rows[0].ExecutablePath='C:\FixtureSteamElse\bin\cef\cef.win64\steamwebhelper.exe' }
+        'ambiguous-steam' { $rows+=@($rows[2]) }
+        'unavailable-ancestry' { throw 'Mock provider unavailable' }
+    }
+    return $rows
+}
+function Test-LabSteamChainIdentity($Record,$Policy) {
+    $script:identitySamples++
+    return ($case -cne 'wrong-owner' -and ($case -cne 'identity-changed' -or $script:identitySamples -le 3))
+}
+function Test-LabValveSignature([string]$Path) { return $case -cne 'invalid-signature' }
+$expectedProof = [ordered]@{
+    installed='valve_lineage_window_verified';'recent-input'='window_or_idle_unverified';
+    'wrong-session'='steam_parent_chain_unverified';'wrong-parent'='steam_parent_chain_unverified';
+    'reused-parent'='steam_parent_chain_unverified';'wrong-path'='steam_parent_chain_unverified';
+    'ambiguous-steam'='steam_parent_chain_unverified';'unavailable-ancestry'='steam_parent_chain_unverified';
+    'wrong-owner'='steam_process_identity_unverified';'invalid-signature'='valve_signature_unverified';
+    'identity-changed'='steam_process_identity_changed';'input-changed'='foreground_or_input_changed';
+    'focus-changed'='foreground_or_input_changed'
+}
+foreach ($case in $expectedProof.Keys) {
+    $script:foregroundSamples=0
+    $script:identitySamples=0
+    $desktop=Get-LabJobDesktopObservation $Workspace $steamPolicy $job
+    if ($desktop.proof -cne $expectedProof[$case] -or ($desktop.code -ceq 'ready') -ne ($case -ceq 'installed') -or
+        ($desktop.ownerCategory -ceq 'verified_steam_web_helper') -ne ($case -ceq 'installed')) { throw "Steam window case failed: $case" }
+}
+$case='installed'
+$script:foregroundSamples=0
+$otherJob=@{action='verify-rules';id=$JobId}
+$wrongJob=@{action='public-first-spawn';id=[guid]::NewGuid().ToString('D')}
+if ((Get-LabJobDesktopObservation $Workspace $steamPolicy $otherJob).code -cne 'desktop_busy' -or
+    (Get-LabJobDesktopObservation $Workspace $steamPolicy $wrongJob).code -cne 'desktop_foreground_unverified') {
+    throw 'Steam WebHelper admission escaped the signed first-spawn job.'
+}
+$script:LabPublicFirstSpawn.expiresUtc=[DateTime]::UtcNow.AddSeconds(-1).ToString('o')
+if ((Get-LabJobDesktopObservation $Workspace $steamPolicy $job).code -cne 'desktop_foreground_unverified' -or $script:foregroundSamples) {
+    throw 'An expired plan reached Steam WebHelper verification.'
+}
+Write-Host 'Steam WebHelper admission passed 16 isolated cases.'

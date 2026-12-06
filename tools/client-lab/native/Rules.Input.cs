@@ -982,6 +982,7 @@ namespace GsoLab.Interaction
         private const uint RootAncestor = 2;
         private const uint RootOwnerAncestor = 3;
         private const uint MinimumTaskbarIdleMs = 30000;
+        private const uint MinimumSteamWebIdleMs = 120000;
         private const string ExplorerTaskbar = "explorer_taskbar";
 
         public static string Check(int sessionId, string steamExecutable)
@@ -1043,6 +1044,43 @@ namespace GsoLab.Interaction
                 : new DesktopLaunchObservation("desktop_busy", ClassifyBusyForeground(executable, steamExecutable, explorerRole));
         }
 
+        public static long[] CaptureSteamWebForeground(int sessionId)
+        {
+            using (var worker = Process.GetCurrentProcess())
+            {
+                if (worker.SessionId != sessionId || !NativeWindowPort.IsSessionActive(sessionId))
+                { return Array.Empty<long>(); }
+            }
+            if (!NativeWindowPort.IsInputDesktopDefault()) { return Array.Empty<long>(); }
+
+            var window = NativeMethods.GetForegroundWindow();
+            if (window == IntPtr.Zero) { return Array.Empty<long>(); }
+            uint owner;
+            var thread = NativeMethods.GetWindowThreadProcessId(window, out owner);
+            if (thread == 0 || owner == 0 || owner > int.MaxValue ||
+                NativeMethods.GetAncestor(window, RootOwnerAncestor) != window ||
+                !NativeMethods.IsWindowVisible(window) || NativeMethods.IsIconic(window))
+            { return Array.Empty<long>(); }
+
+            var gui = new NativeMethods.GuiThreadInfo { Size = (uint)Marshal.SizeOf<NativeMethods.GuiThreadInfo>() };
+            if (!NativeMethods.GetGUIThreadInfo(thread, ref gui) || gui.Active != window ||
+                gui.Capture != IntPtr.Zero || gui.MenuOwner != IntPtr.Zero ||
+                gui.MoveSize != IntPtr.Zero || gui.Flags != 0)
+            { return Array.Empty<long>(); }
+
+            var input = new NativeMethods.LastInputInfo { Size = (uint)Marshal.SizeOf<NativeMethods.LastInputInfo>() };
+            if (!NativeMethods.GetLastInputInfo(ref input) ||
+                !HasInputIdle(input.Tick, input.Tick, unchecked((uint)Environment.TickCount), MinimumSteamWebIdleMs))
+            { return Array.Empty<long>(); }
+
+            uint currentOwner;
+            if (NativeMethods.GetForegroundWindow() != window ||
+                NativeMethods.GetWindowThreadProcessId(window, out currentOwner) != thread || currentOwner != owner)
+            { return Array.Empty<long>(); }
+
+            return new[] { window.ToInt64(), owner, input.Tick };
+        }
+
         private static bool IsTaskbarIdle(IntPtr taskbar, uint threadId, int sessionId)
         {
             using (var process = Process.GetCurrentProcess())
@@ -1083,9 +1121,14 @@ namespace GsoLab.Interaction
 
         internal static bool HasTaskbarInputIdle(uint firstTick, uint lastTick, uint now)
         {
+            return HasInputIdle(firstTick, lastTick, now, MinimumTaskbarIdleMs);
+        }
+
+        internal static bool HasInputIdle(uint firstTick, uint lastTick, uint now, uint minimumIdleMs)
+        {
             // The 32-bit input timestamp can wrap. Reject a future timestamp or an ambiguous interval.
             var elapsed = unchecked(now - lastTick);
-            return firstTick == lastTick && elapsed >= MinimumTaskbarIdleMs && elapsed <= int.MaxValue;
+            return firstTick == lastTick && elapsed >= minimumIdleMs && elapsed <= int.MaxValue;
         }
 
         private static string ObserveExplorerRole(IntPtr window, IntPtr shellWindow, uint processId)

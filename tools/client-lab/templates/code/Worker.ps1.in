@@ -28,6 +28,11 @@ $desktop=if($workerValid){Get-LabDesktopLaunchObservation $Root $policy}else{@{c
 $observedUtc=[DateTime]::UtcNow.ToString('o')
 $desktopPreflight=@{schema=1;utc=$observedUtc;code=$desktop.code;ready=($desktop.code -ceq 'ready');ownerCategory=$desktop.ownerCategory}
 $heartbeat = @{ utc = $observedUtc; state = $(if($workerValid){'ready'}else{'blocked'}); session = (Get-Process -Id $PID).SessionId; configuredSession=$configuredSession; sessionMode=$(if($policy.PSObject.Properties['gameSessionMode']){$policy.gameSessionMode}else{'exact-session'}); client=$client; rendererDiagnostics=$rendererDiagnostics; rendererRecovery=$rendererRecovery; rendererRecoveryDiagnosis=$rendererRecoveryDiagnosis; rendererPreflight=$rendererPreflight; desktopPreflight=$desktopPreflight; launchAdmission=$null }
+if($workerValid -and (Test-LabFirstSpawnPlanActive)){
+    $firstSpawnDesktop=Get-LabFirstSpawnDesktopObservation $policy $desktop
+    $heartbeat.firstSpawnDesktopPreflight=@{schema=1;id=$script:LabPublicFirstSpawn.id;utc=[DateTime]::UtcNow.ToString('o');
+        code=$firstSpawnDesktop.code;ready=($firstSpawnDesktop.code -ceq 'ready');ownerCategory=$firstSpawnDesktop.ownerCategory;proof=$firstSpawnDesktop.proof}
+}
 Write-LabJson $heartbeatPath $heartbeat
 if (-not $workerValid) { return }
 foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') -Filter '*.json' -File | Sort-Object Name | Select-Object -First 8)) {
@@ -41,10 +46,15 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
     $expired = [DateTime]::UtcNow -ge $expiresUtc
     if(-not $expired){Assert-LabRunnerJob $job}
     if(-not $expired -and -not (Test-Path -LiteralPath $paths.cancel)){
-        $desktop=Get-LabDesktopLaunchObservation $Root $policy
+        $desktop=Get-LabJobDesktopObservation $Root $policy $job
         if($desktop.code -cne 'ready'){
             $heartbeat.utc=[DateTime]::UtcNow.ToString('o')
-            $heartbeat.desktopPreflight=@{schema=1;utc=$heartbeat.utc;code=$desktop.code;ready=$false;ownerCategory=$desktop.ownerCategory}
+            if($job.action -ceq 'public-first-spawn'){
+                $heartbeat.firstSpawnDesktopPreflight=@{schema=1;id=$job.id;utc=$heartbeat.utc;code=$desktop.code;
+                    ready=$false;ownerCategory=$desktop.ownerCategory;proof=$desktop.proof}
+            }else{
+                $heartbeat.desktopPreflight=@{schema=1;utc=$heartbeat.utc;code=$desktop.code;ready=$false;ownerCategory=$desktop.ownerCategory}
+            }
             $heartbeat.launchAdmission=@{status='waiting';code=$desktop.code;jobId=$job.id;expiresUtc=$expiresUtc.ToString('o')}
             Write-LabJson $heartbeatPath $heartbeat
             return
@@ -126,7 +136,7 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
         if($isGuns){Assert-LabGunsBindings $policy.gameRoot}
         $logCheckpoint=Get-LabLogCheckpoint $policy.steamRoot
         Assert-LabLease $policy
-        $desktop=Get-LabDesktopLaunchState $Root $policy
+        $desktop=(Get-LabJobDesktopObservation $Root $policy $job).code
         if($desktop -cne 'ready'){
             $result.stage='desktop_preflight';$result.failureCode=$desktop
             throw 'Desktop became unavailable before game launch.'

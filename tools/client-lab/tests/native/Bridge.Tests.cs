@@ -175,6 +175,10 @@ namespace GsoLab.Checks
             Require(DesktopLaunchAdmission.HasTaskbarInputIdle(uint.MaxValue - 999, uint.MaxValue - 999, 29000),
                 "Forward idle duration survives wraparound.");
 
+            Require(!DesktopLaunchAdmission.HasInputIdle(100, 100, 120099, 120000), "Steam WebHelper needs two full idle minutes.");
+            Require(DesktopLaunchAdmission.HasInputIdle(100, 100, 120100, 120000), "Steam WebHelper accepts two full idle minutes.");
+            Require(!DesktopLaunchAdmission.HasInputIdle(100, 101, 240100, 120000), "A changed input timestamp invalidates the Steam sample.");
+
             const string explorer = @"C:\FixtureWindows\explorer.exe";
             CheckDesktopForeground(explorer, "ready", "idle_taskbar", explorerRole: "explorer_taskbar", idleTaskbar: true);
             CheckDesktopForeground(explorer, "desktop_busy", "explorer_taskbar", explorerRole: "explorer_taskbar");
@@ -318,6 +322,8 @@ namespace GsoLab.Checks
                 string.Equals(inactive.OwnerCategory, "not_observed", StringComparison.Ordinal) &&
                 string.Equals(DesktopLaunchAdmission.Check(0, steamExecutable), inactive.Code, StringComparison.Ordinal),
                 "An inactive session must not report any foreground owner, and the legacy verdict must match.");
+            Require(DesktopLaunchAdmission.CaptureSteamWebForeground(-1).Length == 0,
+                "Steam WebHelper admission must reject an inactive session before observing the foreground.");
 
             port = new FakeWindowPort { State = { Foreground = false } }; window = new GameWindow(port);
             window.PrepareOwnWindow();
