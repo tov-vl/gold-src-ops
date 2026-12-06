@@ -40,6 +40,8 @@ selections before spawn and stable team, class and loadout afterwards. The
 public run verified OpenGL, first spawn, `/rules` and `/guns`, with no late
 class overlay in 67 frames over 22 seconds. The one-attempt runner and a
 redacted late-menu replay are covered by the Windows policy suite.
+The 2026-12-05 public run also passed with the updated Russian title classifier.
+The [roadmap records the public confirmation and frame regressions](roadmap.md#client-lab-evidence-and-updater-recovery).
 
 [PR #604](https://github.com/tov-vl/gold-src-ops/pull/604) and
 [PR #605](https://github.com/tov-vl/gold-src-ops/pull/605) completed the
