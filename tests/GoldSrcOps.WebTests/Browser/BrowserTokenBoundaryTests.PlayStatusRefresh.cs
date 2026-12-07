@@ -92,8 +92,8 @@ public sealed partial class BrowserTokenBoundaryTests
         {
             requests++;
             await route.FulfillAsync(requests == 1
-                ? new() { Status = 503, ContentType = "text/plain", Body = "fixture error" }
-                : new() { ContentType = "text/html", Body = body });
+                ? new RouteFulfillOptions { Status = 503, ContentType = "text/plain", Body = "fixture error" }
+                : new RouteFulfillOptions { ContentType = "text/html", Body = body }).ConfigureAwait(false);
         });
         await AssertPlayRefreshAsync(playUrl, "play-failed-refresh", status: 503, label: "Свежий статус не подтвержден");
         await Expect(Page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("Нет свежих данных");

@@ -65,7 +65,7 @@ public sealed partial class BrowserTokenBoundaryTests
     private static string DescribeFixtureResponse(IPage page, IResponse? response, Uri expected, string stage)
     {
         var viewport = page.ViewportSize is { } size
-            ? FormattableString.Invariant($"{size.Width}x{size.Height}")
+            ? string.Create(CultureInfo.InvariantCulture, $"{size.Width}x{size.Height}")
             : "unavailable";
         var status = response?.Status.ToString(CultureInfo.InvariantCulture) ?? "none";
         var route = response is null ? "none" : IsFixtureResponse(response, expected) ? "expected" : "different";
