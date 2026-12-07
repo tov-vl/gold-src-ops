@@ -21,9 +21,16 @@ public sealed partial class BrowserTokenBoundaryTests
             ViewportSize = new ViewportSize { Width = 1440, Height = 1000 }
         });
         var page = await context.NewPageAsync();
-        await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, BrowserTokenBoundaryWebApplicationFactory.SignInPath).AbsoluteUri);
-        var response = await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, PollingHealthView.Path).AbsoluteUri);
-        response!.Headers["cache-control"].Split(',').Select(static value => value.Trim()).Should().Contain("no-store");
+        var fixture = factory.ClientOptions.BaseAddress;
+        await SignInToFixtureAsync(page, fixture);
+        var response = await NavigateFixtureAsync(page, fixture, PollingHealthView.Path, "polling-health");
+        var hasNoStore = response.Headers.TryGetValue("cache-control", out var cacheControl)
+            && cacheControl.Split(',').Any(static value => value.Trim().Equals("no-store", StringComparison.Ordinal));
+        if (!hasNoStore)
+        {
+            var stage = cacheControl is null ? "polling-health-cache-control-missing" : "polling-health-no-store-missing";
+            throw new InvalidOperationException(DescribeFixtureResponse(page, response, new Uri(fixture, PollingHealthView.Path), stage));
+        }
         await Expect(page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Polling health", Exact = true })).ToBeVisibleAsync();
         await Expect(page.Locator("[data-observation-state='Running']")).ToHaveTextAsync("Running");
         await Expect(page.Locator(".polling-warning")).ToHaveCountAsync(3);

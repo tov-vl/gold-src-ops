@@ -456,8 +456,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
         factory.StartServer();
         var baseAddress = factory.ClientOptions.BaseAddress;
-        await Page.GotoAsync(
-            new Uri(baseAddress, BrowserTokenBoundaryWebApplicationFactory.SignInPath).AbsoluteUri);
+        await SignInToFixtureAsync(Page, baseAddress);
 
         foreach (var viewport in new[]
                  {
@@ -466,14 +465,8 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
                  })
         {
             await Page.SetViewportSizeAsync(viewport.Width, viewport.Height);
-            var response = await Page.GotoAsync(
-                new Uri(
-                    baseAddress,
-                    $"/operator/incidents/{ReaderWebApplicationFactory.OpenIncidentId:D}")
-                    .AbsoluteUri);
-
-            response.Should().NotBeNull();
-            response!.Ok.Should().BeTrue();
+            await NavigateFixtureAsync(Page, baseAddress,
+                $"/operator/incidents/{ReaderWebApplicationFactory.OpenIncidentId:D}", "incident-investigation");
             (await Page.Locator("section.incident-summary").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator("section.record-section").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator("section.observations-section").IsVisibleAsync()).Should().BeTrue();
@@ -795,8 +788,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory(serverEnabled: false);
         factory.StartServer();
         var baseAddress = factory.ClientOptions.BaseAddress;
-        await Page.GotoAsync(
-            new Uri(baseAddress, BrowserTokenBoundaryWebApplicationFactory.SignInPath).AbsoluteUri);
+        await SignInToFixtureAsync(Page, baseAddress);
 
         foreach (var viewport in new[]
                  {
@@ -805,14 +797,8 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
                  })
         {
             await Page.SetViewportSizeAsync(viewport.Width, viewport.Height);
-            var response = await Page.GotoAsync(
-                new Uri(
-                    baseAddress,
-                    $"/operator/servers/{ReaderWebApplicationFactory.ServerId:D}/credentials")
-                    .AbsoluteUri);
-
-            response.Should().NotBeNull();
-            response!.Ok.Should().BeTrue();
+            await NavigateFixtureAsync(Page, baseAddress,
+                $"/operator/servers/{ReaderWebApplicationFactory.ServerId:D}/credentials", "rcon-credential-form");
             (await Page.Locator("form.credential-form").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator("#credential-alias").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator("input[type='password']").CountAsync()).Should().Be(0);
