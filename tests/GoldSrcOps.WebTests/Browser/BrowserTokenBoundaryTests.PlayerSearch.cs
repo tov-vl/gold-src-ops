@@ -105,14 +105,25 @@ public sealed partial class BrowserTokenBoundaryTests
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory(searchEnabled: true);
         factory.StartServer();
-        await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/leaderboard").AbsoluteUri);
+        var fixture = factory.ClientOptions.BaseAddress;
+        var leaderboard = new Uri(fixture, "/leaderboard");
+        await Page.Clock.InstallAsync(new ClockInstallOptions { TimeDate = DateTime.UtcNow });
+        await NavigateFixtureAsync(Page, fixture, "/leaderboard", "leaderboard-navigation");
         await Page.Locator("#player-search-name").FillAsync("Example");
         await Page.Locator("#player-search-submit").ClickAsync();
         await Expect(Page.Locator(".player-search-result")).ToHaveCountAsync(2);
-        var now = DateTime.UtcNow;
-        await Page.Clock.InstallAsync(new() { TimeDate = now });
-        await Page.Clock.PauseAtAsync(now.AddSeconds(1));
-        await Page.RunAndWaitForResponseAsync(() => Page.Clock.FastForwardAsync(60_000), response => string.Equals(response.Request.Method, "GET", StringComparison.Ordinal) && response.Url.EndsWith("/leaderboard", StringComparison.Ordinal));
+        await Page.WaitForLoadStateAsync(LoadState.Load);
+        var activeStatus = await Page.Locator(".leaderboard-page").GetAttributeAsync("data-refresh-active")
+            ?? throw new InvalidOperationException("The leaderboard fixture has no active refresh status.");
+        await Expect(Page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync(activeStatus);
+        var browserTime = DateTimeOffset.FromUnixTimeMilliseconds(await Page.EvaluateAsync<long>("Date.now()"));
+        await Page.Clock.PauseAtAsync(browserTime.UtcDateTime.AddSeconds(1));
+        var refresh = await Page.RunAndWaitForResponseAsync(
+            () => Page.Clock.RunForAsync(61_000),
+            response => !response.Request.IsNavigationRequest
+                && response.Request.Method.Equals("GET", StringComparison.Ordinal)
+                && IsFixtureResponse(response, leaderboard));
+        refresh.Status.Should().Be(200);
         await Expect(Page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync("Проверка завершена. Свежий снимок получен.");
         await Expect(Page.Locator(".player-search-result")).ToHaveCountAsync(2);
         factory.SearchHandler.RequestCount.Should().Be(1);
