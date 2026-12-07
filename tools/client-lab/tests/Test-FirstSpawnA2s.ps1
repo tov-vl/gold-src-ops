@@ -1,7 +1,7 @@
 #requires -Version 5.1
 param([Parameter(Mandatory)][string]$Workspace)
 $ErrorActionPreference = 'Stop'
-foreach ($name in 'Lab.Common.ps1','Interaction.ps1') {
+foreach ($name in 'Lab.Common.ps1','Diagnostics.ps1','Interaction.ps1') {
     . (Join-Path $Workspace "kit/code/$name")
 }
 

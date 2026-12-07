@@ -94,6 +94,10 @@ $files = @(Get-ChildItem -LiteralPath (Join-Path $output 'kit/code') -File | Sor
     @{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash;bytes=$_.Length}
 })
 if ($files.Count -ne 9) { throw 'Exact nine-file runner required.' }
+$oversized = @($files | Where-Object { $_.bytes -gt 131072 })
+if ($oversized.Count) {
+    throw ('Runner file exceeds the signed updater limit of 131072 bytes: ' + ($oversized.name -join ', '))
+}
 [IO.File]::WriteAllText((Join-Path $output 'code-hashes.json'), (@{files=$files} | ConvertTo-Json -Depth 5))
 [IO.File]::WriteAllText((Join-Path $output 'profile.json'), ($profile | ConvertTo-Json -Depth 5))
 $policy = @{targetName=$profile.targetName;targetAddress=$profile.targetAddress;sourceAddress=$profile.sourceAddress;port=2222;
