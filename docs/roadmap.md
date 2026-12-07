@@ -1,9 +1,8 @@
 # GoldSrcOps Roadmap
 
-Updated on 2026-12-03 against accepted `main` revision `1e3c610` and its
-[green push CI](https://github.com/tov-vl/gold-src-ops/actions/runs/47154674125).
-This update records the accepted client-lab evidence tools, the remaining
-public first-spawn work and the latest bounded Archive observations.
+Updated on 2026-12-07 against accepted `main` revision `7256b4a` and its
+[green push CI](https://github.com/tov-vl/gold-src-ops/actions/runs/47875197761).
+This update records the single-client public first-spawn result for that revision.
 The earlier repository planning baseline
 is `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`; runtime identities remain in their
 own release and acceptance records.
@@ -139,6 +138,22 @@ Browser Smoke passed four full local runs, including two resource-limited
 runs, and the first-attempt PR and main CI for
 [PR #605](https://github.com/tov-vl/gold-src-ops/pull/605). A recurring failure
 would warrant investigation on its exact revision and runner.
+
+### Single-client public acceptance on 2026-12-07
+
+One run from `7256b4a` after [PR #616](https://github.com/tov-vl/gold-src-ops/pull/616)
+verified first spawn, `/rules` and `/guns` in Russian with process-bound OpenGL.
+Independent review matched all three frame hashes. The verified spawn frame
+was captured 8.535 seconds after the client observed the connection entry in
+its log. The runner sent both initial selections before the confirmed spawn.
+During 22.116 seconds of post-spawn observation, 67 frames showed no late
+selection overlay, and the runner sent zero team or class choices.
+
+The client closed the game, restored its temporary configuration and returned
+to the ordinary signed runner. Independent readback matched all nine runner
+hashes. The final read-only server check found zero players and bots. The
+two-player pilot still requires two independent accounts and its own session
+evidence.
 
 ## Accepted v2.131 Operator Command Dispatcher Health
 
