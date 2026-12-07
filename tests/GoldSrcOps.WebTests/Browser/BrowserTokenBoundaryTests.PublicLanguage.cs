@@ -25,14 +25,14 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async () => { throw new Error('denied'); }; }");
             await Page.Locator(".join-panel__copy").ClickAsync();
             await Expect(Page.Locator("#play-copy-status")).ToHaveTextAsync("Could not copy. Select the command and copy it manually.");
-            (await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth")).Should().BeFalse();
+            await AssertSettledLayoutFitsViewportAsync(Page);
             await CaptureScreenshotIfRequestedAsync("player-guide-en", new() { Width = width, Height = 900 });
             await Page.Locator(".primary-nav a[href='/leaderboard?lang=en']").ClickAsync();
             await Expect(Page.Locator(".leaderboard-page")).ToHaveAttributeAsync("lang", "en");
             await Expect(Page.Locator(".leaderboard-rank").First).ToContainTextAsync("Legend");
             await Expect(Page.Locator(".leaderboard-rank-progress").First).ToHaveTextAsync("Highest rank");
             await Expect(Page.Locator(".primary-nav a[href='/leaderboard?lang=en']")).ToHaveAttributeAsync("aria-current", "page");
-            (await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth")).Should().BeFalse();
+            await AssertSettledLayoutFitsViewportAsync(Page);
             await CaptureScreenshotIfRequestedAsync("leaderboard-en", new() { Width = width, Height = 900 });
             await Page.Locator(".public-language a[lang='ru']").ClickAsync();
             await Expect(Page.Locator(".leaderboard-page")).ToHaveAttributeAsync("lang", "ru");

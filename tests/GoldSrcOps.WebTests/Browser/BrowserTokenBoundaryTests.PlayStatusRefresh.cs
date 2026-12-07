@@ -82,23 +82,24 @@ public sealed partial class BrowserTokenBoundaryTests
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
         factory.StartServer();
-        await InstallPlayClockAsync(factory);
+        var navigation = await InstallPlayClockAsync(factory);
+        var playUrl = new Uri(factory.ClientOptions.BaseAddress, "/play");
+        (await Page.Locator(".join-panel__state").IsVisibleAsync()).Should().BeTrue(
+            "the initial status must be visible. {0}", DescribeFixtureResponse(Page, navigation, playUrl, "play-initial-status"));
         var body = await Page.ContentAsync();
         var requests = 0;
         await Page.RouteAsync("**/play", async route =>
         {
             requests++;
             await route.FulfillAsync(requests == 1
-                ? new() { Status = 503, ContentType = "text/plain", Body = "fixture error" }
-                : new() { ContentType = "text/html", Body = body });
+                ? new RouteFulfillOptions { Status = 503, ContentType = "text/plain", Body = "fixture error" }
+                : new RouteFulfillOptions { ContentType = "text/html", Body = body }).ConfigureAwait(false);
         });
-        await Page.Clock.FastForwardAsync(60_000);
-        await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Свежий статус не подтвержден");
+        await AssertPlayRefreshAsync(playUrl, "play-failed-refresh", status: 503, label: "Свежий статус не подтвержден");
         await Expect(Page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("Нет свежих данных");
         await Expect(Page.Locator("[data-play-warning]")).ToBeVisibleAsync();
         await Expect(Page.Locator(".join-panel__command")).ToHaveTextAsync("connect play.example.test:27015");
-        await Page.Clock.FastForwardAsync(60_000);
-        await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Сервер отвечает");
+        await AssertPlayRefreshAsync(playUrl, "play-recovered-refresh", status: 200, label: "Сервер отвечает");
         await Expect(Page.Locator("[data-play-warning]")).ToBeHiddenAsync();
         requests.Should().Be(2);
     }
@@ -242,11 +243,31 @@ public sealed partial class BrowserTokenBoundaryTests
         return await client.GetStringAsync("/play");
     }
 
-    private async Task InstallPlayClockAsync(BrowserTokenBoundaryWebApplicationFactory factory)
+    private async Task AssertPlayRefreshAsync(Uri expected, string stage, int status, string label)
+    {
+        IResponse? response = null;
+        try
+        {
+            response = await Page.RunAndWaitForResponseAsync(
+                () => Page.Clock.FastForwardAsync(60_000),
+                item => !item.Request.IsNavigationRequest
+                    && item.Request.Method.Equals("GET", StringComparison.Ordinal)
+                    && IsFixtureResponse(item, expected)).ConfigureAwait(false);
+            response.Status.Should().Be(status, "{0}", DescribeFixtureResponse(Page, response, expected, stage));
+            await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync(label).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is PlaywrightException or TimeoutException)
+        {
+            throw new InvalidOperationException($"{DescribeFixtureResponse(Page, response, expected, stage)}; error={error.GetType().Name}");
+        }
+    }
+
+    private async Task<IResponse> InstallPlayClockAsync(BrowserTokenBoundaryWebApplicationFactory factory)
     {
         var now = DateTime.UtcNow;
-        await Page.Clock.InstallAsync(new() { TimeDate = now });
-        await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/play").AbsoluteUri);
-        await Page.Clock.PauseAtAsync(now.AddSeconds(10));
+        await Page.Clock.InstallAsync(new ClockInstallOptions { TimeDate = now }).ConfigureAwait(false);
+        await Page.Clock.PauseAtAsync(now.AddSeconds(1)).ConfigureAwait(false);
+        return await NavigateFixtureAsync(Page, factory.ClientOptions.BaseAddress, "/play", "play-navigation")
+            .ConfigureAwait(false);
     }
 }

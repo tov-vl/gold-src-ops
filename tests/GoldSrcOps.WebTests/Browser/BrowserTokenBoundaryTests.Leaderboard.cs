@@ -32,7 +32,7 @@ public sealed partial class BrowserTokenBoundaryTests
                 await Expect(Page.Locator(".leaderboard-table tbody tr")).ToHaveCountAsync(2);
                 await Expect(Page.Locator(".leaderboard-table tbody th").First).ToHaveTextAsync("Игрок <script>alert(1)</script>");
                 (await Page.EvaluateAsync<bool>("typeof window.nameInjected !== 'undefined'")).Should().BeFalse();
-                (await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth")).Should().BeFalse();
+                await AssertSettledLayoutFitsViewportAsync(Page);
                 AssertTokenFree(await Page.ContentAsync());
                 await AssertBrowserStorageIsEmptyAsync();
                 browserApiRequests.Should().Be(0);
