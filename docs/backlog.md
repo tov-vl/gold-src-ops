@@ -5,8 +5,8 @@ release steps.
 
 ## Next Priorities
 
-The 2026-12-03 planning baseline is `main` at `1e3c610`, after the
-client-lab evidence and updater recovery changes. The
+The 2026-12-07 planning baseline is `main` at `7256b4a`, the revision
+used for the single-client public first-spawn acceptance. The
 [current roadmap](roadmap.md) owns scope, dependencies and completion criteria.
 The records below retain historical release evidence.
 
@@ -42,6 +42,9 @@ class overlay in 67 frames over 22 seconds. The one-attempt runner and a
 redacted late-menu replay are covered by the Windows policy suite.
 The 2026-12-05 public run also passed with the updated Russian title classifier.
 The [roadmap records the public confirmation and frame regressions](roadmap.md#client-lab-evidence-and-updater-recovery).
+The [2026-12-07 single-client run](roadmap.md#single-client-public-acceptance-on-2026-12-07)
+verified OpenGL, first spawn, `/rules` and `/guns` in Russian on `7256b4a`,
+with zero team or class choices after spawn. The two-player pilot remains open.
 
 [PR #604](https://github.com/tov-vl/gold-src-ops/pull/604) and
 [PR #605](https://github.com/tov-vl/gold-src-ops/pull/605) completed the
