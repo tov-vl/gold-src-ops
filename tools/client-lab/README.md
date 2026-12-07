@@ -130,6 +130,13 @@ scenario records first spawn, `/rules` and `/guns`, then observes the owned
 window for at least 22 seconds. Review the three frame hashes and the separate
 renderer evidence before accepting the result.
 
+For `server_admission_failed`, use `diagnostics.publicObservation.serverAdmission`
+in the terminal receipt. It records the failing A2S step and distinguishes
+socket errors (including a timeout before the initial or challenge response),
+invalid replies, identity or map mismatches, and unexpected occupancy. For
+a parsed reply it includes only player, bot and capacity counts alongside the
+bounded reason and step.
+
 The startup program emits only the renderer marker and dump. It does not
 schedule `jointeam` or `joinclass`. After the MOTD the runner selects the first
 item of each verified admission menu once. A fresh frame containing evidence of

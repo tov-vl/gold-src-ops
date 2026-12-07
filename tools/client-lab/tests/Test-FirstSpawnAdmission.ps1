@@ -138,7 +138,7 @@ if(!$control.class -or $control.spawn){throw 'Positive control has no eligible i
 
 # Replay through the real selection dispatcher with an inert window and local claims.
 $script:serverProbeReads=0
-function Get-LabPublicServerInfo([int]$Players,[string]$Map){$script:serverProbeReads++;return @{map=$Map;players=$Players}}
+function Get-LabPublicServerInfo([int]$Players,[string]$Map,[hashtable]$Diagnostic){$script:serverProbeReads++;return @{map=$Map;players=$Players}}
 function Assert-LabAutoContext([string]$Root,$Policy,$Job,$Clock,[switch]$BeforeInput,[hashtable]$Diagnostic){}
 function Assert-LabInteractionOwner($Policy,$Result,[hashtable]$Diagnostic){}
 $window=[pscustomobject]@{Bytes=$late;Reads=0;Clicks=0}
