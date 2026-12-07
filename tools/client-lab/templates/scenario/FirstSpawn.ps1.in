@@ -137,37 +137,71 @@ function Close-LabFirstSpawnSocket {
     }
 }
 
-function Get-LabPublicServerInfo([int]$Players, [string]$Map) {
+function Get-LabPublicServerInfo([int]$Players, [string]$Map, [hashtable]$Diagnostic) {
     $target = $script:LabPublicFirstSpawn
-    if (!$target -or [DateTime]::UtcNow -ge (ConvertTo-LabUtc $target.expiresUtc)) { throw 'First-spawn attempt expired.' }
-    if ($null -eq $script:LabFirstSpawnSocket) {
-        $udp = New-Object Net.Sockets.UdpClient
-        try {
-            $udp.Client.ReceiveTimeout = 1200
-            $udp.Client.SendTimeout = 1200
-            $udp.Connect([Net.IPAddress]::Parse($target.address), $target.port)
-            $script:LabFirstSpawnSocket = $udp
-        } catch { $udp.Dispose(); throw }
-    }
-    $udp = $script:LabFirstSpawnSocket
+    $probe = [ordered]@{step='plan';reason='plan_expired';expectedPlayers=$Players}
     try {
-        if ($udp.Available -gt 0) { throw 'Unclaimed A2S response.' }
+        if (!$target -or [DateTime]::UtcNow -ge (ConvertTo-LabUtc $target.expiresUtc)) { throw 'First-spawn attempt expired.' }
+        $probe.step = 'socket_setup'
+        $probe.reason = 'probe_failed'
+        if ($null -eq $script:LabFirstSpawnSocket) {
+            $udp = New-Object Net.Sockets.UdpClient
+            try {
+                $udp.Client.ReceiveTimeout = 1200
+                $udp.Client.SendTimeout = 1200
+                $udp.Connect([Net.IPAddress]::Parse($target.address), $target.port)
+                $script:LabFirstSpawnSocket = $udp
+            } catch { $udp.Dispose(); throw }
+        }
+        $udp = $script:LabFirstSpawnSocket
+        $probe.step = 'pending_response'
+        if ($udp.Available -gt 0) {
+            $probe.reason = 'unclaimed_response'
+            throw 'Unclaimed A2S response.'
+        }
         [byte[]]$query = @(255,255,255,255,84) + [Text.Encoding]::ASCII.GetBytes("Source Engine Query`0")
         $remote = New-Object Net.IPEndPoint([Net.IPAddress]::Any,0)
+        $probe.step = 'query_send'
         $null = $udp.Send($query,$query.Length)
+        $probe.step = 'initial_response'
         [byte[]]$reply = $udp.Receive([ref]$remote)
         if ($reply.Length -eq 9 -and [BitConverter]::ToInt32($reply,0) -eq -1 -and $reply[4] -eq 0x41) {
             [byte[]]$challenge = $query + $reply[5..8]
+            $probe.step = 'challenge_send'
             $null = $udp.Send($challenge,$challenge.Length)
+            $probe.step = 'challenge_response'
             $reply = $udp.Receive([ref]$remote)
         }
+        $probe.step = 'decode'
+        $probe.reason = 'invalid_response'
         $info = ConvertFrom-LabInfo $reply
-        if ($info.name -cne $target.name -or $info.folder -cne 'cstrike' -or $info.app -ne 10 -or $info.bots -ne 0 -or
-            $info.players -ne $Players -or $info.maximum -ne 4 -or
-            $info.map -cnotin @('de_dust2','de_inferno','de_nuke','de_train','cs_office') -or
-            ($Map -and $info.map -cne $Map)) { throw 'First-spawn server identity, map or occupancy changed.' }
+        $probe.step = 'validate'
+        $probe.observedPlayers = $info.players
+        $probe.observedBots = $info.bots
+        $probe.observedMaxPlayers = $info.maximum
+        if ($info.name -cne $target.name -or $info.folder -cne 'cstrike' -or $info.app -ne 10) {
+            $probe.reason = 'identity_mismatch'
+            throw 'First-spawn server identity changed.'
+        }
+        if ($info.map -cnotin @('de_dust2','de_inferno','de_nuke','de_train','cs_office') -or ($Map -and $info.map -cne $Map)) {
+            $probe.reason = 'map_mismatch'
+            throw 'First-spawn server map changed.'
+        }
+        if ($info.bots -ne 0 -or $info.players -ne $Players -or $info.maximum -ne 4) {
+            $probe.reason = 'occupancy_mismatch'
+            throw 'First-spawn server occupancy changed.'
+        }
         return @{map=$info.map;players=$info.players;app=$info.app;queriedUtc=[DateTime]::UtcNow.ToString('o')}
-    } catch { Close-LabFirstSpawnSocket; throw }
+    } catch {
+        $socketError = $_.Exception.GetBaseException()
+        if ($socketError -is [Net.Sockets.SocketException]) {
+            $probe.socketError = $socketError.SocketErrorCode.ToString()
+            $probe.reason = if ($socketError.SocketErrorCode -eq [Net.Sockets.SocketError]::TimedOut) { 'socket_timeout' } else { 'socket_error' }
+        }
+        if ($null -ne $Diagnostic) { $Diagnostic['serverAdmission'] = $probe }
+        if ($probe.step -cne 'plan') { Close-LabFirstSpawnSocket }
+        throw
+    }
 }
 
 function Set-LabPublicPhase([hashtable]$Diagnostic, $Clock, [string]$Phase, [string]$Code) {
@@ -175,6 +209,7 @@ function Set-LabPublicPhase([hashtable]$Diagnostic, $Clock, [string]$Phase, [str
     $Diagnostic.code = $Code
     $Diagnostic.phaseStartedMs = [long]$Clock.ElapsedMilliseconds
     $Diagnostic.Remove('nativeError')
+    $Diagnostic.Remove('serverAdmission')
 }
 
 function Test-LabPublicConnected([string]$Text,[string]$Id,[switch]$RequireBinding,[hashtable]$Diagnostic) {
@@ -425,7 +460,7 @@ function Invoke-LabInitialSelection([string]$Root,$Policy,$Job,$Result,$Clock,$W
         $Phase -cnotin @('public-initial-team','public-initial-class')) { return }
     # Revalidate the chosen overlay after all slow checks and before consuming the one-shot claim.
     Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
-    $null=Get-LabPublicServerInfo 1 $Map
+    $null=Get-LabPublicServerInfo 1 $Map $Diagnostic
     Set-LabPublicPhase $Diagnostic $Clock 'context' 'context_check_failed'
     Assert-LabAutoContext $Root $Policy $Job $Clock -BeforeInput -Diagnostic $Diagnostic
     Assert-LabInteractionOwner $Policy $Result $Diagnostic
@@ -469,6 +504,9 @@ function New-LabPublicObservationReport([hashtable]$Diagnostic,$Clock,[string]$P
     }
     if ($Diagnostic.ContainsKey('nativeError') -and $Diagnostic.nativeError -is [int]) {
         $report.nativeError=$Diagnostic.nativeError
+    }
+    if ($report.phase -ceq 'server_admission' -and $Diagnostic.ContainsKey('serverAdmission')) {
+        $report.serverAdmission = $Diagnostic.serverAdmission
     }
     if ($Window -and $report.phase -cin @('window_geometry','window_preparation','frame_capture','menu_input')) {
         try {
@@ -523,7 +561,8 @@ function Wait-LabPublicFrame([string]$Root,$Policy,$Job,$Result,$Clock,$Window,[
 
 function Invoke-LabFirstSpawnWelcome([string]$Root,$Policy,$Job,$Result,$Clock,$Window,
     [string]$Destination,[string]$Map,[hashtable]$Diagnostic) {
-    $null = Get-LabPublicServerInfo 1 $Map
+    Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
+    $null = Get-LabPublicServerInfo 1 $Map $Diagnostic
     Assert-LabAutoContext $Root $Policy $Job $Clock -BeforeInput -Diagnostic $Diagnostic
     Assert-LabInteractionOwner $Policy $Result $Diagnostic
     Set-LabPublicPhase $Diagnostic $Clock 'frame_capture' 'welcome_recapture_failed'
@@ -674,7 +713,7 @@ function Invoke-LabPublicFirstSpawn([string]$Root,$Policy,$Job,$Result,$Probe,$C
         # Preserve the original occupancy checks and fixed menu actions.
         $panel='rules'
         Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
-        $null=Get-LabPublicServerInfo 1 $map
+        $null=Get-LabPublicServerInfo 1 $map $Diagnostic
         Set-LabPublicPhase $Diagnostic $Clock 'context' 'context_check_failed'
         Assert-LabAutoContext $Root $Policy $Job $Clock -BeforeInput -Diagnostic $diagnostic
         Set-LabPublicPhase $Diagnostic $Clock 'process_owner' 'game_identity_read_failed'
@@ -695,7 +734,7 @@ function Invoke-LabPublicFirstSpawn([string]$Root,$Policy,$Job,$Result,$Probe,$C
 
         $panel='guns'
         Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
-        $null=Get-LabPublicServerInfo 1 $map
+        $null=Get-LabPublicServerInfo 1 $map $Diagnostic
         Set-LabPublicPhase $Diagnostic $Clock 'context' 'context_check_failed'
         Assert-LabAutoContext $Root $Policy $Job $Clock -BeforeInput -Diagnostic $diagnostic
         Set-LabPublicPhase $Diagnostic $Clock 'process_owner' 'game_identity_read_failed'
@@ -718,7 +757,7 @@ function Invoke-LabPublicFirstSpawn([string]$Root,$Policy,$Job,$Result,$Probe,$C
         $Result['languageVerified']=$true
         $panel='post-spawn-observation'
         Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
-        $null=Get-LabPublicServerInfo 1 $map
+        $null=Get-LabPublicServerInfo 1 $map $Diagnostic
         $windowStart=$Clock.ElapsedMilliseconds
         $watch=[ordered]@{schema=1;status='running';startedMs=$windowStart;endedMs=$null;frames=0;
             classOverlay=$false;teamOverlay=$false;pauseOverlay=$false;manualSelectionQueued=$false}
@@ -742,7 +781,7 @@ function Invoke-LabPublicFirstSpawn([string]$Root,$Policy,$Job,$Result,$Probe,$C
             Wait-LabAutoTick 250
         }
         Set-LabPublicPhase $Diagnostic $Clock 'server_admission' 'server_admission_failed'
-        $null=Get-LabPublicServerInfo 1 $map
+        $null=Get-LabPublicServerInfo 1 $map $Diagnostic
         $watch.endedMs=$Clock.ElapsedMilliseconds
         if($watch.frames -lt 30){throw 'Too few post-spawn observations.'}
         $watch.status='verified'

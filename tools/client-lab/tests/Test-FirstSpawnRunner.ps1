@@ -88,6 +88,8 @@ if(!(Get-LabAutonomousMode $brokerRoot $queued) -or
     throw 'First spawn did not produce exactly one autonomous job.'
 }
 $legacy=Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'
+& $legacy -NoLogo -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Test-FirstSpawnA2s.ps1') -Workspace $bundle
+if($LASTEXITCODE -ne 0){throw 'First-spawn A2S loopback checks failed.'}
 & $legacy -NoLogo -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Test-FirstSpawnAdmission.ps1') -Workspace $bundle -JobId $jobId
 if($LASTEXITCODE -ne 0){throw 'First-spawn frame replay failed.'}
 $script:LabPublicFirstSpawn.expiresUtc=[DateTime]::UtcNow.AddSeconds(-1).ToString('o')
