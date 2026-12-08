@@ -78,6 +78,8 @@ if ($FirstSpawnPlanPath) {
 }
 $scenario = Join-Path $PSScriptRoot 'templates/scenario/FirstSpawn.ps1.in'
 $tokens.FIRST_SPAWN_SCENARIO = Expand-LabTemplate ([IO.File]::ReadAllText($scenario)) $tokens
+$scenario = Join-Path $PSScriptRoot 'templates/scenario/MapCycle.ps1.in'
+$tokens.MAP_CYCLE_SCENARIO = Expand-LabTemplate ([IO.File]::ReadAllText($scenario)) $tokens
 New-Item -ItemType Directory -Path $output -ErrorAction Stop | Out-Null
 foreach ($area in @('code','controller','updater')) {
     $destination = if ($area -eq 'controller') { Join-Path $output 'kit' } else { Join-Path $output ('kit/' + $area) }

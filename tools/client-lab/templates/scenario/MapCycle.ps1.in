@@ -1,0 +1,104 @@
+function Get-LabMapCycleEvent([string]$Text,[string]$JobId,[string]$Map,[string]$Event) {
+    Assert-LabId $JobId
+    if ($Map -cnotin @('de_inferno','de_dust2') -or $Event -cnotin @('spawn','maps','timeleft','moved')) {
+        throw 'Fixed map cycle observation required.'
+    }
+    $bound = 'GSO_RENDERER_END_' + ([guid]$JobId).ToString('N')
+    $offset = $Text.IndexOf($bound, [StringComparison]::Ordinal)
+    if ($offset -lt 0) { return }
+    $match = [regex]::Matches($Text.Substring($offset), ('(?m)^GSO_MAP_CYCLE {0} {1} ([0-9a-f]{{8}}) ([0-9]{{1,4}})\r?$' -f $Event,$Map))
+    if ($match.Count -gt 1) { throw 'Duplicate fixed map cycle event.' }
+    if ($match.Count) {
+        return @{map=$Map;event=$Event;weaponMask=$match[0].Groups[1].Value;value=[int]$match[0].Groups[2].Value}
+    }
+}
+
+function Wait-LabMapCycleEvent($Context,[string]$Map,[string]$Event,[double]$Deadline) {
+    while ((Get-LabAutoElapsed $Context.clock) -lt $Deadline) {
+        Assert-LabAutoContext $Context.root $Context.policy $Context.job $Context.clock
+        Assert-LabInteractionOwner $Context.policy $Context.result
+        $found = Get-LabMapCycleEvent (Read-LabPublicConsole $Context.probe $Context.launched @{}) $Context.job.id $Map $Event
+        if ($found) { return $found }
+        Wait-LabAutoTick 150
+    }
+    return $null
+}
+
+function Assert-LabMapCycleInput($Context) {
+    Assert-LabAutoContext $Context.root $Context.policy $Context.job $Context.clock -BeforeInput
+    Assert-LabInteractionOwner $Context.policy $Context.result
+    $Context.window.CheckReady()
+}
+
+function Invoke-LabMapCycle([string]$Root,$Policy,$Job,$Result,$Readiness,$Probe,[DateTime]$LaunchUtc,[string]$ResultPath) {
+    if ((Get-LabRejoinPhase $Job) -cne 'map-cycle' -or !$Readiness -or !$Probe.enabled) {
+        throw 'Owned map cycle client and console required.'
+    }
+    $window=$Readiness.window
+    $clock=$Readiness.clock
+    $context=@{root=$Root;policy=$Policy;job=$Job;result=$Result;window=$window;clock=$clock;probe=$Probe;launched=$LaunchUtc}
+    $destination=Split-Path -Parent $ResultPath
+    $Result['mapCycle']=[ordered]@{phase='initial-spawn';automaticRetryAllowed=$false;initial=$null;maps=$null;timeleft=$null;nextSpawn=$null;move=$null}
+    Write-LabJson $ResultPath $Result
+    $initial=Wait-LabMapCycleEvent $context 'de_inferno' spawn ((Get-LabAutoElapsed $clock)+5)
+    if (!$initial -or $initial.value -ne 1) { throw 'First Steam-authorized fixture spawn was not observed.' }
+    $Result.mapCycle.initial=$initial
+
+    $Result.mapCycle.phase='maps'
+    Assert-LabMapCycleInput $context
+    $window.OpenMapCycleMenu()
+    $Result.mapCycle.maps=Wait-LabMapCycleEvent $context 'de_inferno' maps ((Get-LabAutoElapsed $clock)+4)
+    if (!$Result.mapCycle.maps -or $Result.mapCycle.maps.value -ne 5) { throw 'Five-map menu with current map excluded was not observed.' }
+    Wait-LabAutoTick 250
+    Save-LabOwnedWindowFrame $window $Result $destination
+    Assert-LabMapCycleInput $context
+    $window.SelectGunsItem('exit-primary')
+    Wait-LabAutoTick 250
+
+    $Result.mapCycle.phase='timeleft'
+    Assert-LabMapCycleInput $context
+    $window.QueryMapCycleTimeLeft()
+    $Result.mapCycle.timeleft=Wait-LabMapCycleEvent $context 'de_inferno' timeleft ((Get-LabAutoElapsed $clock)+4)
+    if (!$Result.mapCycle.timeleft -or $Result.mapCycle.timeleft.value -lt 45 -or $Result.mapCycle.timeleft.value -gt 365) {
+        throw 'Native timeleft evidence or the remaining job window differs.'
+    }
+    Wait-LabAutoTick 250
+    Save-LabOwnedWindowFrame $window $Result $destination
+    Write-LabJson $ResultPath $Result
+
+    $Result.mapCycle.phase='initial-loadout'
+    Assert-LabMapCycleInput $context
+    $window.ReopenGuns()
+    Wait-LabAutoTick 500
+    $primary=$window.CaptureFrame()
+    if (!(Get-LabPublicGunsLanguage $primary)) { throw 'Primary weapon menu was not observed.' }
+    Assert-LabMapCycleInput $context
+    $window.SelectGunsItem('select-primary')
+    Wait-LabAutoTick 500
+    $null=Get-LabGunsAssessment ($window.CaptureFrame()) 'pistol-default' $Job.language
+    Assert-LabMapCycleInput $context
+    $window.SelectGunsItem('select-pistol')
+
+    $Result.mapCycle.phase='await-next-map'
+    Write-LabJson $ResultPath $Result
+    $next=Wait-LabMapCycleEvent $context 'de_dust2' spawn 430
+    if (!$next -or $next.value -ne 1) { throw 'First Steam-authorized spawn on the next map was not observed.' }
+    $Result.mapCycle.nextSpawn=$next
+    $Result.mapCycle.phase='movement'
+    Write-LabJson $ResultPath $Result
+    # Close a possible AMXX menu with Exit. No team, class or loadout input follows the transition.
+    Assert-LabMapCycleInput $context
+    $window.SelectGunsItem('exit-primary')
+    $moveDeadline=[Math]::Min(438, (Get-LabAutoElapsed $clock)+15)
+    do {
+        Assert-LabMapCycleInput $context
+        $window.MoveControls()
+        $movement=Wait-LabMapCycleEvent $context 'de_dust2' moved ([Math]::Min($moveDeadline,(Get-LabAutoElapsed $clock)+0.4))
+    } while (!$movement -and (Get-LabAutoElapsed $clock) -lt $moveDeadline)
+    if (!$movement -or $movement.value -lt 16) { throw 'The server did not acknowledge movement on the new map.' }
+    $Result.mapCycle.move=$movement
+    Save-LabOwnedWindowFrame $window $Result $destination
+    $Result.mapCycle.phase='complete'
+    $Result.status='autonomous_captured_unreviewed'
+    Write-LabJson $ResultPath $Result
+}

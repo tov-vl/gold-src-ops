@@ -16,8 +16,8 @@ $tokens = $null; $parseErrors = $null
 $protocolAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $ToolRoot 'templates/code/Interaction.ps1.in'),[ref]$tokens,[ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Runner protocol source does not parse.' }
 $protocolFunctions = @($protocolAst.FindAll({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
-    $node.Name -cin @('Get-LabInteractionPanel','Get-LabRunnerCaptureLabels')},$false))
-if ($protocolFunctions.Count -ne 2) { throw 'Fixed runner label functions unavailable.' }
+    $node.Name -cin @('Get-LabInteractionPanel','Get-LabRejoinPhase','Get-LabRunnerCaptureLabels')},$false))
+if ($protocolFunctions.Count -ne 3) { throw 'Fixed runner label functions unavailable.' }
 $protocolPath = Join-Path $sandbox 'RunnerLabels.ps1'
 [IO.File]::WriteAllText($protocolPath, (($protocolFunctions | ForEach-Object { $_.Extent.Text }) -join "`n"))
 . $protocolPath

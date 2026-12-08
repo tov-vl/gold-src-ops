@@ -22,7 +22,7 @@ def read_plan(root):
     root = root.resolve(strict=True)
     plan = read_json(root / "plan.json")
     fields = {"schema", "id", "language", "container", "network", "image", "assets"}
-    if set(plan) == fields | {"profile"} and plan["profile"] == "steam-rejoin" and plan["language"] == "en":
+    if set(plan) == fields | {"profile"} and plan["profile"] in ("steam-rejoin", "map-cycle") and plan["language"] == "en":
         fields.add("profile")
     if set(plan) != fields:
         raise ValueError("Unexpected plan shape")
@@ -60,7 +60,7 @@ def start(root, plan):
     for source, _, _ in mounts:
         if not source.exists() or source.is_symlink() or "," in str(source):
             raise ValueError("Missing or linked local input")
-    network_args = ["--driver", "bridge"] if plan.get("profile") == "steam-rejoin" else ["--internal"]
+    network_args = ["--driver", "bridge"] if plan.get("profile") in ("steam-rejoin", "map-cycle") else ["--internal"]
     network = docker("network", "create", *network_args, "--label", "purpose=client-lab", plan["network"])
     write_new(root / "network.json", {"id": network, "name": plan["network"]})
     args = ["run", "-d", "--name", plan["container"], "--network", plan["network"], "--cpus", "2", "--memory", "1536m", "--pids-limit", "128",

@@ -89,6 +89,9 @@ function Get-LabFirstSpawnDesktopObservation($Policy,$Ordinary) {
 
 function Get-LabJobDesktopObservation([string]$Root,$Policy,$Job) {
     $ordinary = Get-LabDesktopLaunchObservation $Root $Policy
+    if ((Get-LabRejoinPhase $Job) -ceq 'map-cycle') {
+        return Get-LabFirstSpawnDesktopObservation $Policy $ordinary
+    }
     if ($Job.action -ceq 'public-first-spawn') {
         if (!(Test-LabFirstSpawnPlanActive) -or $Job.id -cne $script:LabPublicFirstSpawn.id) {
             return @{code='desktop_foreground_unverified';ownerCategory='unverified';proof='first_spawn_plan_unavailable'}

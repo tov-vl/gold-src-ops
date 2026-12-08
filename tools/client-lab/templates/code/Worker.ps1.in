@@ -79,6 +79,7 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
     $result = [ordered]@{ id = $job.id; action = $job.action; status = 'claimed'; stage = 'preflight'; launchRequested = $false; gamePid = $null; gameStartedUtc = $null; images = @(); rendererVerified = $false; acceptancePassed = $false; panelVerified = $false; languageVerified = $false; fixture = $null; cleanupVerified = $false; failureStage = $null; labels = @('scene','scene') }
     if(-not $expired){$result.labels = @(Get-LabRunnerCaptureLabels $job)}
     $firstSpawn = $job.action -ceq 'public-first-spawn'
+    $mapCycle = (Get-LabRejoinPhase $job) -ceq 'map-cycle'
     $result.gameSessionId=$policy.gameSessionId
     $result.expectedWidth = $(if ($firstSpawn -or $job.action -cin @('capture-panel','capture-guns','verify-rules','verify-panel')) { 1920 } else { 1280 })
     $result.expectedHeight = $(if ($firstSpawn -or $job.action -cin @('capture-panel','capture-guns','verify-rules','verify-panel')) { 1200 } else { 800 })
@@ -140,7 +141,7 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
         if ($job.action -ceq 'capture-panel') { $program = New-LabPanelProgram $job }
         if ($firstSpawn -or $job.action -cin @('verify-rules','verify-panel','capture-guns')) { $program = New-LabRunnerInteractionProgram $job }
         $rendererProbe=New-LabRendererProbe $policy $job.id
-        if($firstSpawn -and !$rendererProbe.enabled){throw 'First-spawn requires a clean renderer log boundary.'}
+        if(($firstSpawn -or $mapCycle) -and !$rendererProbe.enabled){throw 'This scenario requires a clean renderer log boundary.'}
         $result.rendererEvidence=New-LabRendererUnknown $job.id $rendererProbe.reason ([bool]$rendererProbe.enabled)
         $program=Add-LabRendererProgram $job.id $program ([bool]$rendererProbe.enabled)
         if ([Text.Encoding]::ASCII.GetByteCount($program) -gt 32KB) { throw 'Generated config exceeds limit.' }
@@ -187,6 +188,9 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
         if($firstSpawn){
             $result.stage='interaction'
             Invoke-LabPublicFirstSpawn $Root $policy $job $result $rendererProbe ([Diagnostics.Stopwatch]::StartNew()) $launchUtc $resultPath
+        }elseif($mapCycle){
+            $result.stage='interaction'
+            Invoke-LabMapCycle $Root $policy $job $result $readiness $rendererProbe $launchUtc $resultPath
         }elseif($observe){
             $result.status='captured_unreviewed'
         }elseif($job.action -ceq 'capture-guns'){

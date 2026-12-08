@@ -450,6 +450,10 @@ namespace GsoLab.Interaction
 
         public void ReopenGuns() { ChatFixed("guns"); }
 
+        public void OpenMapCycleMenu() { ChatFixed("maps"); }
+
+        public void QueryMapCycleTimeLeft() { ChatFixed("timeleft"); }
+
         public void SelectGunsItem(string phase)
         {
             switch (phase)

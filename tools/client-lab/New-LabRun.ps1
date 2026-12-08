@@ -6,11 +6,13 @@ param(
     [Parameter(Mandatory = $true)][string]$AddonDirectory,
     [Parameter(Mandatory = $true)][string]$HelperBinaryPath,
     [Parameter(Mandatory = $true)][ValidateSet('ru','en')][string]$Language,
-    [ValidateSet('motd','guns','guns-rejoin','guns-steam-rejoin')][string]$Scenario='motd',
+    [ValidateSet('motd','guns','guns-rejoin','guns-steam-rejoin','map-cycle')][string]$Scenario='motd',
     [string]$ContinuityHelperPath,
     [string]$SteamObserverPath,
     [string]$NVaultPath,
     [string]$NavPath,
+    [string]$MapMenuDirectory,
+    [string]$MapCycleObserverPath,
     [Parameter(Mandatory = $true)][string]$OutputDirectory
 )
 $ErrorActionPreference = 'Stop'
@@ -32,17 +34,20 @@ foreach ($entry in $manifest.files) {
 }
 $steam=$Scenario -ceq 'guns-steam-rejoin'
 $rejoin=$steam -or $Scenario -ceq 'guns-rejoin'
+$mapCycle=$Scenario -ceq 'map-cycle'
 if($steam -ne [bool]$SteamObserverPath){throw 'Steam rejoin requires its pinned observer only for the Steam profile.'}
 if($rejoin -and ($Language -cne 'en' -or -not $ContinuityHelperPath -or -not $NVaultPath -or -not $NavPath)){
     throw 'Rejoin requires EN and the three pinned local fixture inputs.'
 }
-if(-not $rejoin -and ($ContinuityHelperPath -or $NVaultPath -or $NavPath)){throw 'Additional fixture inputs require a rejoin profile.'}
-$addonPin=if($rejoin){'71AEF4EC88C1F97528B749AB9D0E3111C28FE8DB981E0742B2313F06D9741848'}else{'257F90BA56199D36ED3699D5299B482771D1BD550204946792BDB7276DBCB40D'}
+if(-not $rejoin -and ($ContinuityHelperPath -or $NavPath -or ($NVaultPath -and !$mapCycle))){throw 'Additional fixture inputs require their fixed profile.'}
+if(($mapCycle -and ($Language -cne 'en' -or !$MapMenuDirectory -or !$MapCycleObserverPath -or !$NVaultPath)) -or
+    (!$mapCycle -and ($MapMenuDirectory -or $MapCycleObserverPath))){throw 'Map cycle requires EN and its own fixed fixture inputs.'}
+$addonPin=if($rejoin -or $mapCycle){'71AEF4EC88C1F97528B749AB9D0E3111C28FE8DB981E0742B2313F06D9741848'}else{'257F90BA56199D36ED3699D5299B482771D1BD550204946792BDB7276DBCB40D'}
 $guardPin=(Get-FileHash -LiteralPath $HelperBinaryPath).Hash
 $currentGuard='37EE8A8DD9BA1D6B36A7C172AF8ED4ECC0C2AEEBF84154CF44026D4C3E743612'
 $allowedGuards=@($currentGuard)
-if(-not $steam){$allowedGuards+='C69BF148B9BC9924C512084DC49983513F1565A068A0AD8EDBEFE1C492FD0B6D'}
-if(-not $rejoin){$allowedGuards+='05CCFB65A9ABC9C5B65C429C7FA7F928E1595E138D3885C2F7E08CA46B3F5095'}
+if(-not ($steam -or $mapCycle)){$allowedGuards+='C69BF148B9BC9924C512084DC49983513F1565A068A0AD8EDBEFE1C492FD0B6D'}
+if(-not ($rejoin -or $mapCycle)){$allowedGuards+='05CCFB65A9ABC9C5B65C429C7FA7F928E1595E138D3885C2F7E08CA46B3F5095'}
 if($guardPin -cnotin $allowedGuards){
     throw 'Pinned fixture helper differs.'
 }
@@ -60,6 +65,17 @@ if($rejoin){
 }
 $steamObserverPin='7B4D6352450FF5854E82D3BE944709EAF3505121601B10F966B813C06A7FE94A'
 if($steam){$inputs+=@{name='fixture_steam_observer.amxx';path=$SteamObserverPath;hash=$steamObserverPin}}
+$cycleInputs=@(
+    @{name='goldsrcops_map_menu.amxx';path='plugins/goldsrcops_map_menu.amxx';hash='B644424337BB066106826D060F2DD18E09394D20C5C4ACA435129DAB45D7363E'},
+    @{name='goldsrcops-map-menu.cfg';path='configs/plugins/goldsrcops-map-menu.cfg';hash='B053611C93B22E53610E13DBC78DE7673E3AE2BD560D3007F6EB923FFD3583FC'},
+    @{name='goldsrcops-map-menu.txt';path='data/lang/goldsrcops-map-menu.txt';hash='4F3D62745AB8F1FDD7EBD0661731A3186468A7F475E4A9B847C50BE8B8347A29'}
+)
+$mapObserverPin='31EF6631E53E8C63BFE7B865655D0DF37BFE3704C8FBCCABC661DFBE02E4603E'
+if($mapCycle){
+    $inputs+=@{name='map_observer.amxx';path=$MapCycleObserverPath;hash=$mapObserverPin}
+    $inputs+=@{name='nvault_amxx_i386.so';path=$NVaultPath;hash='E6A24A81B205410E9B5EB62CA3B1E2BB8F49A0480D5E84B177D7A57C512A0AF6'}
+    foreach($entry in $cycleInputs){$inputs+=@{name=$entry.name;path=(Join-Path $MapMenuDirectory $entry.path);hash=$entry.hash}}
+}
 foreach ($inputFile in $inputs) {
     $item = Get-Item -LiteralPath $inputFile.path
     if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 1MB -or
@@ -69,12 +85,16 @@ $id = [guid]::NewGuid().ToString('D')
 $container = 'gso-client-lab-' + ([guid]$id).ToString('N')
 $tokens = @{SOURCE_IPV4=$profile.sourceAddress;TARGET_IPV4=$profile.targetAddress;TARGET_NAME=$profile.targetName;FIXTURE_NAME=$profile.fixtureName;CONTAINER_NAME=$container;
     GUNS_READINESS=[int]($Scenario -cne 'motd');LAN_REJOIN=[int]$rejoin;PLUGIN_SHA256=$addonPin.ToLowerInvariant();
-    GUARD_SHA256=$guardPin.ToLowerInvariant();CONTINUITY_SHA256=$continuityPin.ToLowerInvariant();STEAM_REJOIN=[int]$steam;STEAM_OBSERVER_SHA256=$steamObserverPin.ToLowerInvariant()}
+    GUARD_SHA256=$guardPin.ToLowerInvariant();CONTINUITY_SHA256=$continuityPin.ToLowerInvariant();STEAM_REJOIN=[int]$steam;STEAM_OBSERVER_SHA256=$steamObserverPin.ToLowerInvariant();
+    MAP_CYCLE=[int]$mapCycle;MAP_OBSERVER_SHA256=$mapObserverPin.ToLowerInvariant()}
 foreach ($directory in @($output,(Join-Path $output 'inputs'),(Join-Path $output 'evidence'))) { New-Item -ItemType Directory -Path $directory | Out-Null }
 Copy-Item -LiteralPath (Join-Path $BundleDirectory 'kit/code') -Destination $output -Recurse
 foreach ($name in @('Invoke-Panel.ps1','Collect-Autonomous.ps1')) { Copy-Item -LiteralPath (Join-Path $BundleDirectory ('kit/' + $name)) -Destination $output }
 Copy-Item -LiteralPath $ActivationPath -Destination (Join-Path $output 'activation.json')
 foreach ($inputFile in $inputs) { Copy-Item -LiteralPath $inputFile.path -Destination (Join-Path $output ('inputs/' + $inputFile.name)) }
+if($mapCycle){
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../ops/gameserver/fast-reentry-loadout-v1.cfg') -Destination (Join-Path $output 'inputs/fast-reentry.cfg')
+}
 foreach ($source in @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'templates/fixture') -File)) {
     $name = $source.Name.Substring(0, $source.Name.Length - 3)
     [IO.File]::WriteAllText((Join-Path $output $name), (Expand-LabTemplate ([IO.File]::ReadAllText($source.FullName)) $tokens))
@@ -82,6 +102,7 @@ foreach ($source in @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'templ
 $plan = @{schema=1;id=$id;language=$Language;container=$container;network=($container+'-net');
     image='sha256:9bffd1d5a9dbecceaee569911ffba6bd5e28326be7879dd7cbeed90b6d7f4574';assets=$profile.assets}
 if($steam){$plan.profile='steam-rejoin'}
+if($mapCycle){$plan.profile='map-cycle'}
 [IO.File]::WriteAllText((Join-Path $output 'plan.json'), ($plan | ConvertTo-Json -Depth 5))
 if($rejoin){
     $engine=Join-Path $output 'engine'

@@ -268,6 +268,8 @@ function ConvertFrom-LabRunnerCommand([string]$Command) {
             [DateTime]::UtcNow -ge (ConvertTo-LabUtc $script:LabPublicFirstSpawn.expiresUtc)){throw 'First-spawn attempt is unavailable.'}
         return @{operation='public-first-spawn';id=$id}
     }
+    $mapCycle=[regex]::Match($Command,'\Amap-cycle ([0-9a-f-]{36})\z')
+    if($mapCycle.Success){Assert-LabId $mapCycle.Groups[1].Value;return @{operation='map-cycle';id=$mapCycle.Groups[1].Value}}
     $rejoin=[regex]::Match($Command,'\A(guns-round|guns-rejoin|guns-steam-round|guns-observe) ([0-9a-f-]{36})\z')
     if($rejoin.Success){Assert-LabId $rejoin.Groups[2].Value;return @{operation=$rejoin.Groups[1].Value;id=$rejoin.Groups[2].Value;language='en'}}
     $checkpoint=[regex]::Match($Command,'\Acheckpoint ([0-9a-f-]{36}) (primary-exit|primary-reopened|pistol-selected-close|pistol-exit)\z')
@@ -292,7 +294,7 @@ function Assert-LabRunnerJob($Job) {
     if('rejoinPhase' -cin $fields){
         $phase=Get-LabRejoinPhase $Job
         if($Job.language -cne 'en' -or $phase -isnot [string] -or
-           -not (($phase -cin @('round','steam-round') -and $Job.action -ceq 'verify-panel' -and $Job.panel -ceq 'guns') -or
+           -not (($phase -cin @('round','steam-round','map-cycle') -and $Job.action -ceq 'verify-panel' -and $Job.panel -ceq 'guns') -or
                  ($phase -cin @('rejoin','observe') -and $Job.action -ceq 'capture-guns'))){throw 'Invalid paired launch job.'}
         $fields=@($fields|Where-Object {$_ -cne 'rejoinPhase'})
     }
@@ -338,7 +340,7 @@ function New-LabRunnerInteractionProgram($Job) {
 }
 
 function Get-LabRunnerFixtureReady($Policy,$Job) {
-    if((Get-LabRejoinPhase $Job) -cnotin @('steam-round','observe')){return Get-LabFixtureReady $Policy}
+    if((Get-LabRejoinPhase $Job) -cnotin @('steam-round','observe','map-cycle')){return Get-LabFixtureReady $Policy}
     Assert-LabPanelPolicy $Policy
     $local=New-Object Net.IPEndPoint([Net.IPAddress]::Parse('{{TARGET_IPV4}}'),0)
     $udp=New-Object Net.Sockets.UdpClient($local)
@@ -376,6 +378,7 @@ function Get-LabRunnerLaunchArguments($Job,[string]$ConfigName) {
 }
 
 function Get-LabRunnerImageLimit($Job) {
+    if((Get-LabRejoinPhase $Job) -ceq 'map-cycle'){return 3}
     if($Job.action -ceq 'public-first-spawn'){return 3}
     if($Job.action -ceq 'capture-guns'){
         if((Get-LabRejoinPhase $Job) -ceq 'observe'){return 1}
@@ -386,6 +389,7 @@ function Get-LabRunnerImageLimit($Job) {
 }
 
 function Get-LabRunnerCaptureLabels($Job) {
+    if((Get-LabRejoinPhase $Job) -ceq 'map-cycle'){return @('maps','timeleft','moved-on-next-map')}
     if($Job.action -ceq 'public-first-spawn'){return @('first-spawn-menu','rules','guns')}
     if($Job.action -ceq 'capture-guns'){
         if((Get-LabRejoinPhase $Job) -ceq 'observe'){return @('authorized-spawn')}
