@@ -370,3 +370,40 @@ found one missing source minute in its own 24-hour window.
 The trial met its age and requested-window objectives. The accepted rc.4
 ZIP and checksum were promoted to stable. See the independent
 [release verification](archive-trigger-publication.md#stable-release-on-2026-11-22).
+
+## 2.132.1 R3 Acceptance On 2026-12-08
+
+The [2.132.1 rc.2 candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1-rc.2)
+on revision `012d83a475bd27faf7a099e567ed69f7f6c251c3` passed
+[full candidate CI](https://github.com/tov-vl/gold-src-ops/actions/runs/47898715080).
+The release includes the [receipt-read fix](https://github.com/tov-vl/gold-src-ops/pull/610).
+A transient log read leaves the existing claim pending for reconciliation.
+The cutover and rollback rehearsal passed 12 isolated cases.
+
+The first installer call stopped before staging files or stopping the timer.
+Its file check expected the root group for a configuration file that uses the
+service group. The corrected check verified the existing root owner, service
+group, read-only group mode and exact configuration hash. A fresh preflight
+passed before the approved second call installed rc.2 at 09:09:53 UTC.
+
+Independent runtime checks verified all 23 installed files, the preserved
+2.132.0 rollback package, unchanged configuration and units, the active timer,
+the observer and the prior verified ledger record. Both post-cutover slots
+ran automatically with the existing hourly cadence.
+
+| Slot (UTC) | Verified at (UTC) | Archive | Independent reader Recovery |
+| --- | --- | --- | --- |
+| 09:53 | 09:55:04 | [48033946179](https://github.com/tov-vl/gold-src-ops/actions/runs/48033946179) | |
+| 10:53 | 10:55:04 | [48044216247](https://github.com/tov-vl/gold-src-ops/actions/runs/48044216247) | [48044693547](https://github.com/tov-vl/gold-src-ops/actions/runs/48044693547) |
+
+The GitHub receipt hash and observer matched the ledger for both slots. Each
+export covered a 1,440-minute window ending five minutes before its slot.
+Independent Recovery read the second slot's object, verified its SHA-256 and
+reproduced the deterministic report from 1,450 records and 539,249 bytes.
+At the final readback all nine checks passed, with 66 `Verified` records and
+zero outstanding claims. This acceptance covers the two post-cutover slots and
+the second slot's Recovery. Historical coverage remains documented in the
+[rollout runbook](archive-trigger-rollout.md#forward-archive-resumption-on-2026-12-05).
+
+[Stable release verification](archive-trigger-publication.md#stable-release-on-2026-12-08)
+records promotion of these exact accepted assets.

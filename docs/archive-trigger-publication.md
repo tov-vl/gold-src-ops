@@ -129,3 +129,24 @@ The release uses the accepted [R3 runtime evidence](archive-trigger-progress.md#
 and the [seven-day assessment](archive-trigger-progress.md#seven-day-assessment-on-2026-11-22).
 A fresh readback matched the installed package manifest, all 22 payload
 files and the accepted service unit. The timer was active.
+
+## Stable Release On 2026-12-08
+
+[Archive trigger 2.132.1](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1)
+promoted the [accepted rc.2](archive-trigger-progress.md#21321-r3-acceptance-on-2026-12-08)
+from revision `012d83a475bd27faf7a099e567ed69f7f6c251c3`. GitHub verified the
+signed annotated tag. All ten applicable jobs passed in the
+[stable tag CI](https://github.com/tov-vl/gold-src-ops/actions/runs/48046674465).
+The publication receipt recorded `mode=promote` and the accepted candidate.
+
+Independent download matched the stable ZIP and its checksum file byte for
+byte with rc.2. The ZIP is 201,122 bytes and its SHA-256 is
+`c0b93c80f26f8ab9df89a2b682bdd0075f26c618243a4ca05de7b0a17824fa91`.
+The verifier matched both GitHub asset digests, the 23-entry ZIP inventory
+and the 22 manifest payload hashes. It compared 21 source files with the
+exact Git blobs, and verified the paused configuration template. The release
+reports `immutable=false`. The signed tag and SHA-256 identify the accepted
+bytes.
+
+Production acceptance used the same ZIP bytes and the preserved 2.132.0
+rollback package. Stable promotion reused the accepted assets without a rebuild.

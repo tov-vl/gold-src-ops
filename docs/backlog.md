@@ -151,6 +151,12 @@ Verified claim/history were preserved. The
 passed. [Stable publication](archive-trigger-publication.md#stable-release-on-2026-11-22)
 verified the signed tag and byte-identical assets independently.
 
+Released: [Archive trigger 2.132.1](archive-trigger-publication.md#stable-release-on-2026-12-08).
+The [rc.2 R3 acceptance](archive-trigger-progress.md#21321-r3-acceptance-on-2026-12-08)
+verified the retained ledger, rollback package, two automatic slots and
+independent Recovery of the second. Full stable tag CI passed. Independent
+download matched both assets byte for byte with the accepted candidate.
+
 Accepted: [2026-12-05 forward Archive resumption](archive-trigger-rollout.md#forward-archive-resumption-on-2026-12-05).
 The retained ledger preserves the original `Unknown` claim and transitions.
 Both natural slots in the new generation passed independent Recovery with the

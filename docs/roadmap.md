@@ -47,11 +47,12 @@ Development should advance a concrete operator or player outcome.
   and a process-bound OpenGL review. The separate
   [manual first-spawn scenario](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
   passed on the isolated 0.40.0 fixture and in one public run on 2026-12-04.
-- The [external Archive trigger rc.4](archive-trigger-progress.md#rc4-candidate-and-r3-acceptance)
-  has accepted candidate and R3 evidence. Its [seven-day assessment](archive-trigger-progress.md#seven-day-assessment-on-2026-11-22)
-  verified 168 of 168 hourly slots and independent Recovery.
-  [Stable 2.132.0](archive-trigger-publication.md#stable-release-on-2026-11-22)
-  promotes the accepted candidate bytes.
+- [Archive trigger 2.132.1](archive-trigger-publication.md#stable-release-on-2026-12-08)
+  promoted the same bytes tested in [rc.2 R3 acceptance](archive-trigger-progress.md#21321-r3-acceptance-on-2026-12-08).
+  Both post-cutover hourly slots passed. Independent Recovery of the second
+  verified SHA-256 and reproduced the report. The earlier
+  [2.132.0 assessment](archive-trigger-progress.md#seven-day-assessment-on-2026-11-22)
+  verified 168 of 168 hourly slots in its own trial.
 - [Multiplayer technical checks](automated-multiplayer-acceptance.md),
   [native producer checks](round-ended-producer-engine-acceptance.md),
   [natural objectives](round-objectives-engine-acceptance.md) and
@@ -84,7 +85,7 @@ roadmap owns future priorities; it is not a live production health report.
 | During routine operations | Verify hourly Archive, daily PostgreSQL backups and weekly player-data backups | Existing schedules, observer and runbooks | Verify receipts on schedule and investigate a newly missed or unverified slot using the preserved history |
 | Completed | v2.131 command dispatcher health across Operator views | Accepted v2.130 observation contract | Independent API/Web and authenticated eight-source UI/report acceptance passed |
 | Assessment completed | Assess the external Archive trigger over seven days | Accepted rc.4, single automatic owner and independent observer | 168 slots verified, maximum success age 1h 2m 9s, zero closed coverage gaps and fresh independent Recovery |
-| Stable published | Archive trigger 2.132.0 | Accepted rc.4 and seven-day assessment | Signed stable tag at the candidate revision and independently verified byte-identical assets |
+| Stable published | Archive trigger 2.132.1 | Accepted rc.2, two automatic slots and independent Recovery of the second | Signed stable tag at the candidate revision and independently verified byte-identical assets |
 | Resumption verified | [Restore forward Archive coverage](archive-trigger-rollout.md#forward-archive-resumption-on-2026-11-30) | Preserve the prior ledger and its `Unknown` claim, then admit one automatic writer | The 20:53 and 21:53 MSK slots each passed Archive and independent Recovery. Coverage from 2026-11-25 17:48 to 2026-11-29 20:48 MSK remains unverified. |
 | Technical baseline accepted | Native gameplay and real agent/API/PostgreSQL/Reader telemetry acceptance | Pinned isolated engine fixtures | Full PR/main CI and independent downloaded-artifact verification passed; human acceptance remains separate |
 | Technical acceptance completed | Queue capacity, concurrent import/delivery and restart acceptance | Existing telemetry harness and verified native inputs | Full PR/main CI, independent artifacts and separate replays passed: deferred bytes and identity preserved, drain without duplicates, permanent failure retained without automatic replay |
