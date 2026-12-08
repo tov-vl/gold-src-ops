@@ -70,7 +70,7 @@ $cycleInputs=@(
     @{name='goldsrcops-map-menu.cfg';path='configs/plugins/goldsrcops-map-menu.cfg';hash='B053611C93B22E53610E13DBC78DE7673E3AE2BD560D3007F6EB923FFD3583FC'},
     @{name='goldsrcops-map-menu.txt';path='data/lang/goldsrcops-map-menu.txt';hash='4F3D62745AB8F1FDD7EBD0661731A3186468A7F475E4A9B847C50BE8B8347A29'}
 )
-$mapObserverPin='31EF6631E53E8C63BFE7B865655D0DF37BFE3704C8FBCCABC661DFBE02E4603E'
+$mapObserverPin='9E0398AA54982D5BB9E835D27596DFFD1C030CF38C3F8A4FDBB30AB5C355882A'
 if($mapCycle){
     $inputs+=@{name='map_observer.amxx';path=$MapCycleObserverPath;hash=$mapObserverPin}
     $inputs+=@{name='nvault_amxx_i386.so';path=$NVaultPath;hash='E6A24A81B205410E9B5EB62CA3B1E2BB8F49A0480D5E84B177D7A57C512A0AF6'}

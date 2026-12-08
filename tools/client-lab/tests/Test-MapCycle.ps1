@@ -41,6 +41,20 @@ if ($spawn.weaponMask -cne '34000000' -or $spawn.value -ne 1 -or
     (Get-LabMapCycleEvent "$old`r`n" $id 'de_dust2' spawn)) { throw 'Old console evidence was accepted.' }
 Assert-Rejected { Get-LabMapCycleEvent ($log + $fresh) $id 'de_dust2' spawn }
 Assert-Rejected { Get-LabMapCycleEvent $log $id 'de_nuke' spawn }
+$echo="GSO_MAP_ACK_$token spawn de_dust2"
+$diagnostic=@{}
+$observed=Get-LabMapCycleEvent "$old`r`n$marker`r`nGSO_MAP_CYCLE spawn de_dust2 invalid`r`n$echo`r`n" $id 'de_dust2' spawn $diagnostic
+if($observed.source -cne 'console-echo' -or $diagnostic.detailedBefore -ne 1 -or $diagnostic.detailedAfter -ne 0 -or
+   $diagnostic.detailedMalformed -ne 1 -or $diagnostic.echoAfter -ne 1 -or $diagnostic.rendererAnchors -ne 1){throw 'Scoped marker diagnostics differ.'}
+if((Get-LabMapCycleEvent "$echo`n$marker`n" $id 'de_dust2' spawn) -or
+   (Get-LabMapCycleEvent "$marker`nGSO_MAP_ACK_$('e' * 32) spawn de_dust2`n" $id 'de_dust2' spawn)){
+    throw 'Pre-boundary or other-job acknowledgement was accepted.'
+}
+Assert-Rejected {Get-LabMapCycleEvent "$marker`n$echo`n$echo`n" $id 'de_dust2' spawn}
+$gameProgram=New-LabRunnerInteractionProgram $job
+if([regex]::Matches($gameProgram,('GSO_MAP_ACK_'+$token)).Count -ne 5 -or $gameProgram -notmatch 'alias gso_lab_cycle_first'){
+    throw 'Fixed scenario aliases differ.'
+}
 
 # Exercise the compiled scenario's order with fixture evidence and a simulated owned window.
 function Assert-LabAutoContext { }
@@ -53,7 +67,7 @@ function Get-LabGunsAssessment { return @{} }
 function Wait-LabMapCycleEvent($Context,$Map,$Event,$Deadline) {
     $script:actions += "$Map-$Event"
     if ($Event -ceq 'spawn' -and $Map -ceq 'de_dust2' -and $script:missingSpawn) { return }
-    return @{event=$Event;map=$Map;weaponMask='34000000';value=@{spawn=1;maps=5;timeleft=250;moved=24}[$Event]}
+    return @{event=$Event;map=$Map;source='console-detail';weaponMask='34000000';value=@{spawn=1;maps=5;timeleft=250;moved=24}[$Event]}
 }
 
 $window=[pscustomobject]@{}

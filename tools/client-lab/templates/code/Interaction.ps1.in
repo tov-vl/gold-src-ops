@@ -658,6 +658,7 @@ function New-LabGunsProgram($Job) {
             'alias gso_lab_continuity_request "alias gso_lab_continuity_request; say_team /gso_lab_continuity_received; snapshot"',
             'alias gso_lab_round_ready "alias gso_lab_round_ready; snapshot"')
     }
+    if((Get-LabRejoinPhase $Job) -ceq 'map-cycle'){$program+=@(New-LabMapCycleMarkerProgram $Job)}
     return ($program -join "`r`n")+"`r`n"
 }
 
