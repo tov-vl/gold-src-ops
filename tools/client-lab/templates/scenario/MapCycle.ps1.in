@@ -16,21 +16,25 @@ function Get-LabMapCycleEvent([string]$Text,[string]$JobId,[string]$Map,[string]
         throw 'Fixed map cycle observation required.'
     }
     $token=([guid]$JobId).ToString('N')
-    $bounds=[regex]::Matches($Text,('(?m)^GSO_RENDERER_END_{0}[ \t]*\r?$' -f $token))
+    # gl_dump can append its last line and the following echo without a newline.
+    $bounds=[regex]::Matches($Text,('(?m)^(?:GL Extensions: [\x20-\x7E]*?)?(?<end>GSO_RENDERER_END_{0})[ \t]*\r?$' -f $token))
     $valid='(?m)^GSO_MAP_CYCLE {0} {1} ([0-9A-Fa-f]{{8}}) ([0-9]{{1,4}})[ \t]*\r?$' -f $Event,$Map
     $reported=[regex]::Matches($Text,$valid)
     $mentions=[regex]::Matches($Text,('GSO_MAP_CYCLE[ \t]+{0}[ \t]+{1}\b' -f $Event,$Map))
     $acks=[regex]::Matches($Text,('(?m)^GSO_MAP_ACK_{0} {1} {2}[ \t]*\r?$' -f $token,$Event,$Map))
-    $offset=if($bounds.Count -eq 1){$bounds[0].Index}else{$Text.Length}
+    $hasBoundary=$bounds.Count -eq 1
+    $offset=if($hasBoundary){$bounds[0].Groups['end'].Index}else{$Text.Length}
     $after=@($reported|Where-Object Index -GT $offset)
     $acksAfter=@($acks|Where-Object Index -GT $offset)
     if($null -ne $Diagnostic){
         $Diagnostic.rendererAnchors=$bounds.Count
-        $Diagnostic.detailedBefore=$reported.Count-$after.Count
+        $Diagnostic.detailedBefore=if($hasBoundary){$reported.Count-$after.Count}else{0}
         $Diagnostic.detailedAfter=$after.Count
+        $Diagnostic.detailedUnbound=if($hasBoundary){0}else{$reported.Count}
         $Diagnostic.detailedMalformed=$mentions.Count-$reported.Count
-        $Diagnostic.echoBefore=$acks.Count-$acksAfter.Count
+        $Diagnostic.echoBefore=if($hasBoundary){$acks.Count-$acksAfter.Count}else{0}
         $Diagnostic.echoAfter=$acksAfter.Count
+        $Diagnostic.echoUnbound=if($hasBoundary){0}else{$acks.Count}
     }
     if($bounds.Count -gt 1 -or $after.Count -gt 1 -or $acksAfter.Count -gt 1){throw 'Duplicate fixed map cycle evidence.'}
     if($after.Count){

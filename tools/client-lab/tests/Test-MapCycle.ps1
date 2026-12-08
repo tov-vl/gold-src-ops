@@ -51,6 +51,15 @@ if((Get-LabMapCycleEvent "$echo`n$marker`n" $id 'de_dust2' spawn) -or
     throw 'Pre-boundary or other-job acknowledgement was accepted.'
 }
 Assert-Rejected {Get-LabMapCycleEvent "$marker`n$echo`n$echo`n" $id 'de_dust2' spawn}
+$attached=@{}
+$observed=Get-LabMapCycleEvent "$old`nGL Extensions: GL_EXT_example $marker`n$echo`n" $id 'de_dust2' spawn $attached
+if($observed.source -cne 'console-echo' -or $attached.rendererAnchors -ne 1 -or $attached.detailedBefore -ne 1 -or $attached.echoAfter -ne 1){
+    throw 'Renderer marker appended to GL extensions was not recognized.'
+}
+$unbound=@{}
+if((Get-LabMapCycleEvent "$old`n$echo`n" $id 'de_dust2' spawn $unbound) -or $unbound.echoBefore -ne 0 -or $unbound.echoUnbound -ne 1){
+    throw 'An echo with no renderer boundary was accepted or classified as ordered.'
+}
 $gameProgram=New-LabRunnerInteractionProgram $job
 if([regex]::Matches($gameProgram,('GSO_MAP_ACK_'+$token)).Count -ne 5 -or $gameProgram -notmatch 'alias gso_lab_cycle_first'){
     throw 'Fixed scenario aliases differ.'
