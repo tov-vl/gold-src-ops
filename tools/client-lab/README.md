@@ -179,3 +179,34 @@ unchanged. The read-only observer never repairs state or retries. The isolated
 harness covers every single-term mismatch, stale-cache independence, exact
 ordered reports and dead/non-respawn refusal. The test switches are mutually
 exclusive; their binaries cannot satisfy the ordinary helper pin.
+## Isolated Map Cycle
+
+The fixed `map-cycle` operation keeps one Steam client connected across a
+natural timer transition from `de_inferno` to `de_dust2`. It shares the signed
+updater, queue limits, process ownership and renderer checks of the other
+autonomous commands. It takes only a job ID and uses the existing private relay
+address. It sends map and time-left chat requests and never votes or changes
+the map.
+
+Build the observer with `Build-FixtureHelper.ps1 -MapCycleObserver`. Generate
+the fixture with `New-LabRun.ps1 -Scenario map-cycle -Language en`, the current
+guard binary, the accepted 0.40.0 weapon addon and nVault, and
+`-MapMenuDirectory` pointing to the verified map-menu 0.2.0
+`cstrike/addons/amxmodx` directory. Pass the built observer with
+`-MapCycleObserverPath`. The fixture starts alone with the managed 25-minute
+timer and validates the exact five-map cycle.
+
+Start the prepared fixture and relay with `lab_fixture.py`. Dispatch once
+using its `Invoke-Panel.ps1 -Operation map-cycle -JobId <guid>` when the fixture
+has 230-340 seconds remaining. The controller checks a fresh clock sample
+before drawing on the existing worker budget. Wait on the same ID and retrieve
+its three frames through `-Operation image`. After the run, preserve the
+receipt and stop only the fixture and relay owned by the run directory.
+
+Review the maps and native time-left frames against the fixture's menu
+key mask and clock. The observer records the first authorized spawn inventory
+and controlled movement on the new map. Subtract the new map's
+`destinationLoadedGameTime` from the movement event's `gameTime` to report
+the measured interval. Both times use the same server map clock. Verify a
+single Steam admission, verified OpenGL and cleanup, and compare the second
+map's loadout with the selection made before the transition.

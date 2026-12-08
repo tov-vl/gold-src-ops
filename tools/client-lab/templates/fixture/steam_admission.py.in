@@ -19,7 +19,7 @@ def console(server, command):
     server.process.stdin.flush()
 
 
-def is_vacant(server, name):
+def is_vacant(server, name, map_name=b'de_dust2', slots=b'4'):
     cursor = server.log_checkpoint()
     console(server, b'echo GSO_PRIVATE_STEAM_STATUS; status; echo GSO_PRIVATE_STEAM_END')
     deadline = time.monotonic() + 1.5
@@ -30,8 +30,8 @@ def is_vacant(server, name):
         if match:
             lines = [line.strip(b' \r') for line in match.group(1).splitlines()]
             hostname = any(line.startswith(b'hostname:') and line[9:].strip() == name.encode('ascii') for line in lines)
-            game_map = any(re.fullmatch(rb'map\s*:\s*de_dust2(?:\s+at:.*)?', line) for line in lines)
-            empty = any(re.fullmatch(rb'players\s*:\s*0\s+active\s+\(4 max\)', line) for line in lines)
+            game_map = any(re.fullmatch(rb'map\s*:\s*' + re.escape(map_name) + rb'(?:\s+at:.*)?', line) for line in lines)
+            empty = any(re.fullmatch(rb'players\s*:\s*0\s+active\s+\(' + re.escape(slots) + rb' max\)', line) for line in lines)
             return hostname and game_map and empty
         time.sleep(0.1)
     return False

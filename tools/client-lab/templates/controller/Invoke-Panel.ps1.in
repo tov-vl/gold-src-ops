@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('status', 'capture', 'capture-guns', 'verify-rules', 'auto-rules', 'auto-panel', 'guns-round', 'guns-rejoin', 'guns-steam-round', 'guns-observe', 'public-first-spawn', 'desktop-show', 'desktop-show-steam', 'desktop-show-status', 'step', 'result', 'image', 'checkpoint', 'cancel')][string]$Operation,
+    [Parameter(Mandatory=$true)][ValidateSet('status', 'capture', 'capture-guns', 'verify-rules', 'auto-rules', 'auto-panel', 'guns-round', 'guns-rejoin', 'guns-steam-round', 'guns-observe', 'map-cycle', 'public-first-spawn', 'desktop-show', 'desktop-show-steam', 'desktop-show-status', 'step', 'result', 'image', 'checkpoint', 'cancel')][string]$Operation,
     [string]$JobId,
     [ValidateSet(1, 2, 3, 4, 5)][int]$ImageNumber = 1,
     [ValidateSet('ranks','profile','topall','rules','primary','pistol','guns')][string]$Panel,
@@ -20,7 +20,7 @@ $pairing = Read-LabJson (Join-Path $privateRoot 'pairing.json')
 if (-not (Test-LabManualLease $pairing) -and [DateTime]::UtcNow -ge (ConvertTo-LabUtc $pairing.expiresUtc)) { throw 'Pairing lease expired.' }
 $command = $Operation
 if(($Operation -ceq 'checkpoint') -ne [bool]$Checkpoint){throw 'Fixed checkpoint selection required.'}
-$launch='capture','capture-guns','verify-rules','auto-rules','auto-panel','guns-round','guns-rejoin','guns-steam-round','guns-observe','public-first-spawn'
+$launch='capture','capture-guns','verify-rules','auto-rules','auto-panel','guns-round','guns-rejoin','guns-steam-round','guns-observe','map-cycle','public-first-spawn'
 $desktopShow='desktop-show','desktop-show-steam'
 if($Operation -cne 'public-first-spawn' -and $FirstSpawnPreflightPath){throw 'First-spawn preflight requires its fixed operation.'}
 if($Operation -ceq 'public-first-spawn'){
@@ -32,6 +32,19 @@ if($Operation -ceq 'public-first-spawn'){
     }elseif($FirstSpawnPreflightPath){throw 'The LAN fixture uses its signed local endpoint.'}
 }
 if($Operation -cin ($launch+$desktopShow+@('step'))) {
+    if($Operation -ceq 'map-cycle'){
+        if($Panel -or $Language -or !$JobId){throw 'Map cycle requires its fixed job ID only.'}
+        $fixture=Read-LabJson (Join-Path $PSScriptRoot 'evidence/runtime.json')
+        $plan=Read-LabJson (Join-Path $PSScriptRoot 'plan.json')
+        $age=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()-[double]$fixture.clockUnix
+        if($plan.profile -cne 'map-cycle' -or $fixture.status -cne 'ready' -or !$fixture.runtimeVerified -or
+            !$fixture.steamAnonymousLogon -or $fixture.map -cne 'de_inferno' -or $fixture.steamAdmissions -ne 0 -or
+            $fixture.timeLeftSeconds -lt 230 -or $fixture.timeLeftSeconds -gt 340 -or $age -lt -1 -or $age -gt 8){
+            throw 'The isolated map cycle fixture is not in its dispatch window.'
+        }
+        $capability=(& $PSCommandPath -Operation status)|ConvertFrom-Json
+        if(!$capability.PSObject.Properties['mapCycle'] -or !$capability.mapCycle){throw 'Map cycle capability is unavailable.'}
+    }
     if($Operation -cin $desktopShow -and ($Panel -or $Language -or !$JobId)){throw 'Desktop show requires only its own request ID.'}
     if($Operation -cin @('guns-round','guns-rejoin','guns-steam-round','guns-observe') -and ($Panel -or $Language -or -not $JobId)){throw 'Paired launch requires a fixed job identity only.'}
     if($Operation -ceq 'auto-panel' -and ($Panel -cnotin @('ranks','profile','topall','guns') -or -not $Language)){throw 'Fixed panel and language required.'}

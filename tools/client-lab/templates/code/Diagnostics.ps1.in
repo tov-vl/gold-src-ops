@@ -668,6 +668,7 @@ function Assert-LabDesktopRequest([string]$Root,$Policy,[string]$Id) {
         Assert-LabPanelPolicy $Policy
         Assert-LabInteractionBindings $Policy.gameRoot -FirstSpawn
     }else{
+        if((Get-LabRejoinPhase $job) -ceq 'map-cycle' -and !$rendererEnabled){throw 'Map cycle requires its bound console log.'}
         if((Get-LabInteractionPanel $job) -ceq 'guns'){Assert-LabGunsBindings $Policy.gameRoot}
         Assert-LabInteractionBindings $Policy.gameRoot
     }
@@ -675,6 +676,7 @@ function Assert-LabDesktopRequest([string]$Root,$Policy,[string]$Id) {
     if((Get-LabJobDesktopObservation $Root $Policy $job).code -cne 'ready'){throw 'Desktop is no longer available for launch.'}
     return @{job=$job;directory=$paths.result;arguments=(Add-LabRendererLaunchArguments (Get-LabRunnerLaunchArguments $job $configName) $rendererEnabled)}
 }
+{{MAP_CYCLE_SCENARIO}}
 
 function Invoke-LabDesktopChild([string]$Root,$Policy,[string]$Id) {
     $request=Assert-LabDesktopRequest $Root $Policy $Id

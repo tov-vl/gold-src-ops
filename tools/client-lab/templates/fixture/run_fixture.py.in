@@ -3,6 +3,7 @@ import socket
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -16,6 +17,7 @@ import steam_admission
 PLUGIN = '{{PLUGIN_SHA256}}'
 LAN_REJOIN = {{LAN_REJOIN}} == 1
 STEAM_REJOIN = {{STEAM_REJOIN}} == 1
+MAP_CYCLE = {{MAP_CYCLE}} == 1
 CONTINUITY = '{{CONTINUITY_SHA256}}'
 DICTIONARY = '71b1ea3a49331e16e1383817849f04d702ee559c1be11c3e825172f0c5c939b7'
 SDK = '47163830cbb9888e1a8162b7b5054c7118159ec05001059a9cf1d0fec466a43c'
@@ -51,6 +53,67 @@ def fixture_is_vacant(name):
             return vacant_info(reply, name)
     except OSError:
         return False
+
+
+MAPS = ('de_dust2', 'de_inferno', 'de_nuke', 'de_train', 'cs_office')
+MAP_EVENTS = re.compile(rb'^FIXTURE_MAP_CYCLE (spawn|maps|timeleft|moved) (de_inferno|de_dust2) ([0-9a-f]{8}) ([0-9]{1,4}) t=([0-9.]+)\r?$', re.MULTILINE)
+MAP_CLOCK = re.compile(rb'^FIXTURE_MAP_CLOCK map=(de_inferno|de_dust2) event=sample left=([0-9]{1,4})\r?$', re.MULTILINE)
+MAP_LOAD = re.compile(rb'^FIXTURE_MAP_CLOCK map=de_dust2 event=loaded t=([0-9.]+)\r?$', re.MULTILINE)
+
+
+def configure_map_cycle(source):
+    assets = (
+        ('goldsrcops_map_menu.amxx', 'plugins', 'b644424337bb066106826d060f2dd18e09394d20c5c4aca435129dab45d7363e'),
+        ('goldsrcops-map-menu.cfg', 'configs/plugins', 'b053611c93b22e53610e13dbc78de7673e3ae2bd560d3007f6eb923ffd3583fc'),
+        ('goldsrcops-map-menu.txt', 'data/lang', '4f3d62745ab8f1fdd7ebd0661731a3186468a7f475e4a9b847c50be8b8347a29'),
+        ('map_observer.amxx', 'plugins', '{{MAP_OBSERVER_SHA256}}'),
+        ('nvault_amxx_i386.so', 'modules', 'e6a24a81b205410e9b5eb62ca3b1e2bb8f49a0480d5e84b177d7a57c512a0af6'),
+    )
+    for name, folder, digest in assets:
+        check('/inputs/' + name, digest)
+        destination = f'cstrike/addons/amxmodx/{folder}/{name}'
+        target = source / destination
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile('/inputs/' + name, target)
+        if destination not in base.REQUIRED:
+            base.REQUIRED += (destination,)
+    base.REQUIRED += tuple(f'cstrike/maps/{map_name}.bsp' for map_name in MAPS[1:])
+    config = Path('/inputs/fast-reentry.cfg').read_text(encoding='ascii')
+    if 'mp_timelimit "25"' not in config or 'mapcyclefile "goldsrcops-mapcycle.txt"' not in config:
+        raise RuntimeError('Managed map cycle timer or filename differs')
+    base.CONFIGS['cstrike/goldsrcops-fast-reentry-v1.cfg'] = config
+    base.CONFIGS['cstrike/goldsrcops-mapcycle.txt'] = '\n'.join(MAPS) + '\n'
+    base.CONFIGS['cstrike/addons/amxmodx/configs/plugins.ini'] += 'map_observer.amxx\ngoldsrcops_map_menu.amxx\n'
+    base.CONFIGS['cstrike/server.cfg'] += ('mp_round_infinite 0\nbot_quota 0\nexec goldsrcops-fast-reentry-v1.cfg\n'
+                                         'hostname "{{FIXTURE_NAME}}"\n')
+
+
+def observe_map_cycle(server, trial_log, status, admitted):
+    update = {}
+    approvals = steam_admission.approved_players(trial_log)
+    if len(approvals) > 1:
+        raise RuntimeError('Map cycle requires one Steam connection')
+    entered = set(int(value) for value in steam_admission.ENTERED.findall(trial_log))
+    for userid in approvals.keys() & entered:
+        if userid not in admitted:
+            steam_admission.console(server, f'gso_fixture_steam_allow_join {userid}'.encode('ascii'))
+            admitted.add(userid)
+    update['steamAdmissions'] = len(admitted)
+    clocks = MAP_CLOCK.findall(trial_log)
+    if clocks and len(clocks) != status.get('clockSamples'):
+        map_name, seconds = clocks[-1]
+        update.update(clockSamples=len(clocks), map=map_name.decode('ascii'), timeLeftSeconds=int(seconds), clockUnix=time.time())
+    events = [{'phase': phase.decode('ascii'), 'map': map_name.decode('ascii'), 'weapons': mask.decode('ascii'),
+               'value': int(value), 'gameTime': float(at)} for phase, map_name, mask, value, at in MAP_EVENTS.findall(trial_log)]
+    update['mapCycleEvents'] = events
+    loaded = MAP_LOAD.findall(trial_log)
+    if len(loaded) > 1:
+        raise RuntimeError('Map cycle passed more than one load boundary')
+    if loaded:
+        update['destinationLoadedGameTime'] = float(loaded[0])
+    changed = any(status.get(key) != value for key, value in update.items())
+    status.update(update)
+    return changed
 
 
 def main():
@@ -142,15 +205,19 @@ def main():
             base.REQUIRED += (observer,)
             base.CONFIGS['cstrike/addons/amxmodx/configs/plugins.ini'] += 'fixture_steam_observer.amxx\n'
             base.CONFIGS['cstrike/server.cfg'] = base.CONFIGS['cstrike/server.cfg'].replace('sv_lan 1\n', 'sv_lan 0\ngso_lab_steam_admission 1\nsv_logrelay 0\n')
+        if MAP_CYCLE:
+            configure_map_cycle(source)
+            base.CONFIGS['cstrike/server.cfg'] = base.CONFIGS['cstrike/server.cfg'].replace('sv_lan 1\n', 'sv_lan 0\ngso_lab_steam_admission 1\nsv_logrelay 0\n')
         fixture = Path('/tmp/fixture')
         manifest = base.prepare(source, fixture, '/inputs/goldsrcops.amxx', PLUGIN, '/inputs/goldsrcops.txt', DICTIONARY)
         private = Path('/tmp/private')
         private.mkdir(mode=0o700)
         def arguments(root):
-            steam_args = ['-nomaster', '+sv_lan', '0'] if STEAM_REJOIN else []
+            steam_args = ['-nomaster', '+sv_lan', '0'] if STEAM_REJOIN or MAP_CYCLE else []
             return ['timeout', '--signal=TERM', '--kill-after=5', '2400', str(Path(root) / 'hlds_linux'),
                     '-norestart', '-nobreakpad', '-insecure', *steam_args, '-game', 'cstrike', '-console', '-strictportbind',
-                    '+ip', '0.0.0.0', '-port', '27025', '+map', 'de_dust2', '+servercfgfile', 'server.cfg', '-maxplayers', '4' if LAN_REJOIN else '2']
+                    '+ip', '0.0.0.0', '-port', '27025', '+map', 'de_inferno' if MAP_CYCLE else 'de_dust2',
+                    '+servercfgfile', 'server.cfg', '-maxplayers', '4' if LAN_REJOIN else '2']
         base.launch_args = arguments
         # Drop only this container's process to the image's existing non-root steam identity.
         subprocess.run(['chown', '-R', 'steam:steam', '/tmp/fixture', '/tmp/private', '/evidence'], check=True)
@@ -162,9 +229,11 @@ def main():
         server = base.LocalServer(fixture, private, PLUGIN, DICTIONARY)
         server.__enter__()
         server.process.stdin.write(b'goldsrcops_player_menu_status\ngoldsrcops_weapons_status\ngoldsrcops_stats_status\nmp_forcerespawn\nmp_respawn_immunitytime\nmp_respawn_immunity_force_unset\nstatus\n')
+        if MAP_CYCLE:
+            server.process.stdin.write(b'goldsrcops_maps_status\nmp_timelimit\n')
         server.process.stdin.flush()
         time.sleep(1)
-        if STEAM_REJOIN:
+        if STEAM_REJOIN or MAP_CYCLE:
             deadline = time.monotonic() + 75
             while time.monotonic() < deadline:
                 log = server.read_private_log()
@@ -175,7 +244,7 @@ def main():
                 raise RuntimeError('Steam anonymous server logon was not confirmed')
             status['steamAnonymousLogon'] = True
         log = server.read_private_log()
-        version = b'0.40.0' if LAN_REJOIN else b'0.39.0'
+        version = b'0.40.0' if LAN_REJOIN or MAP_CYCLE else b'0.39.0'
         if b'WEAPON_SELECTION_STATUS version=' + version + b' enabled=1 choices=3 pistol_choices=3 ' not in log:
             raise RuntimeError('Pinned addon did not report ready')
         if any(p.name.startswith('error_') for p in (fixture / 'cstrike/addons/amxmodx/logs').glob('*')):
@@ -187,6 +256,12 @@ def main():
 
         if LAN_REJOIN and not is_vacant():
             raise RuntimeError('Rejoin requires a vacant fixture at start')
+        if MAP_CYCLE:
+            if (not steam_admission.is_vacant(server, status['name'], b'de_inferno', b'2') or
+                b'MAP_MENU_STATUS version=0.2.0 enabled=1 cycle_ready=1 voting_enabled=1 maps=5 ' not in log or
+                b'"mp_timelimit" is "25"' not in log):
+                raise RuntimeError('Map cycle fixture baseline differs')
+            status.update(mapCycle=True, steamAdmissions=0)
         if STEAM_REJOIN:
             status.update(steamRejoin=True, steamAdmissions=0, observerDisconnected=False)
         if LAN_REJOIN:
@@ -205,8 +280,17 @@ def main():
         continuity_armed = False
         reconnect_window = None
         admitted = set()
+        next_clock = 0
         while time.time() - started < 2400:
             log = server.read_private_log()
+            if MAP_CYCLE:
+                if time.monotonic() >= next_clock:
+                    steam_admission.console(server, b'gso_fixture_map_clock')
+                    next_clock = time.monotonic() + 2
+                if observe_map_cycle(server, log[trial_log_offset:], status, admitted):
+                    report()
+                time.sleep(0.25)
+                continue
             if not LAN_REJOIN:
                 time.sleep(2)
                 continue
