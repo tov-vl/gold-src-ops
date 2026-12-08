@@ -1,9 +1,10 @@
 #requires -Version 5.1
-function Assert-LabInteractionBindings([string]$GameRoot,[switch]$FirstSpawn) {
-    $keys=if($FirstSpawn){'u|0'}else{'F5|u|s|a'}
-    $required=if($FirstSpawn){@(@('u','messagemode2'),@('0','slot10'))}else{
-        @(@('f5','snapshot'),@('u','messagemode2'),@('s','+back'),@('a','+moveleft'))
-    }
+function Assert-LabInteractionBindings([string]$GameRoot,[switch]$FirstSpawn,[switch]$MapCycle,[hashtable]$Diagnostic) {
+    $keys=if($FirstSpawn){'u|0'}elseif($MapCycle){'u|0|2|3|s|a'}else{'F5|u|s|a'}
+    $required=if($FirstSpawn){@(@('u','messagemode2'),@('0','slot10'))}
+        elseif($MapCycle){@(@('u','messagemode2'),@('s','+back'),@('a','+moveleft'),@('0','slot10'),@('2','slot2'),@('3','slot3'))}
+        else{@(@('f5','snapshot'),@('u','messagemode2'),@('s','+back'),@('a','+moveleft'))}
+    if($null -ne $Diagnostic){$Diagnostic.binding='config-unavailable';$Diagnostic.Remove('key')}
     $path=Join-Path $GameRoot 'cstrike\config.cfg'
     foreach($item in @($GameRoot,(Join-Path $GameRoot 'cstrike'),$path)) {
         if((Get-Item -LiteralPath $item).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked binding input.'}
@@ -12,14 +13,23 @@ function Assert-LabInteractionBindings([string]$GameRoot,[switch]$FirstSpawn) {
     if($item.Length -gt 256KB){throw 'Binding input too large.'}
     $bindings=@{}
     foreach($line in [IO.File]::ReadAllLines($path)) {
+        if($MapCycle -and $line -match '^\s*unbindall\s*$'){$bindings.Clear();continue}
+        if($MapCycle -and $line -match ('^\s*unbind\s+"?({0})"?\s*$' -f $keys)){$bindings.Remove($Matches[1].ToLowerInvariant());continue}
         $target=[regex]::Match($line,('(?i)^\s*bind\s+(?:"({0})"|({0}))(?=\s|$)' -f $keys))
         $match=[regex]::Match($line,('(?i)^\s*bind\s+"({0})"\s+"([^"\r\n]{{1,128}})"\s*$' -f $keys))
-        if($target.Success -and -not $match.Success){throw 'A fixed binding contains unsupported syntax; no input will be sent.'}
+        if($target.Success -and -not $match.Success){
+            if($null -ne $Diagnostic){$Diagnostic.binding='unsupported-syntax';$Diagnostic.key=$target.Groups[1].Value+$target.Groups[2].Value}
+            throw 'A fixed binding contains unsupported syntax; no input will be sent.'
+        }
         if($match.Success){$bindings[$match.Groups[1].Value.ToLowerInvariant()]=$match.Groups[2].Value}
     }
     foreach($pair in $required) {
-        if(-not $bindings.ContainsKey($pair[0]) -or $bindings[$pair[0]] -cne $pair[1]){throw 'Required fixed game binding is unavailable; no binding will be changed.'}
+        if(-not $bindings.ContainsKey($pair[0]) -or $bindings[$pair[0]] -cne $pair[1]){
+            if($null -ne $Diagnostic){$Diagnostic.binding=if($bindings.ContainsKey($pair[0])){'different-action'}else{'missing'};$Diagnostic.key=$pair[0]}
+            throw 'Required fixed game binding is unavailable; no binding will be changed.'
+        }
     }
+    if($null -ne $Diagnostic){$Diagnostic.binding='verified'}
 }
 
 function Get-LabGameOwnerCheck($Policy,$Result) {

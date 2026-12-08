@@ -18,6 +18,20 @@ function Assert-Rejected([scriptblock]$Action) {
     throw 'Expected map cycle rejection.'
 }
 Assert-Rejected { ConvertFrom-LabRunnerCommand "map-cycle $id arbitrary" }
+$gameRoot=Join-Path $Workspace ('map-cycle-bindings-'+[guid]::NewGuid().ToString('N'))
+$config=Join-Path (New-Item -ItemType Directory -Path (Join-Path $gameRoot 'cstrike')).FullName 'config.cfg'
+$available=@('unbindall','bind "u" "messagemode2"','bind "s" "+back"','bind "a" "+moveleft"','bind "0" "slot10"','bind "2" "slot2"','bind "3" "slot3"')
+[IO.File]::WriteAllLines($config,[string[]]$available)
+$diagnostic=@{}
+Assert-LabInteractionBindings $gameRoot -MapCycle -Diagnostic $diagnostic
+if($diagnostic.binding -cne 'verified'){throw 'Map cycle needs only its fixed native keys.'}
+Assert-Rejected { Assert-LabInteractionBindings $gameRoot }
+[IO.File]::WriteAllLines($config,[string[]]($available+@('unbind "3"')))
+Assert-Rejected { Assert-LabInteractionBindings $gameRoot -MapCycle -Diagnostic $diagnostic }
+if($diagnostic.binding -cne 'missing' -or $diagnostic.key -cne '3'){throw 'Unbound map-cycle key was not identified.'}
+[IO.File]::WriteAllLines($config,[string[]]($available+@('bind "0" "slot1"')))
+Assert-Rejected { Assert-LabInteractionBindings $gameRoot -MapCycle -Diagnostic $diagnostic }
+if($diagnostic.binding -cne 'different-action' -or $diagnostic.key -cne '0'){throw 'Changed map-cycle binding was not identified.'}
 $marker="GSO_RENDERER_END_$token"
 $old="GSO_MAP_CYCLE spawn de_dust2 01000100 1"
 $fresh="GSO_MAP_CYCLE spawn de_dust2 34000000 1"

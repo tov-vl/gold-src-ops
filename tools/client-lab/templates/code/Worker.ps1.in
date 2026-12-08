@@ -123,13 +123,17 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
             $result.fixture = Get-LabPublicServerInfo 0 ''
         }
         $result.stage='prerequisites'
+        $prerequisite=$null
+        if($mapCycle){$prerequisite=@{check='game-directory'};$result.diagnostics.prerequisite=$prerequisite}
         foreach ($folder in @($policy.gameRoot, (Join-Path $policy.gameRoot 'cstrike'))) {
             if ((Get-Item -LiteralPath $folder).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked game directory.' }
         }
+        if($mapCycle){$prerequisite.check='game-files'}
         foreach ($file in @((Join-Path $policy.steamRoot 'steam.exe'), (Join-Path $policy.gameRoot 'hl.exe'), (Join-Path $policy.gameRoot 'cstrike\liblist.gam'))) {
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw 'Game prerequisite missing.' }
         }
-        if($job.action -cin @('verify-rules','verify-panel')){Assert-LabInteractionBindings $policy.gameRoot}
+        if($mapCycle){$prerequisite.check='map-cycle-bindings';Assert-LabInteractionBindings $policy.gameRoot -MapCycle -Diagnostic $prerequisite}
+        elseif($job.action -cin @('verify-rules','verify-panel')){Assert-LabInteractionBindings $policy.gameRoot}
         if($firstSpawn){Assert-LabInteractionBindings $policy.gameRoot -FirstSpawn}
         $result.stage = 'capture_preparation'
         $baseline = @{}
