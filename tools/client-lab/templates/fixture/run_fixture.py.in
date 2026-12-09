@@ -58,6 +58,9 @@ def fixture_is_vacant(name):
 MAPS = ('de_dust2', 'de_inferno', 'de_nuke', 'de_train', 'cs_office')
 MAP_EVENTS = re.compile(rb'^FIXTURE_MAP_CYCLE (spawn|maps|timeleft|moved) (de_inferno|de_dust2) ([0-9a-f]{8}) ([0-9]{1,4}) t=([0-9.]+)\r?$', re.MULTILINE)
 MAP_CLOCK = re.compile(rb'^FIXTURE_MAP_CLOCK map=(de_inferno|de_dust2) event=sample left=([0-9]{1,4})\r?$', re.MULTILINE)
+STEAM_ENTERED = re.compile(steam_admission.LOG_PREFIX
+    + rb'"[^\r\n]{1,80}<([1-9][0-9]{0,9})><STEAM_[01]:([01]):(0|[1-9][0-9]{0,9})><[^<>\r\n]{0,32}>" entered the game\r?$',
+    re.MULTILINE)
 MAP_LOAD = re.compile(rb'^FIXTURE_MAP_CLOCK map=de_dust2 event=loaded t=([0-9.]+)\r?$', re.MULTILINE)
 
 
@@ -93,12 +96,23 @@ def observe_map_cycle(server, trial_log, status, admitted):
     approvals = steam_admission.approved_players(trial_log)
     if len(approvals) > 1:
         raise RuntimeError('Map cycle requires one Steam connection')
-    entered = set(int(value) for value in steam_admission.ENTERED.findall(trial_log))
-    for userid in approvals.keys() & entered:
-        if userid not in admitted:
-            steam_admission.console(server, f'gso_fixture_steam_allow_join {userid}'.encode('ascii'))
-            admitted.add(userid)
-    update['steamAdmissions'] = len(admitted)
+    loaded = list(MAP_LOAD.finditer(trial_log))
+    if len(loaded) > 1:
+        raise RuntimeError('Map cycle passed more than one load boundary')
+    map_phase = 'de_dust2' if loaded else 'de_inferno'
+    entry_log = trial_log[loaded[0].end():] if loaded else trial_log
+    entered = {tuple(int(value) for value in row) for row in STEAM_ENTERED.findall(entry_log)}
+    for userid, account in approvals.items():
+        admission = (map_phase, userid)
+        if admission in admitted or (userid, *account) not in entered:
+            continue
+        if loaded and (('de_inferno', userid) not in admitted
+                       or steam_admission.approved_players(trial_log[:loaded[0].start()]) != approvals):
+            raise RuntimeError('Destination entry lacks prior Steam admission')
+        steam_admission.console(server, f'gso_fixture_steam_allow_join {userid}'.encode('ascii'))
+        admitted.add(admission)
+    update['steamAdmissions'] = len({userid for _, userid in admitted})
+    update['destinationSteamReentry'] = any(phase == 'de_dust2' for phase, _ in admitted)
     clocks = MAP_CLOCK.findall(trial_log)
     if clocks and len(clocks) != status.get('clockSamples'):
         map_name, seconds = clocks[-1]
@@ -106,11 +120,8 @@ def observe_map_cycle(server, trial_log, status, admitted):
     events = [{'phase': phase.decode('ascii'), 'map': map_name.decode('ascii'), 'weapons': mask.decode('ascii'),
                'value': int(value), 'gameTime': float(at)} for phase, map_name, mask, value, at in MAP_EVENTS.findall(trial_log)]
     update['mapCycleEvents'] = events
-    loaded = MAP_LOAD.findall(trial_log)
-    if len(loaded) > 1:
-        raise RuntimeError('Map cycle passed more than one load boundary')
     if loaded:
-        update['destinationLoadedGameTime'] = float(loaded[0])
+        update['destinationLoadedGameTime'] = float(loaded[0].group(1))
     changed = any(status.get(key) != value for key, value in update.items())
     status.update(update)
     return changed

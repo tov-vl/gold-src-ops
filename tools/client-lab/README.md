@@ -194,7 +194,11 @@ guard binary, the accepted 0.40.0 weapon addon and nVault, and
 `-MapMenuDirectory` pointing to the verified map-menu 0.2.0
 `cstrike/addons/amxmodx` directory. Pass the built observer with
 `-MapCycleObserverPath`. The fixture starts alone with the managed 25-minute
-timer and validates the exact five-map cycle.
+timer and validates the exact five-map cycle. The server admits the approved
+Steam account once on each map. After the recorded destination load it accepts
+a new entry event only for the same engine user ID and Steam account. The
+private client bootstrap allows one team/class entry on each map. Weapon
+selection runs only on the source map.
 
 Start the prepared fixture and relay with `lab_fixture.py`. Dispatch once
 using its `Invoke-Panel.ps1 -Operation map-cycle -JobId <guid>` when the fixture

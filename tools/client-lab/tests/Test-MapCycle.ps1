@@ -61,6 +61,13 @@ if((Get-LabMapCycleEvent "$old`n$echo`n" $id 'de_dust2' spawn $unbound) -or $unb
     throw 'An echo with no renderer boundary was accepted or classified as ordered.'
 }
 $gameProgram=New-LabRunnerInteractionProgram $job
+foreach($definition in @(
+    'alias gso_lab_join "alias gso_lab_join gso_lab_cycle_join_next; jointeam 1; wait; joinclass 1"',
+    'alias gso_lab_cycle_join_next "alias gso_lab_join; alias gso_lab_cycle_join_next; jointeam 1; wait; joinclass 1"')){
+    if([regex]::Matches($gameProgram,[regex]::Escape($definition)).Count -ne 1){
+        throw 'Map cycle must arm exactly one initial and one destination join without weapon selection.'
+    }
+}
 if([regex]::Matches($gameProgram,('GSO_MAP_ACK_'+$token)).Count -ne 5 -or $gameProgram -notmatch 'alias gso_lab_cycle_first'){
     throw 'Fixed scenario aliases differ.'
 }

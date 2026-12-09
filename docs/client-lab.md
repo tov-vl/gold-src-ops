@@ -451,3 +451,26 @@ The collector now expects one frame for the Steam observation mode.
 
 This acceptance covers one Steam account on one isolated server. The
 [two-player gameplay pilot](gameplay-pilot.md) has its own protocol.
+
+## Map-cycle Steam acceptance on 2026-12-09
+
+One Steam-authorized client completed the EN scenario on the isolated 0.40.0
+fixture with the paired i386 nVault. The five-map `/maps` menu and the native
+`/timeleft` response (305 seconds) matched the server events. The fixture
+changed from `de_inferno` to `de_dust2` on its normal timer. ReHLDS logs
+confirmed that the same Steam account and engine user ID entered both maps.
+The fixture released team and class entry once on each map.
+
+| Observation on `de_dust2` | Result |
+| --- | --- |
+| Map load to first authorized spawn | 3.441 s |
+| Map load to first acknowledged movement | 7.303 s |
+| First spawn to first acknowledged movement | 3.862 s |
+| First-spawn inventory | AK-47, Desert Eagle and knife (`0x34000000`) |
+
+The server recorded one destination spawn before movement and no destination
+weapon-selection event. Independent readback correlated the client markers
+with the server events, confirmed OpenGL, verified the SHA-256 of all three
+frames, and reviewed the map menu and destination frame. The isolated fixture
+and relay were removed, and all nine original runner file hashes matched
+after restoration.
