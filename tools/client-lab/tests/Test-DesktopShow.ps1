@@ -155,6 +155,22 @@ $steamReady=@{code='ready';ownerCategory='configured_steam'}
 $script:shellSteamCalls=0
 $script:receiptHandle=$null
 $script:receiptBeforeWrite=$null
+function Read-LabSteamActivationSource($Policy,[string]$Method){
+    switch -CaseSensitive ($Method){
+        'CaptureIdleTerminalForeground' { Read-LabIdleTerminalForeground $Policy }
+        'CaptureIdleTaskbarForeground' { Read-LabIdleTaskbarForeground $Policy }
+        'CaptureIdleShellDesktopForeground' { Read-LabIdleShellDesktopForeground $Policy }
+        default { throw 'Unexpected native capture method.' }
+    }
+}
+function Invoke-LabSteamActivation($Policy,[long[]]$Expected,$Target,[string]$Method){
+    switch -CaseSensitive ($Method){
+        'RequestSteamFocusFromIdleTerminal' { Invoke-LabTerminalSteamWindow $Policy $Expected $Target }
+        'RequestSteamFocusFromIdleTaskbar' { Invoke-LabTaskbarSteamWindow $Policy $Expected $Target }
+        'RequestSteamFocusFromShellDesktop' { Invoke-LabShellDesktopSteamWindow $Policy $Expected $Target }
+        default { throw 'Unexpected native activation method.' }
+    }
+}
 function Read-LabIdleShellDesktopForeground($Policy){if($case -cne 'input_recent'){29;51;200}}
 function Invoke-LabShellDesktopSteamWindow($Policy,[long[]]$Expected,$Target){
     Assert-DesktopTest ($Expected[0] -eq 29 -and $Target.window -eq 303) 'Unexpected shell desktop or target.'

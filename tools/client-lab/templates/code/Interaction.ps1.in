@@ -1291,44 +1291,27 @@ function Read-LabIdleMinimizedDesktopForeground($Policy) {
     return [GsoLab.Interaction.DesktopLaunchAdmission]::CaptureIdleMinimizedDesktopForeground([int]$Policy.gameSessionId)
 }
 
-function Read-LabIdleShellDesktopForeground($Policy) {
-    return [GsoLab.Interaction.DesktopLaunchAdmission]::CaptureIdleShellDesktopForeground([int]$Policy.gameSessionId)
-}
-
-function Read-LabIdleTaskbarForeground($Policy) {
-    return [GsoLab.Interaction.DesktopLaunchAdmission]::CaptureIdleTaskbarForeground([int]$Policy.gameSessionId)
-}
-
 function Invoke-LabDesktopSteamWindow($Policy,[long[]]$Expected,$Target) {
     return [GsoLab.Interaction.DesktopLaunchAdmission]::TryActivateSteamFromMinimizedForeground(
         [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,[long]$Target.startedUtcTicks,$Policy.gameUserSid)
 }
 
-function Invoke-LabShellDesktopSteamWindow($Policy,[long[]]$Expected,$Target) {
-    return [GsoLab.Interaction.DesktopLaunchAdmission]::RequestSteamFocusFromShellDesktop(
+function Read-LabSteamActivationSource($Policy,[string]$Method) {
+    return [GsoLab.Interaction.DesktopLaunchAdmission]::$Method([int]$Policy.gameSessionId)
+}
+
+function Invoke-LabSteamActivation($Policy,[long[]]$Expected,$Target,[string]$Method) {
+    return [GsoLab.Interaction.DesktopLaunchAdmission]::$Method(
         [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,[long]$Target.startedUtcTicks,$Policy.gameUserSid)
-}
-
-function Invoke-LabTaskbarSteamWindow($Policy,[long[]]$Expected,$Target) {
-    return [GsoLab.Interaction.DesktopLaunchAdmission]::RequestSteamFocusFromIdleTaskbar(
-        [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,[long]$Target.startedUtcTicks,$Policy.gameUserSid)
-}
-
-function Read-LabIdleTerminalForeground($Policy) {
-    return [GsoLab.Interaction.DesktopLaunchAdmission]::CaptureIdleTerminalForeground([int]$Policy.gameSessionId)
-}
-
-function Invoke-LabTerminalSteamWindow($Policy,[long[]]$Expected,$Target) {
-    return [GsoLab.Interaction.DesktopLaunchAdmission]::RequestSteamFocusFromIdleTerminal(
-        [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,$Target.startedUtcTicks,$Policy.gameUserSid)
 }
 
 function Invoke-LabDesktopSteamFocus($Policy,$Receipt,[ValidateSet('shell_desktop','idle_taskbar','windows_terminal')][string]$Source) {
-    $original=@(switch -CaseSensitive ($Source){
-        'windows_terminal' { Read-LabIdleTerminalForeground $Policy }
-        'idle_taskbar' { Read-LabIdleTaskbarForeground $Policy }
-        'shell_desktop' { Read-LabIdleShellDesktopForeground $Policy }
-    })
+    $capture,$activate=switch -CaseSensitive ($Source){
+        'windows_terminal' { 'CaptureIdleTerminalForeground'; 'RequestSteamFocusFromIdleTerminal' }
+        'idle_taskbar' { 'CaptureIdleTaskbarForeground'; 'RequestSteamFocusFromIdleTaskbar' }
+        'shell_desktop' { 'CaptureIdleShellDesktopForeground'; 'RequestSteamFocusFromShellDesktop' }
+    }
+    $original=@(Read-LabSteamActivationSource $Policy $capture)
     if($original.Count -ne 3 -or !(Test-LabDesktopShowForegroundOwner $Policy ([int]$original[1]))){
         $Receipt.status=if($Source -ceq 'windows_terminal'){'foreground_or_idle_unverified'}else{'shell_desktop_or_idle_unverified'}
         return
@@ -1341,11 +1324,7 @@ function Invoke-LabDesktopSteamFocus($Policy,$Receipt,[ValidateSet('shell_deskto
     $Receipt.method=if($Source -ceq 'windows_terminal'){'activate_steam_from_terminal'}
     elseif($target['webHelper']){'activate_steam_web_helper_from_desktop'}
     else{'activate_steam_from_desktop'}
-    $Receipt.nativeResult=switch -CaseSensitive ($Source){
-        'windows_terminal' { Invoke-LabTerminalSteamWindow $Policy $original $target }
-        'idle_taskbar' { Invoke-LabTaskbarSteamWindow $Policy $original $target }
-        'shell_desktop' { Invoke-LabShellDesktopSteamWindow $Policy $original $target }
-    }
+    $Receipt.nativeResult=Invoke-LabSteamActivation $Policy $original $target $activate
     $Receipt.actionIssued=$Receipt.nativeResult -cin @('accepted','restore_requested')
     if(!$Receipt.actionIssued){$Receipt.status='steam_activation_denied'}
 }
