@@ -1,0 +1,26 @@
+#requires -Version 7.0
+param([Parameter(Mandatory)][string]$KeyDirectory)
+$ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'updater\Update.Common.ps1')
+Add-Type -AssemblyName System.Security
+$directory=[IO.Path]::GetFullPath($KeyDirectory)
+$parent=[IO.Path]::GetDirectoryName($directory)
+Assert-UpdatePath $parent $parent
+if(Test-Path -LiteralPath $directory){throw 'Never reuse or overwrite an engine release key directory.'}
+New-Item -ItemType Directory -Path $directory|Out-Null
+$parameters=New-Object Security.Cryptography.CspParameters(24)
+$parameters.Flags=[Security.Cryptography.CspProviderFlags]::CreateEphemeralKey -bor [Security.Cryptography.CspProviderFlags]::NoPrompt
+$rsa=[Security.Cryptography.RSACryptoServiceProvider]::new(3072,$parameters)
+$rsa.PersistKeyInCsp=$false
+$privateBytes=$null
+try{
+    $public=$rsa.ToXmlString($false)
+    $privateBytes=$rsa.ExportCspBlob($true)
+    $protected=[Security.Cryptography.ProtectedData]::Protect($privateBytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+    [IO.File]::WriteAllBytes((Join-Path $directory 'signing-key.dpapi'),$protected)
+    [IO.File]::WriteAllText((Join-Path $directory 'public-key.xml'),$public,[Text.UTF8Encoding]::new($false))
+    @{status='key-generated';publicKeySha256=(Get-UpdateHash ([Text.Encoding]::UTF8.GetBytes($public)))}|ConvertTo-Json
+}finally{
+    if($privateBytes){[Array]::Clear($privateBytes,0,$privateBytes.Length)}
+    $rsa.Dispose()
+}

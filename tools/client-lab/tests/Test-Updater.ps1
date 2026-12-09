@@ -484,18 +484,20 @@ try{
     function Read-MaintenanceTestResult($Request) {
         return Read-UpdateJson $fixture.root (Join-Path $fixture.root ('public\maintenance-'+$Request.id+'.json'))
     }
-    $gateway=Get-Content -LiteralPath (Join-Path $Workspace 'kit\updater\Gateway.ps1') -Raw
-    $gateway=$gateway.Replace('$root=''C:\ProgramData\GsoClientLabUpdater''','$root=$env:GSO_FIXTURE_UPDATER')
-    $gateway=$gateway.Replace('$lab=''C:\ProgramData\GsoClientLab''','$lab=$env:GSO_FIXTURE_LAB')
-    $bin=Join-Path $fixture.root 'bin'
-    foreach($name in 'Update.Common.ps1','Update.Engine.ps1','Gateway.Input.ps1'){
-        Copy-Item -LiteralPath (Join-Path $Workspace ('kit\updater\'+$name)) -Destination $bin
+    function Initialize-TestGateway($Fixture) {
+        $gateway=Get-Content -LiteralPath (Join-Path $Workspace 'kit\updater\Gateway.ps1') -Raw
+        $gateway=$gateway.Replace('$root=''C:\ProgramData\GsoClientLabUpdater''','$root=$env:GSO_FIXTURE_UPDATER')
+        $gateway=$gateway.Replace('$lab=''C:\ProgramData\GsoClientLab''','$lab=$env:GSO_FIXTURE_LAB')
+        $bin=Join-Path $Fixture.root 'bin'
+        foreach($name in 'Update.Common.ps1','Update.Engine.ps1','Gateway.Input.ps1'){
+            Copy-Item -LiteralPath (Join-Path $Workspace ('kit\updater\'+$name)) -Destination $bin
+        }
+        $path=Join-Path $bin 'Fixture-Gateway.ps1'
+        [IO.File]::WriteAllText($path,$gateway)
+        $Fixture.config|Add-Member -NotePropertyName transportSid -NotePropertyValue ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+        Write-UpdateJson (Join-Path $bin 'config.json') $Fixture.config
+        return $path
     }
-    $gatewayPath=Join-Path $bin 'Fixture-Gateway.ps1'
-    [IO.File]::WriteAllText($gatewayPath,$gateway)
-    $fixture.config|Add-Member -NotePropertyName transportSid -NotePropertyValue ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
-    Write-UpdateJson (Join-Path $bin 'config.json') $fixture.config
-    Publish-UpdateState $fixture.root $fixture.config $state
     function Invoke-MaintenanceTestGateway([string]$Command,[byte[]]$Frame) {
         $start=[Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
         $start.Arguments='-NoProfile -File "'+$gatewayPath+'"'
@@ -517,6 +519,61 @@ try{
             $child.Dispose()
         }
     }
+    function Test-InboxGatewayStatus {
+        $fixture=New-EngineFixture 'inbox-gateway-status'
+        $gatewayPath=Initialize-TestGateway $fixture
+        $id=[guid]::NewGuid().ToString()
+        $missingId=[guid]::NewGuid().ToString()
+        $command='update-status '+$id
+        $path=Join-Path $fixture.root ('inbox\'+$id+'.json')
+        $publicStatePath=Join-Path $fixture.root 'public\state.json'
+        $bytes=[byte[]](49,50,51)
+        $hash=Get-UpdateHash $bytes
+
+        Write-UpdateJson $publicStatePath @{utc=[DateTime]::UtcNow.ToString('o')}
+        $legacy=Invoke-MaintenanceTestGateway $command
+        Check ($legacy.code -eq 0 -and $legacy.result.status -ceq 'not_reported' -and $legacy.result.inbox.status -ceq 'unknown') 'legacy state never implies absent'
+        Publish-UpdateState $fixture.root $fixture.config $state
+        $empty=Invoke-MaintenanceTestGateway $command
+        Check ($empty.code -eq 0 -and $empty.result.inbox.status -ceq 'absent' -and (Get-UpdateUtc $empty.result.inbox.observedUtc) -le [DateTime]::UtcNow) 'fresh empty snapshot confirms absence at observation time'
+
+        $exclusive=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+        try{
+            $exclusive.Write($bytes,0,1)
+            Publish-UpdateState $fixture.root $fixture.config $state
+            $busy=Invoke-MaintenanceTestGateway $command
+            Check ($busy.code -eq 0 -and $busy.result.inbox.status -ceq 'writing_or_busy' -and -not $busy.result.inbox.PSObject.Properties['sha256']) 'open upload has no digest or terminal result'
+            $exclusive.Write($bytes,1,2)
+        }finally{$exclusive.Dispose()}
+        Publish-UpdateState $fixture.root $fixture.config $state
+        $present=Invoke-MaintenanceTestGateway $command
+        Check ($present.code -eq 0 -and $present.result.status -ceq 'not_reported' -and $present.result.inbox.status -ceq 'present' -and $present.result.inbox.bytes -eq 3 -and $present.result.inbox.sha256 -ceq $hash) 'closed upload reports exact bytes and SHA-256 without a terminal receipt'
+
+        $other=Invoke-MaintenanceTestGateway ('update-status '+$missingId)
+        Check ($other.code -eq 0 -and $other.result.id -ceq $missingId -and $other.result.inbox.status -ceq 'absent' -and -not $other.result.inbox.PSObject.Properties['sha256']) 'another ID does not receive package metadata'
+        $summary=Invoke-MaintenanceTestGateway 'update-status'
+        Check ($summary.code -eq 0 -and $summary.result.inbox.entries -eq 1 -and -not $summary.result.PSObject.Properties['inboxSnapshot']) 'general status preserves aggregate shape'
+
+        $snapshot=Read-UpdateJson $fixture.root $publicStatePath
+        foreach($offset in -121,30){
+            $snapshot.inboxSnapshot.observedUtc=[DateTime]::UtcNow.AddSeconds($offset).ToString('o')
+            Write-UpdateJson $publicStatePath $snapshot
+            $invalidTime=Invoke-MaintenanceTestGateway $command
+            Check ($invalidTime.code -eq 0 -and $invalidTime.result.inbox.status -ceq 'unknown') 'stale and future snapshots cannot confirm presence'
+        }
+        $snapshot.inboxSnapshot.observedUtc=[DateTime]::UtcNow.ToString('o')
+        $snapshot.inboxSnapshot.packages=@(@{status='present'})
+        Write-UpdateJson $publicStatePath $snapshot
+        $invalidSnapshot=Invoke-MaintenanceTestGateway ('update-status '+$missingId)
+        Check ($invalidSnapshot.code -eq 0 -and $invalidSnapshot.result.inbox.status -ceq 'unknown') 'malformed snapshot cannot confirm absence'
+
+        Publish-UpdateState $fixture.root $fixture.config $state
+        Write-UpdateJson (Join-Path $fixture.root ('public\'+$id+'.json')) @{id=$id;status='installed';sha256=$hash}
+        $installed=Invoke-MaintenanceTestGateway $command
+        Check ($installed.code -eq 0 -and $installed.result.status -ceq 'installed' -and $installed.result.sha256 -ceq $hash -and -not $installed.result.PSObject.Properties['inbox']) 'terminal receipt takes precedence and retains its shape'
+    }
+    $gatewayPath=Initialize-TestGateway $fixture
+    Publish-UpdateState $fixture.root $fixture.config $state
     $request=New-MaintenanceTestRequest 'Plan' $null
     $badFrame=New-MaintenanceTestFrame $request $true
     $stage='update-maintenance-stage '+$request.id
@@ -607,6 +664,7 @@ try{
     Invoke-UpdateTick $fixture.root $fixture.lab
     Check ((Read-UpdateJson $fixture.root (Join-Path $fixture.root 'public\state.json')).blocked) 'an interrupted archive transaction blocks further ticks'
     Check (@(Get-ChildItem -LiteralPath $held -File).Count -eq 128) 'interruption preserves the held archive'
+    Test-InboxGatewayStatus
     $report=@{passed=$true;checks=$script:checks;runtime=$PSVersionTable.PSVersion.ToString();sandbox=$sandbox;realTasksChanged=$false;
         networkUsed=$false;nativeInputSent=$false;maintenancePlanMilliseconds=$planMilliseconds;maintenanceApplyMilliseconds=$applyMilliseconds}
     if($ReportPath){$report|ConvertTo-Json|Set-Content -LiteralPath $ReportPath -Encoding UTF8}

@@ -23,7 +23,10 @@ try{
     if((Get-Item -LiteralPath $manifestPath).Length -gt 65536){throw 'Package manifest exceeds its limit.'}
     $manifest=[IO.File]::ReadAllText($manifestPath)|ConvertFrom-Json
     $names=@('Apply-Migration.ps1','Migration.Core.ps1','Start-Update.ps1','Start-Update.cmd','Verify-Task.ps1','Update.Engine.ps1','Gateway.ps1','expected.json')
-    if($manifest.schema -ne 1 -or (@($manifest.files.name|Sort-Object)-join ',') -cne (@($names|Sort-Object)-join ',')){throw 'Exact migration file set required.'}
+    $packageNames=@($manifest.files.name|Sort-Object)-join ','
+    $releaseNames=$names+@('Release.Core.ps1','Updater.ps1')
+    $releaseBootstrap=$packageNames -ceq (@($releaseNames|Sort-Object)-join ',')
+    if($manifest.schema -ne 1 -or (-not $releaseBootstrap -and $packageNames -cne (@($names|Sort-Object)-join ','))){throw 'Exact migration file set required.'}
     foreach($entry in $manifest.files){
         $path=Join-Path $PSScriptRoot $entry.name
         $ancestor=[IO.Path]::GetFullPath($path)
@@ -32,6 +35,7 @@ try{
         if(Get-Item -LiteralPath $path -Stream Zone.Identifier -ErrorAction SilentlyContinue){throw 'Internet-zone package requires local owner review.'}
     }
     $expected=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'expected.json'))|ConvertFrom-Json
+    if($releaseBootstrap -ne [bool]$expected.PSObject.Properties['releasePublicKeyXml']){throw 'Release bootstrap manifest differs.'}
     if($env:COMPUTERNAME -cne $expected.targetName -or $GameSessionId -ne (Get-Process -Id $PID).SessionId){throw 'Target or interactive session differs.'}
     foreach($path in @($root,(Join-Path $root 'bin'),(Join-Path $root 'bin\config.json'))){Assert-MigrationTrustedPath $path}
     if($expected.PSObject.Properties['configBeforeSha256']){
@@ -50,7 +54,12 @@ try{
         $expected|Add-Member -NotePropertyName engineBeforeSha256 -NotePropertyValue (@($pinned.trustedFiles|Where-Object name -CEQ 'Update.Engine.ps1')[0].sha256)
         $expected|Add-Member -NotePropertyName gatewayBeforeSha256 -NotePropertyValue (@($pinned.trustedFiles|Where-Object name -CEQ 'Gateway.ps1')[0].sha256)
     }
-    if((@($expected.trustedFiles.name|Sort-Object)-join ',') -cne 'Gateway.Input.ps1,Gateway.ps1,Task-Budget.ps1,Update.Common.ps1,Update.Engine.ps1,Updater.ps1'){throw 'Unexpected installed trust file set.'}
+    $priorNames=@($expected.trustedFiles.name|Sort-Object)-join ','
+    $legacyTrust='Gateway.Input.ps1,Gateway.ps1,Task-Budget.ps1,Update.Common.ps1,Update.Engine.ps1,Updater.ps1'
+    $releaseTrust='Gateway.Input.ps1,Gateway.ps1,Release.Core.ps1,Task-Budget.ps1,Update.Common.ps1,Update.Engine.ps1,Updater.ps1'
+    if($priorNames -cnotin @($legacyTrust,$releaseTrust) -or ($releaseBootstrap -and $priorNames -cne $legacyTrust)){
+        throw 'Unexpected installed trust file set.'
+    }
     foreach($entry in $expected.trustedFiles){
         $path=Join-Path $root ('bin\'+$entry.name)
         Assert-MigrationTrustedPath $path

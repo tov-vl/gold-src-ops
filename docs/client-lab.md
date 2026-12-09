@@ -286,15 +286,18 @@ only a sanitized result/identity summary in milestone documentation.
 
 ## Updates, queue maintenance and rollback
 
-The updater accepts exactly nine runner filenames. Only five may change by a
-signed package; `Lab.Common.ps1`, `Expire.ps1`, `Uninstall.ps1` and
-`Worker-Quiet.js` are pinned. A local-profile change that changes pinned files,
-or a change to privileged updater code, requires a separately reviewed local
-administrator bootstrap. The updater cannot replace its own trust engine.
-The existing lab completed this local engine adoption and a signed runner update
-on 2026-10-31. Future trust-engine or pinned-file changes still require their own
-reviewed local administrator migration; ordinary permitted runner updates use
-the existing signed channel without a local installer.
+The runner updater accepts exactly nine filenames. Five may change through a
+signed runner package. `Lab.Common.ps1`, `Expire.ps1`, `Uninstall.ps1` and
+`Worker-Quiet.js` are pinned. Changes to pinned runner files require a reviewed
+local administrator migration.
+
+An enrolled client can separately update `Gateway.ps1` and
+`Update.Engine.ps1` using [the engine release channel](client-updater-recovery.md#enroll-autonomous-engine-releases).
+It uses the same restricted SSH connection with an independent signing key,
+sequence, trial and rollback. Changes to the protected launcher, release core
+or signing trust still require the local administrator path. The
+[2026-12-09 pilot](client-updater-recovery.md#engine-release-target-acceptance-on-2026-12-09)
+verified the complete remote delivery path and preserved the runner.
 
 For routine updates use generated `Invoke-FramedUpdate.ps1 -Operation status`,
 save the predecessor state privately, then use `New-UpdatePackage.ps1` with
