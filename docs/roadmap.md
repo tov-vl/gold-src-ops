@@ -1,8 +1,8 @@
 # GoldSrcOps Roadmap
 
-Updated on 2026-12-07 against accepted `main` revision `7256b4a` and its
-[green push CI](https://github.com/tov-vl/gold-src-ops/actions/runs/47875197761).
-This update records the single-client public first-spawn result for that revision.
+Updated on 2026-12-09 against accepted `main` revision `d2a8f4e` and its
+[green push CI](https://github.com/tov-vl/gold-src-ops/actions/runs/48289040541).
+This update records the isolated Steam map-cycle acceptance from PR #622.
 The earlier repository planning baseline
 is `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`; runtime identities remain in their
 own release and acceptance records.
@@ -47,6 +47,10 @@ Development should advance a concrete operator or player outcome.
   and a process-bound OpenGL review. The separate
   [manual first-spawn scenario](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
   passed on the isolated 0.40.0 fixture and in one public run on 2026-12-04.
+- The [isolated Steam map-cycle acceptance](client-lab.md#map-cycle-steam-acceptance-on-2026-12-09)
+  verified re-entry for the same Steam session after a natural map change.
+  The first spawn restored AK-47 and Desert Eagle before another weapon
+  selection, and movement was confirmed 7.303 seconds after map load.
 - [Archive trigger 2.132.1](archive-trigger-publication.md#stable-release-on-2026-12-08)
   promoted the same bytes tested in [rc.2 R3 acceptance](archive-trigger-progress.md#21321-r3-acceptance-on-2026-12-08).
   Both post-cutover hourly slots passed. Independent Recovery of the second
@@ -81,7 +85,7 @@ roadmap owns future priorities; it is not a live production health report.
 | Order | Outcome | Dependency | Completion criterion |
 | --- | --- | --- | --- |
 | Product priority when participants are available | Validate the existing mode with two human players | Two independent Steam accounts and a controlled session | Use the prepared protocol and result form, record observed results and failures, and select at most one evidenced follow-up |
-| During client changes | Maintain the [first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection) | Existing signed runner, captured-frame replay and isolated fixture | Verify that initial choices stop at spawn, then review `/rules`, `/guns` and process-bound OpenGL when live acceptance is needed |
+| During client changes | Maintain the [first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection) and [map-cycle regression](../tools/client-lab/README.md#isolated-map-cycle) | Existing signed runner, captured-frame replay and isolated fixture | Verify first-spawn hints or the first loadout and controlled movement after a natural map change when the affected scenario needs live acceptance |
 | During routine operations | Verify hourly Archive, daily PostgreSQL backups and weekly player-data backups | Existing schedules, observer and runbooks | Verify receipts on schedule and investigate a newly missed or unverified slot using the preserved history |
 | Completed | v2.131 command dispatcher health across Operator views | Accepted v2.130 observation contract | Independent API/Web and authenticated eight-source UI/report acceptance passed |
 | Assessment completed | Assess the external Archive trigger over seven days | Accepted rc.4, single automatic owner and independent observer | 168 slots verified, maximum success age 1h 2m 9s, zero closed coverage gaps and fresh independent Recovery |

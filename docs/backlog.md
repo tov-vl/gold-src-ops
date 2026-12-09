@@ -5,8 +5,8 @@ release steps.
 
 ## Next Priorities
 
-The 2026-12-07 planning baseline is `main` at `7256b4a`, the revision
-used for the single-client public first-spawn acceptance. The
+The 2026-12-09 planning baseline is `main` at `d2a8f4e`, which includes the
+isolated Steam map-cycle acceptance. The
 [current roadmap](roadmap.md) owns scope, dependencies and completion criteria.
 The records below retain historical release evidence.
 
@@ -17,8 +17,9 @@ The records below retain historical release evidence.
    [Russian participant brief](gameplay-pilot-participants-ru.md) are prepared; no human
    acceptance is claimed until a session is actually recorded.
 2. Keep the [manual first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
-   in the Windows policy suite. Use the signed one-attempt scenario when a
-   change affects public entry or the first-spawn hints. See the
+   and the Steam map-cycle regression in the client-lab suite. Run the relevant
+   signed one-attempt scenario when a change affects public entry, first-spawn
+   hints or map re-entry. See the
    [client-lab roadmap](roadmap.md#client-lab-evidence-and-updater-recovery).
 3. Use the accepted offline updater recovery procedure during relevant client
    maintenance. Maintain hourly Archive, daily PostgreSQL backups and weekly
@@ -45,6 +46,12 @@ The [roadmap records the public confirmation and frame regressions](roadmap.md#c
 The [2026-12-07 single-client run](roadmap.md#single-client-public-acceptance-on-2026-12-07)
 verified OpenGL, first spawn, `/rules` and `/guns` in Russian on `7256b4a`,
 with zero team or class choices after spawn. The two-player pilot remains open.
+
+[PR #622](https://github.com/tov-vl/gold-src-ops/pull/622) accepted the
+[isolated map-cycle Steam re-entry](client-lab.md#map-cycle-steam-acceptance-on-2026-12-09).
+The first spawn on `de_dust2` restored AK-47 and Desert Eagle with no repeat
+weapon selection. First spawn and movement followed map load by 3.441 and
+7.303 seconds. Full PR and main CI passed.
 
 [PR #604](https://github.com/tov-vl/gold-src-ops/pull/604) and
 [PR #605](https://github.com/tov-vl/gold-src-ops/pull/605) completed the
