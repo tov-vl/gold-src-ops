@@ -80,9 +80,22 @@ function Invoke-TestFramedGateway($Fixture,[string]$Command,[byte[]]$Frame) {
     $start.EnvironmentVariables['GSO_RELEASE_FIXTURE_ROOT']=$Fixture.root
     $start.EnvironmentVariables['GSO_RELEASE_FIXTURE_LAB']=$Fixture.lab
     $start.EnvironmentVariables['SSH_ORIGINAL_COMMAND']=$Command
-    $process=[Diagnostics.Process]::Start($start)
+    $frameEncoding=[Text.UTF8Encoding]::new($false)
+    $consoleEncoding=$null
     try{
-        if($Frame){$process.StandardInput.Write([Text.Encoding]::ASCII.GetString($Frame))}
+        if($start.PSObject.Properties['StandardInputEncoding']){
+            $start.StandardInputEncoding=$frameEncoding
+        }else{
+            # .NET Framework takes the redirected input encoding from the console.
+            $consoleEncoding=[Console]::InputEncoding
+            [Console]::InputEncoding=$frameEncoding
+        }
+        $process=[Diagnostics.Process]::Start($start)
+    }finally{
+        if($consoleEncoding){[Console]::InputEncoding=$consoleEncoding}
+    }
+    try{
+        if($Frame){$process.StandardInput.BaseStream.Write($Frame,0,$Frame.Length)}
         $process.StandardInput.Close()
         $output=$process.StandardOutput.ReadToEndAsync()
         if(-not $process.WaitForExit(15000)){throw 'Release gateway fixture exceeded timeout.'}
@@ -136,9 +149,15 @@ try{
     $wrongFrame=Encode-Release $release $runnerKey
     $badStage=Invoke-TestFramedGateway $fixture ('update-release-stage '+$id+' '+$wrongFrame.Length) $wrongFrame
     Check ($badStage.code -eq 1 -and -not (Test-Path -LiteralPath $fixture.slot)) 'gateway rejects a runner-signed frame'
-    $stage=Invoke-TestFramedGateway $fixture ('update-release-stage '+$id+' '+$frame.Length) $frame
+    $consoleEncoding=[Console]::InputEncoding
+    try{
+        [Console]::InputEncoding=[Text.UTF8Encoding]::new($true)
+        $stage=Invoke-TestFramedGateway $fixture ('update-release-stage '+$id+' '+$frame.Length) $frame
+    }finally{[Console]::InputEncoding=$consoleEncoding}
     $hash=Get-UpdateHash $frame
-    Check ($stage.code -eq 0 -and $stage.result.sha256 -ceq $hash -and $stage.result.status -ceq 'staged') 'gateway stages exactly the signed frame'
+    $stageStatus=$stage.result|Select-Object status,phase,errorType,hresult|ConvertTo-Json -Compress
+    Check ($stage.code -eq 0 -and $stage.result.sha256 -ceq $hash -and $stage.result.status -ceq 'staged') (
+        'gateway stages exactly the signed frame with a BOM console encoding, child exit '+$stage.code+' '+$stageStatus)
     Check (Invoke-EngineReleaseTick $fixture.root $fixture.lab (Read-FixtureConfig $fixture)) 'release tick consumes the operation'
     $trial=Invoke-ReleaseGateway $fixture.root (Read-FixtureConfig $fixture) ('update-release-status '+$id)
     Check ($trial.status -ceq 'trial_ready' -and $trial.sha256 -ceq $hash) 'fresh trial receipt available'
