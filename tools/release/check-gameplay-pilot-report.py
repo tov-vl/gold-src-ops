@@ -4,6 +4,7 @@
 import argparse
 from collections import Counter
 import datetime as dt
+from decimal import Decimal, ROUND_HALF_UP
 import json
 from pathlib import Path
 import re
@@ -100,6 +101,29 @@ def meaningful(value):
     return bool(value) and not (value.startswith("<") and value.endswith(">")) and value.casefold() not in PLACEHOLDERS
 
 
+def validate_participants(session, errors):
+    actor_field = field(session, "- Actor A / B: ")
+    actors = actor_field.split(" / ")
+    if not meaningful(actor_field) or len(actors) != 2 or not all(meaningful(actor) for actor in actors):
+        errors.append({"code": "session_participants_incomplete"})
+    elif len({" ".join(actor.casefold().split()) for actor in actors}) != 2:
+        errors.append({"code": "session_participants_not_distinct"})
+    if field(session, "- Independent Steam accounts confirmed: ").casefold() != "yes":
+        errors.append({"code": "independent_accounts_unconfirmed"})
+    if not meaningful(field(session, "- Consent/readiness and account availability: ")):
+        errors.append({"code": "participant_readiness_missing"})
+
+
+def elapsed_matches(started, ended, reported_minutes):
+    if not re.fullmatch(r"[0-9]{1,10}(?:\.[0-9]{1,6})?", reported_minutes):
+        raise ReportInvalid("session_elapsed_minutes_invalid")
+    reported = Decimal(reported_minutes)
+    precision = Decimal(1).scaleb(reported.as_tuple().exponent)
+    microseconds = (ended - started) // dt.timedelta(microseconds=1)
+    elapsed = Decimal(microseconds) / 60_000_000
+    return elapsed.quantize(precision, rounding=ROUND_HALF_UP) == reported
+
+
 def cells(line):
     return tuple(cell.strip() for cell in re.split(r"(?<!\\)\|", line[1:-1]))
 
@@ -151,14 +175,17 @@ def validate(preflight_text, report_text):
             result["preflightMatched"] = True
 
         session = section(report_text, "## Session And Baseline")
+        validate_participants(session, errors)
         times = field(session, "- UTC start/end and elapsed minutes: ").split(" / ")
-        if len(times) != 3 or not meaningful(times[2]):
+        if len(times) != 3:
             raise ReportInvalid("session_time_format_invalid")
         started, ended = map(utc_time, times[:2])
         if not observed <= started < ended:
             errors.append({"code": "session_chronology_invalid"})
         else:
             result["preflightLeadSeconds"] = round((started - observed).total_seconds(), 3)
+            if not elapsed_matches(started, ended, times[2]):
+                errors.append({"code": "session_elapsed_minutes_mismatch"})
         outcome = field(session, "- Result: ")
         if outcome not in OUTCOMES:
             errors.append({"code": "session_outcome_invalid"})

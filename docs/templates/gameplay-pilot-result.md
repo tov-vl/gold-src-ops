@@ -10,7 +10,8 @@ The [participant brief](../gameplay-pilot-participants-ru.md) is available in Ru
 - Session reference: <neutral identifier>
 - UTC start/end and elapsed minutes: <UTC-start / UTC-end / elapsed minutes>
 - Result: <Not run / Core passed with limits / Partial / Failed>
-- Actor A / B: <pseudonyms; separate accounts confirmed, no Steam IDs here>
+- Actor A / B: <pseudonym A / pseudonym B>
+- Independent Steam accounts confirmed: <Yes / No / Not checked>
 - Consent/readiness and account availability: <not checked>
 - Repository/release reference: <reference, not an installed-version claim>
 - Fresh installed weapon addon/version and receipt/payload hash: <not checked>

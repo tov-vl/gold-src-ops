@@ -32,6 +32,10 @@ def fixtures():
                             prefix + "14:36:00Z / 35")
     report = report.replace("- Result: <Not run / Core passed with limits / Partial / Failed>",
                             "- Result: Core passed with limits")
+    report = report.replace("<pseudonym A / pseudonym B>", "Pilot A / Pilot B")
+    report = report.replace("<Yes / No / Not checked>", "Yes")
+    report = report.replace("- Consent/readiness and account availability: <not checked>",
+                            "- Consent/readiness and account availability: Both confirmed")
     report = report.replace("## Scenario Results", header + "\n\n## Scenario Results")
     for index in range(1, 18):
         scenario = f"P{index:02}"
@@ -51,6 +55,8 @@ class PilotReportTests(unittest.TestCase):
         status = module.validate(json.dumps(self.preflight), self.report.replace("\n", "\r\n") if crlf else self.report)
         self.assertNotIn("private-fixture-reference", json.dumps(status))
         self.assertNotIn("fixture-evidence", json.dumps(status))
+        self.assertNotIn("Pilot A", json.dumps(status))
+        self.assertNotIn("Pilot B", json.dumps(status))
         return status
 
     def assert_error(self, error, scenario=None):
@@ -68,6 +74,61 @@ class PilotReportTests(unittest.TestCase):
         self.assertEqual(60, result["preflightLeadSeconds"])
         self.assertEqual({"passed": 13, "failed": 0, "notTested": 4, "expectedScenarios": 17},
                          result["counts"])
+
+    def test_partial_with_fractional_minutes(self):
+        self.report = self.report.replace("- Result: Core passed with limits", "- Result: Partial")
+        self.report = self.report.replace("14:36:00Z / 35", "14:13:30Z / 12.5")
+        self.report = self.report.replace("| P03 | Passed |", "| P03 | Failed |")
+        self.report = "\n".join(
+            "| P12 | Not tested | | | Time window ended |" if line.startswith("| P12 |") else line
+            for line in self.report.splitlines()
+        )
+        result = self.validate_report()
+        self.assertEqual("valid_report", result["result"])
+        self.assertEqual("Partial", result["declaredOutcome"])
+        self.assertEqual({"passed": 11, "failed": 1, "notTested": 5, "expectedScenarios": 17},
+                         result["counts"])
+
+    def test_both_participants_required(self):
+        complete = self.report
+        for actors in ("<pseudonym A / pseudonym B>", "Pilot A", "Pilot A / <actor B>", "not checked / Pilot B"):
+            with self.subTest(actors=actors):
+                self.report = complete.replace("- Actor A / B: Pilot A / Pilot B", f"- Actor A / B: {actors}")
+                self.assert_error("session_participants_incomplete")
+
+    def test_participant_pseudonyms_must_be_distinct(self):
+        self.report = self.report.replace("Pilot A / Pilot B", "Pilot A / pilot   a")
+        self.assert_error("session_participants_not_distinct")
+
+    def test_independent_accounts_require_confirmation(self):
+        complete = self.report
+        for confirmation in ("No", "Not checked", "<Yes / No / Not checked>"):
+            with self.subTest(confirmation=confirmation):
+                self.report = complete.replace("- Independent Steam accounts confirmed: Yes",
+                                               f"- Independent Steam accounts confirmed: {confirmation}")
+                self.assert_error("independent_accounts_unconfirmed")
+
+    def test_missing_independent_accounts_field(self):
+        self.report = self.report.replace("- Independent Steam accounts confirmed: Yes\n", "")
+        self.assert_error("session_field_missing_or_duplicate")
+
+    def test_participant_readiness_required(self):
+        self.report = self.report.replace("account availability: Both confirmed", "account availability: <not checked>")
+        self.assert_error("participant_readiness_missing")
+
+    def test_inconsistent_elapsed_minutes(self):
+        self.report = self.report.replace("14:36:00Z / 35", "14:36:00Z / 5")
+        self.assert_error("session_elapsed_minutes_mismatch")
+
+    def test_invalid_elapsed_minutes(self):
+        self.report = self.report.replace("14:36:00Z / 35", "14:36:00Z / 35 min")
+        self.assert_error("session_elapsed_minutes_invalid")
+
+    def test_reported_minutes_round_half_up(self):
+        self.report = self.report.replace("14:36:00Z / 35", "14:36:30Z / 36")
+        self.assertEqual("valid_report", self.validate_report()["result"])
+        self.report = self.report.replace("14:36:30Z / 36", "14:36:30Z / 35")
+        self.assert_error("session_elapsed_minutes_mismatch")
 
     def test_missing_scenario(self):
         self.report = "\n".join(line for line in self.report.splitlines() if not line.startswith("| P09 |"))

@@ -175,13 +175,21 @@ a later successful repeat; record both and explain the discrepancy.
 Use the [offline report check](../tools/release/check-gameplay-pilot-report.py)
 with the original preflight JSON and the filled Markdown record. Paste
 `pilotHeader` as its own `## Server Preflight` section. Enter the UTC start,
-end and elapsed minutes on the template line separated by ` / `.
+end and elapsed minutes on the template line separated by ` / `. Use a whole number
+or up to six decimal places for minutes. Round the difference between the UTC
+timestamps to the stated precision, rounding halfway values up.
+
+Enter distinct A and B pseudonyms separated by ` / `, record their consent and
+readiness, and set `Independent Steam accounts confirmed` to `Yes` once both
+accounts are confirmed. Apply these fields to complete and partial reports.
+Account IDs and supporting evidence stay in the private session record.
 
 ```powershell
 python -B ./tools/release/check-gameplay-pilot-report.py --preflight $PreflightJson --report $PilotMarkdown
 ```
 
-The JSON result summarizes the record's completeness and preflight match.
+The JSON result summarizes the record's completeness, timing and preflight
+match. The participant checks use the declarations recorded in the report.
 Complete the owner review of the underlying observations before accepting a
 human session.
 
