@@ -1314,10 +1314,23 @@ function Invoke-LabTaskbarSteamWindow($Policy,[long[]]$Expected,$Target) {
         [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,[long]$Target.startedUtcTicks,$Policy.gameUserSid)
 }
 
-function Invoke-LabDesktopShowFromShell($Policy,$Receipt,[switch]$Taskbar) {
-    $original=@(if($Taskbar){Read-LabIdleTaskbarForeground $Policy}else{Read-LabIdleShellDesktopForeground $Policy})
+function Read-LabIdleTerminalForeground($Policy) {
+    return [GsoLab.Interaction.DesktopLaunchAdmission]::CaptureIdleTerminalForeground([int]$Policy.gameSessionId)
+}
+
+function Invoke-LabTerminalSteamWindow($Policy,[long[]]$Expected,$Target) {
+    return [GsoLab.Interaction.DesktopLaunchAdmission]::RequestSteamFocusFromIdleTerminal(
+        [int]$Policy.gameSessionId,$Expected,[long]$Target.window,[int]$Target.processId,$Target.startedUtcTicks,$Policy.gameUserSid)
+}
+
+function Invoke-LabDesktopSteamFocus($Policy,$Receipt,[ValidateSet('shell_desktop','idle_taskbar','windows_terminal')][string]$Source) {
+    $original=@(switch -CaseSensitive ($Source){
+        'windows_terminal' { Read-LabIdleTerminalForeground $Policy }
+        'idle_taskbar' { Read-LabIdleTaskbarForeground $Policy }
+        'shell_desktop' { Read-LabIdleShellDesktopForeground $Policy }
+    })
     if($original.Count -ne 3 -or !(Test-LabDesktopShowForegroundOwner $Policy ([int]$original[1]))){
-        $Receipt.status='shell_desktop_or_idle_unverified'
+        $Receipt.status=if($Source -ceq 'windows_terminal'){'foreground_or_idle_unverified'}else{'shell_desktop_or_idle_unverified'}
         return
     }
     $target=Get-LabDesktopSteamWindow $Policy -AllowWebHelper
@@ -1325,9 +1338,14 @@ function Invoke-LabDesktopShowFromShell($Policy,$Receipt,[switch]$Taskbar) {
         $Receipt.status='steam_window_unavailable'
         return
     }
-    $Receipt.method=if($target['webHelper']){'activate_steam_web_helper_from_desktop'}else{'activate_steam_from_desktop'}
-    $Receipt.nativeResult=if($Taskbar){Invoke-LabTaskbarSteamWindow $Policy $original $target}
-        else{Invoke-LabShellDesktopSteamWindow $Policy $original $target}
+    $Receipt.method=if($Source -ceq 'windows_terminal'){'activate_steam_from_terminal'}
+    elseif($target['webHelper']){'activate_steam_web_helper_from_desktop'}
+    else{'activate_steam_from_desktop'}
+    $Receipt.nativeResult=switch -CaseSensitive ($Source){
+        'windows_terminal' { Invoke-LabTerminalSteamWindow $Policy $original $target }
+        'idle_taskbar' { Invoke-LabTaskbarSteamWindow $Policy $original $target }
+        'shell_desktop' { Invoke-LabShellDesktopSteamWindow $Policy $original $target }
+    }
     $Receipt.actionIssued=$Receipt.nativeResult -cin @('accepted','restore_requested')
     if(!$Receipt.actionIssued){$Receipt.status='steam_activation_denied'}
 }
@@ -1389,8 +1407,9 @@ function Invoke-LabDesktopShowRequest([string]$Root,$Policy,$Observation) {
         } elseif($alreadyReady){
             $receipt.status='already_ready'
         } elseif($steam){
-            if($Observation.code -ceq 'ready' -and $Observation.ownerCategory -cin @('shell_desktop','idle_taskbar')){
-                Invoke-LabDesktopShowFromShell $Policy $receipt -Taskbar:($Observation.ownerCategory -ceq 'idle_taskbar')
+            if(($Observation.code -ceq 'ready' -and $Observation.ownerCategory -cin @('shell_desktop','idle_taskbar')) -or
+                ($Observation.code -ceq 'desktop_busy' -and $Observation.ownerCategory -ceq 'windows_terminal')){
+                Invoke-LabDesktopSteamFocus $Policy $receipt $Observation.ownerCategory
             } else {
                 $receipt.status='shell_desktop_required'
             }
@@ -1400,7 +1419,7 @@ function Invoke-LabDesktopShowRequest([string]$Root,$Policy,$Observation) {
             Invoke-LabDesktopShowForeground $Policy $receipt
         }
         if($receipt.actionIssued){
-            $needSteam=$receipt.method -cin @('activate_steam','activate_steam_from_desktop','activate_steam_web_helper_from_desktop')
+            $needSteam=$steam -or $receipt.method -ceq 'activate_steam'
             for($i=0;$i -lt 12;$i++){
                 Start-Sleep -Milliseconds 250
                 $Observation=Get-LabDesktopLaunchObservation $Root $Policy

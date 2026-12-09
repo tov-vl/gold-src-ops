@@ -166,14 +166,15 @@ activation. The worker reports `ready` only after observing configured Steam
 in the foreground.
 
 `Invoke-Panel.ps1 -Operation desktop-show-steam -JobId <guid>` explicitly
-requests Steam activation from the idle Windows desktop. It accepts the same
-fixed request ID and receives its receipt through `desktop-show-status`.
-The foreground must be the Windows shell desktop or its verified idle
-taskbar. The worker rechecks two minutes of idle input, the interactive
-session and the foreground identity before attempting to focus the verified
-Steam window. An active taskbar menu, popup or input capture blocks the
-attempt. The receipt records the starting category and confirms the Steam
-window in the foreground after the request.
+requests Steam activation from the idle Windows shell, taskbar or Windows
+Terminal. It accepts the same fixed request ID and receives its receipt
+through `desktop-show-status`. The worker rechecks two minutes of idle input,
+the interactive session and foreground ownership before requesting focus
+for the verified Steam window. For Windows Terminal, the worker requests
+Steam focus directly and records `activate_steam_from_terminal`. An active
+menu, caret or input capture blocks the request. Windows can deny the
+activation. A ready receipt requires observing the verified Steam window
+in the foreground afterward.
 If the Steam executable has no verified main window, this mode can target
 one unambiguous Steam WebHelper main window. The worker verifies its Valve
 signature, process ancestry, interactive session and owner. The separate
