@@ -1,20 +1,57 @@
 #requires -Version 7
-param([ValidateSet('status','result','stage')][string]$Operation='status',[string]$Id,[string]$PackagePath)
+param([ValidateSet('status','result','stage','release-status','release-stage','release-confirm')][string]$Operation='status',
+    [string]$Id,[string]$PackagePath,[string]$Sha256)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'updater\Update.Common.ps1')
 $private=Join-Path $env:USERPROFILE '.ssh\gso-client-lab'
 $command='update-status'
 if($Operation -cin @('stage','result')){Assert-UpdateId $Id;$command='update-'+$(if($Operation -ceq 'result'){'status'}else{'stage'})+' '+$Id}
+if($Operation -ceq 'release-status'){Assert-UpdateId $Id;$command='update-release-status '+$Id}
 $bytes=$null
-if($Operation -ceq 'stage'){
+if($Operation -ceq 'release-confirm'){
+    Assert-UpdateId $Id
+    if($Sha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Engine release confirmation requires the package digest.'}
+    $trial=& $PSCommandPath -Operation release-status -Id $Id|ConvertFrom-Json
+    $state=& $PSCommandPath -Operation status|ConvertFrom-Json
+    $now=[DateTime]::UtcNow
+    if($trial.id -cne $Id -or $trial.status -cne 'trial_ready' -or $trial.sha256 -cne $Sha256 -or
+       (Get-UpdateUtc $trial.confirmByUtc) -le $now -or (Get-UpdateUtc $state.utc) -lt $now.AddMinutes(-2) -or
+       $state.engineRelease.protocol -cne 'signed-engine-v1' -or
+       $trial.sequence -ne ([long]$state.engineRelease.sequence+1) -or -not $state.enabled -or -not $state.blocked -or
+       $trial.files.'Gateway.ps1' -cne $state.engineRelease.files.'Gateway.ps1' -or
+       $trial.files.'Update.Engine.ps1' -cne $state.engineRelease.files.'Update.Engine.ps1'){
+        throw 'Independent gateway or engine trial status differs.'
+    }
+    $command='update-release-confirm '+$Id+' '+$Sha256
+    $claims=Join-Path $PSScriptRoot 'dispatches'
+    New-Item -ItemType Directory -Path $claims -Force|Out-Null
+    $claim=Join-Path $claims ('release-confirm-'+$Id+'.json')
+    $stream=[IO.File]::Open($claim,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{$data=[Text.Encoding]::UTF8.GetBytes((@{id=$Id;status='confirmation_claimed';sha256=$Sha256;utc=$now.ToString('o')}|ConvertTo-Json -Compress));$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+}
+if($Operation -cin @('stage','release-stage')){
+    Assert-UpdateId $Id
     $bytes=Read-UpdateBytes ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($PackagePath))) $PackagePath
     $envelope=ConvertFrom-UpdateBytes $bytes
     $manifest=ConvertFrom-UpdateBytes ([Convert]::FromBase64String($envelope.manifestBase64))
     if($manifest.id -cne $Id){throw 'Dispatch identity differs.'}
     $stateText=& $PSCommandPath -Operation status
     $state=$stateText|ConvertFrom-Json
-    if($state.uploadProtocol -cne 'length-ascii-v1' -or -not $state.cryptoVerifierReady -or -not $state.enabled -or $state.blocked -or $manifest.sequence -ne ([int]$state.sequence+1)){throw 'Framed upload is not ready or predecessor differs.'}
-    $command='update-stage '+$Id+' '+$bytes.Length
+    if($state.uploadProtocol -cne 'length-ascii-v1' -or -not $state.cryptoVerifierReady -or -not $state.enabled -or $state.blocked){
+        throw 'Framed upload is not ready.'
+    }
+    if($Operation -ceq 'release-stage'){
+        if($bytes.Length -gt 524288 -or $state.engineRelease.protocol -cne 'signed-engine-v1' -or
+           $manifest.purpose -cne 'gso-updater-engine-release-v1' -or $manifest.sequence -ne ([long]$state.engineRelease.sequence+1) -or
+           $manifest.before.'Gateway.ps1' -cne $state.engineRelease.files.'Gateway.ps1' -or
+           $manifest.before.'Update.Engine.ps1' -cne $state.engineRelease.files.'Update.Engine.ps1'){
+            throw 'Engine release predecessor differs.'
+        }
+        $command='update-release-stage '+$Id+' '+$bytes.Length
+    }else{
+        if($manifest.sequence -ne ([int]$state.sequence+1)){throw 'Framed upload predecessor differs.'}
+        $command='update-stage '+$Id+' '+$bytes.Length
+    }
     $claims=Join-Path $PSScriptRoot 'dispatches'
     New-Item -ItemType Directory -Path $claims -Force|Out-Null
     $claim=Join-Path $claims ($Id+'.json')
@@ -39,10 +76,16 @@ try{
     $response=$output.GetAwaiter().GetResult()
     if($response.Length -gt 65536){throw 'Response exceeds bound.'}
     $value=$response|ConvertFrom-Json
-    if($Operation -ceq 'stage'){
+    if($Operation -cin @('stage','release-stage')){
         Write-UpdateJson (Join-Path $claims ($Id+'.response.json')) @{exitCode=$process.ExitCode;response=$value;utc=[DateTime]::UtcNow.ToString('o')}
     }
+    if($Operation -ceq 'release-confirm'){
+        Write-UpdateJson (Join-Path $claims ('release-confirm-'+$Id+'.response.json')) @{exitCode=$process.ExitCode;response=$value;utc=[DateTime]::UtcNow.ToString('o')}
+    }
     if($process.ExitCode -ne 0){throw 'SSH request failed; inspect the saved bounded response and reconcile by ID, never retry.'}
-    if($Operation -ceq 'stage' -and ($value.id -cne $Id -or $value.status -cne 'staged' -or $value.sha256 -cne (Get-UpdateHash $bytes))){throw 'Stage receipt differs; reconcile by ID.'}
+    if($Operation -cin @('stage','release-stage') -and ($value.id -cne $Id -or $value.status -cne 'staged' -or $value.sha256 -cne (Get-UpdateHash $bytes))){throw 'Stage receipt differs; reconcile by ID.'}
+    if($Operation -ceq 'release-confirm' -and ($value.id -cne $Id -or $value.status -cne 'confirmation_staged' -or $value.sha256 -cne $Sha256)){
+        throw 'Engine release confirmation differs; reconcile by ID.'
+    }
     $value|ConvertTo-Json -Depth 8
 }finally{if(-not $process.HasExited){$process.Kill($true)};$process.Dispose()}

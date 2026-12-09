@@ -21,8 +21,9 @@ The records below retain historical release evidence.
    signed one-attempt scenario when a change affects public entry, first-spawn
    hints or map re-entry. See the
    [client-lab roadmap](roadmap.md#client-lab-evidence-and-updater-recovery).
-3. Use the accepted offline updater recovery procedure during relevant client
-   maintenance. Maintain hourly Archive, daily PostgreSQL backups and weekly
+3. Use the accepted [engine release channel](client-updater-recovery.md#engine-release-target-acceptance-on-2026-12-09)
+   and offline updater recovery procedures during relevant client maintenance.
+   Maintain hourly Archive, daily PostgreSQL backups and weekly
    player-data backups. Follow their runbooks when a new slot or recovery
    check fails.
 

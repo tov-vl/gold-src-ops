@@ -1,6 +1,37 @@
 #requires -Version 5.1
 . (Join-Path $PSScriptRoot 'Update.Common.ps1')
 . (Join-Path $PSScriptRoot 'Gateway.Input.ps1')
+
+function Get-GatewayInboxObservation([string]$Root,[string]$Id) {
+    $unknown=@{status='unknown'}
+    try{
+        $state=Read-UpdateJson $Root (Join-Path $Root 'public\state.json')
+        $snapshot=$state.inboxSnapshot
+        $observed=Get-UpdateUtc $snapshot.observedUtc
+        $age=([DateTime]::UtcNow-$observed).TotalSeconds
+        if($age -lt 0 -or $age -gt 120 -or $snapshot.packages -isnot [array] -or $snapshot.packages.Count -gt 16){return $unknown}
+
+        $seen=@{}
+        foreach($package in $snapshot.packages){
+            Assert-UpdateId $package.id
+            if($seen.ContainsKey($package.id) -or $package.status -cnotin @('present','writing_or_busy','unknown')){return $unknown}
+            $seen[$package.id]=$package
+        }
+        $observation=@{status='absent';observedUtc=$observed.ToString('o')}
+        if(-not $seen.ContainsKey($Id)){return $observation}
+
+        $entry=$seen[$Id]
+        $observation.status=$entry.status
+        if($entry.status -ceq 'present'){
+            if(-not (Test-UpdateInteger $entry.bytes) -or $entry.bytes -lt 1 -or $entry.bytes -gt 1048576 -or
+                $entry.sha256 -isnot [string] -or $entry.sha256 -cnotmatch '\A[0-9A-F]{64}\z'){return $unknown}
+            $observation.bytes=$entry.bytes
+            $observation.sha256=$entry.sha256
+        }
+        return $observation
+    }catch{return $unknown}
+}
+
 $root='C:\ProgramData\GsoClientLabUpdater'
 $lab='C:\ProgramData\GsoClientLab'
 $phase='identity'
@@ -8,15 +39,28 @@ try{
     $config=Read-UpdateJson $root (Join-Path $PSScriptRoot 'config.json')
     if($env:COMPUTERNAME -cne $config.target -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -cne $config.transportSid){throw 'Gateway identity differs.'}
     $command=$env:SSH_ORIGINAL_COMMAND
+    if($command.StartsWith('update-release-',[StringComparison]::Ordinal)){
+        if(-not $config.PSObject.Properties['releasePublicKeyXml']){throw 'Engine release channel is unavailable.'}
+        $phase='engine-release'
+        . (Join-Path $PSScriptRoot 'Release.Core.ps1')
+        Invoke-ReleaseGateway $root $config $command|ConvertTo-Json -Depth 6 -Compress
+        exit 0
+    }
     $match=[regex]::Match($command,'\Aupdate-(maintenance-)?(status|stage) ([0-9a-f-]{36})(?: ([1-9][0-9]{0,6}))?\z')
     if($command -ceq 'update-status'){
         $state=Read-UpdateJson $root (Join-Path $root 'public\state.json')
+        $state.PSObject.Properties.Remove('inboxSnapshot')
         $ready=$false
         $verifier=$null
         try{$verifier=New-UpdateVerifier;$verifier.FromXmlString($config.publicKeyXml);$ready=($verifier.PublicOnly -and $verifier.KeySize -eq 3072)}catch{ }finally{if($verifier){$verifier.Dispose()}}
         $state|Add-Member -NotePropertyName uploadProtocol -NotePropertyValue 'length-ascii-v1'
         $state|Add-Member -NotePropertyName cryptoVerifierReady -NotePropertyValue $ready
         $state|Add-Member -NotePropertyName archiveMaintenanceProtocol -NotePropertyValue 'signed-archive-v1'
+        if($config.PSObject.Properties['releasePublicKeyXml']){
+            . (Join-Path $PSScriptRoot 'Release.Core.ps1')
+            $keySha256=Get-UpdateHash ([Text.Encoding]::UTF8.GetBytes($config.releasePublicKeyXml))
+            $state|Add-Member -NotePropertyName engineRelease -NotePropertyValue @{protocol='signed-engine-v1';sequence=$config.releaseSequence;files=(Get-ReleasePins $config);keySha256=$keySha256}
+        }
         $state|ConvertTo-Json -Depth 6 -Compress
         exit 0
     }
@@ -27,7 +71,10 @@ try{
         $result=Join-Path $root ('public\'+$match.Groups[1].Value+$id+'.json')
         if($match.Groups[2].Value -ceq 'status'){
             if($match.Groups[4].Success){throw 'Result reads do not accept a length.'}
-            if(Test-Path -LiteralPath $result){Read-UpdateJson $root $result|ConvertTo-Json -Depth 6 -Compress}else{@{id=$id;status='not_reported'}|ConvertTo-Json -Compress}
+            $status=@{id=$id;status='not_reported'}
+            if(-not $maintenance -and -not (Test-Path -LiteralPath $result)){$status.inbox=Get-GatewayInboxObservation $root $id}
+            if(Test-Path -LiteralPath $result){$status=Read-UpdateJson $root $result}
+            $status|ConvertTo-Json -Depth 6 -Compress
             exit 0
         }
         if(-not $match.Groups[4].Success){throw 'Explicit upload length required.'}
@@ -42,7 +89,7 @@ try{
         if($maintenance){
             $path=Join-Path $inbox '_archive-maintenance.json'
             if($length -gt 8192 -or (Test-Path -LiteralPath $path)){throw 'Maintenance slot unavailable.'}
-        }elseif(@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object Name -CNE '_archive-maintenance.json').Count -ge 16){
+        }elseif(@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object {$_.Name -cnotin @('_archive-maintenance.json','_engine-release.json','_engine-release-confirm.json')}).Count -ge 16){
             throw 'Update inbox limit reached.'
         }
         $phase='input'

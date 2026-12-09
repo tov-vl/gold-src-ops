@@ -139,6 +139,12 @@ restart. At the next relevant maintenance, collect and pin the predecessor
 before sending Apply and preserve the local claim with the signed request's
 digest for reconciliation.
 
+The [engine release pilot on 2026-12-09](client-updater-recovery.md#engine-release-target-acceptance-on-2026-12-09)
+accepted signed Gateway and Engine delivery over the existing SSH connection.
+Use exact-ID inbox observations to reconcile interrupted staging. Keep the
+separate local administrator procedure for changes to the launcher, release
+core or signing trust.
+
 Browser Smoke passed four full local runs, including two resource-limited
 runs, and the first-attempt PR and main CI for
 [PR #605](https://github.com/tov-vl/gold-src-ops/pull/605). A recurring failure

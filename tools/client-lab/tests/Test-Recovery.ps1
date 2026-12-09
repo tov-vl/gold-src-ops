@@ -100,6 +100,40 @@ Check ((Get-UpdateHash (Read-UpdateBytes $fixture.root (Join-Path $fixture.root 
 Check ((Get-UpdateHash (Read-UpdateBytes $fixture.root (Join-Path $fixture.root 'bin/Update.Engine.ps1'))) -ceq $fixture.expected.engineBeforeSha256)
 Check ((Get-UpdateHash (Read-UpdateBytes $fixture.root (Join-Path $fixture.root 'private/state.json'))) -ceq $fixture.stateHash)
 Check ($script:updaterState -ceq 'Ready')
+$releaseRsa=New-Object Security.Cryptography.RSACryptoServiceProvider(3072)
+$releaseRsa.PersistKeyInCsp=$false
+try{$releasePublic=$releaseRsa.ToXmlString($false)}finally{$releaseRsa.Dispose()}
+foreach($failTick in $false,$true){
+    $bootstrap=New-RecoveryFixture ('release-bootstrap-'+$failTick)
+    $configPath=Join-Path $bootstrap.root 'bin/config.json'
+    $beforePath=Join-Path $bootstrap.root 'bin/Updater.ps1'
+    [IO.File]::WriteAllText($beforePath,'# previous launcher')
+    $oldUpdater=Get-UpdateHash (Read-UpdateBytes $bootstrap.root $beforePath)
+    $config=Read-UpdateJson $bootstrap.root $configPath
+    $config.trustedFiles=@($config.trustedFiles)+@(@{name='Updater.ps1';sha256=$oldUpdater})
+    $bootstrap.expected.trustedFiles=$config.trustedFiles
+    Write-UpdateJson $configPath $config
+    foreach($name in 'Updater.ps1','Release.Core.ps1'){
+        Copy-Item -LiteralPath (Join-Path $Workspace ('kit/updater/'+$name)) -Destination $bootstrap.package
+    }
+    $bootstrap.expected|Add-Member -NotePropertyName releasePublicKeyXml -NotePropertyValue $releasePublic
+    $bootstrap.expected|Add-Member -NotePropertyName updaterBeforeSha256 -NotePropertyValue $oldUpdater
+    $bootstrap.expected|Add-Member -NotePropertyName updaterAfterSha256 -NotePropertyValue (Get-UpdateHash (Read-UpdateBytes $bootstrap.package (Join-Path $bootstrap.package 'Updater.ps1')))
+    $bootstrap.expected|Add-Member -NotePropertyName releaseCoreSha256 -NotePropertyValue (Get-UpdateHash (Read-UpdateBytes $bootstrap.package (Join-Path $bootstrap.package 'Release.Core.ps1')))
+    $script:tickFailure=$failTick
+    $result=Invoke-LabEngineMigration $bootstrap.root $bootstrap.lab $bootstrap.package $bootstrap.expected
+    $current=Read-UpdateJson $bootstrap.root $configPath
+    if($failTick){
+        Check ($result.status -ceq 'rolled_back' -and -not $current.PSObject.Properties['releasePublicKeyXml'])
+        Check ((Get-UpdateHash (Read-UpdateBytes $bootstrap.root $beforePath)) -ceq $oldUpdater)
+        Check (-not (Test-Path -LiteralPath (Join-Path $bootstrap.root 'bin/Release.Core.ps1')))
+    }else{
+        Check ($result.status -ceq 'engine_migrated' -and $result.engineRelease.sequence -eq 0)
+        Check ($current.releaseSequence -eq 0 -and $current.releasePublicKeyXml -ceq $releasePublic)
+        Check ((Get-UpdateHash (Read-UpdateBytes $bootstrap.root $beforePath)) -ceq $bootstrap.expected.updaterAfterSha256)
+    }
+    Check ($script:updaterState -ceq 'Ready' -and (Get-UpdateHash (Read-UpdateBytes $bootstrap.root (Join-Path $bootstrap.root 'private/state.json'))) -ceq $bootstrap.stateHash)
+}
 if($PSVersionTable.PSVersion.Major -ge 7){
     $tool=Join-Path $PSScriptRoot '../New-UpdaterRecovery.ps1'
     $profilePath=Join-Path $PSScriptRoot '../examples/profile.example.json'
@@ -114,6 +148,15 @@ if($PSVersionTable.PSVersion.Major -ge 7){
     Check ($manifest.files.Count -eq 8 -and @(Get-ChildItem $builderOutput -File).Count -eq 9)
     foreach($entry in $manifest.files){Check ((Get-FileHash (Join-Path $builderOutput $entry.name)).Hash -ceq $entry.sha256)}
     Reject {& $tool -ProfilePath $profilePath -PredecessorState $builderState -TrustBaselinePath $builderTrust -OutputDirectory $builderOutput}
+    $keyPath=Join-Path $sandbox 'release-public-key.xml'
+    [IO.File]::WriteAllText($keyPath,$releasePublic)
+    $releaseOutput=Join-Path $sandbox 'prepared-release'
+    $null=& $tool -ProfilePath $profilePath -PredecessorState $builderState -TrustBaselinePath $builderTrust -ReleasePublicKeyPath $keyPath -OutputDirectory $releaseOutput
+    $releaseManifest=Read-UpdateJson $releaseOutput (Join-Path $releaseOutput 'package-hashes.json')
+    Check ($releaseManifest.files.Count -eq 10 -and @(Get-ChildItem $releaseOutput -File).Count -eq 11)
+    $trustValue.publicKeySha256=Get-UpdateHash ([Text.Encoding]::UTF8.GetBytes($releasePublic))
+    Write-UpdateJson $builderTrust $trustValue
+    Reject {& $tool -ProfilePath $profilePath -PredecessorState $builderState -TrustBaselinePath $builderTrust -ReleasePublicKeyPath $keyPath -OutputDirectory (Join-Path $sandbox 'same-key')}
     $stateValue.enabled='true';Write-UpdateJson $builderState $stateValue
     Reject {& $tool -ProfilePath $profilePath -PredecessorState $builderState -TrustBaselinePath $builderTrust -OutputDirectory (Join-Path $sandbox 'invalid-state')}
     Check (-not(Test-Path (Join-Path $sandbox 'invalid-state')))

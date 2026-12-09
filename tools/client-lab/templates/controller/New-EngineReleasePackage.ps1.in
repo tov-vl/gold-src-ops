@@ -1,0 +1,59 @@
+#requires -Version 7.0
+param(
+    [Parameter(Mandatory)][string]$SigningKeyDirectory,
+    [Parameter(Mandatory)][string]$ComponentDirectory,
+    [Parameter(Mandatory)][string]$PredecessorState,
+    [Parameter(Mandatory)][string]$OutputPath
+)
+$ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'updater\Update.Common.ps1')
+. (Join-Path $PSScriptRoot 'updater\Release.Core.ps1')
+Add-Type -AssemblyName System.Security
+
+$path=[IO.Path]::GetFullPath($PredecessorState)
+$state=Read-UpdateJson ([IO.Path]::GetDirectoryName($path)) $path
+$private=Join-Path $env:USERPROFILE '.ssh\gso-client-lab'
+$pairing=Read-UpdateJson $private (Join-Path $private 'pairing.json')
+Assert-UpdateId $pairing.sessionId
+if($pairing.targetName -cne '{{TARGET_NAME}}' -or -not $state.enabled -or $state.blocked -or
+   $state.engineRelease.protocol -cne 'signed-engine-v1' -or -not (Test-UpdateInteger $state.engineRelease.sequence) -or
+   (Get-UpdateUtc $state.utc) -lt [DateTime]::UtcNow.AddMinutes(-2)){throw 'Fresh ready engine release predecessor required.'}
+$public=[Text.Encoding]::UTF8.GetString((Read-UpdateBytes $SigningKeyDirectory (Join-Path $SigningKeyDirectory 'public-key.xml') 8192))
+if($state.engineRelease.keySha256 -cne (Get-UpdateHash ([Text.Encoding]::UTF8.GetBytes($public)))){throw 'Engine signing public key differs.'}
+$before=[ordered]@{};$after=[ordered]@{};$files=[ordered]@{};$pins=@()
+foreach($name in (Get-ReleaseNames)){
+    $bytes=Read-UpdateBytes $ComponentDirectory (Join-Path $ComponentDirectory $name) 131072
+    $before[$name]=$state.engineRelease.files.$name
+    $after[$name]=Get-UpdateHash $bytes
+    $files[$name]=[Convert]::ToBase64String($bytes)
+    $pins+=@{name=$name;sha256=$before[$name]}
+}
+$now=[DateTime]::UtcNow
+$manifest=@{schema=1;purpose='gso-updater-engine-release-v1';id=[guid]::NewGuid().ToString();
+    target=$pairing.targetName;sessionId=$pairing.sessionId;sequence=([long]$state.engineRelease.sequence+1);
+    createdUtc=$now.ToString('o');expiresUtc=$now.AddHours(1).ToString('o');before=$before;after=$after}
+$body=[Text.Encoding]::UTF8.GetBytes(($manifest|ConvertTo-Json -Depth 6 -Compress))
+$encrypted=Read-UpdateBytes $SigningKeyDirectory (Join-Path $SigningKeyDirectory 'signing-key.dpapi') 16384
+$rsa=New-UpdateVerifier
+$privateBytes=$null
+try{
+    $privateBytes=[Security.Cryptography.ProtectedData]::Unprotect($encrypted,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+    $rsa.ImportCspBlob($privateBytes)
+    if($rsa.ToXmlString($false) -cne $public){throw 'Engine release private key pin differs.'}
+    $signature=$rsa.SignData($body,'SHA256')
+}finally{
+    if($privateBytes){[Array]::Clear($privateBytes,0,$privateBytes.Length)}
+    $rsa.Dispose()
+}
+$envelope=@{manifestBase64=[Convert]::ToBase64String($body);signatureBase64=[Convert]::ToBase64String($signature);files=$files}
+$package=[Text.Encoding]::UTF8.GetBytes(($envelope|ConvertTo-Json -Depth 6 -Compress))
+$config=[pscustomobject]@{target=$pairing.targetName;sessionId=$pairing.sessionId;releasePublicKeyXml=$public;
+    releaseSequence=$state.engineRelease.sequence;trustedFiles=$pins}
+$verified=Test-EngineRelease $package $config
+$destination=[IO.Path]::GetFullPath($OutputPath)
+$parent=[IO.Path]::GetDirectoryName($destination)
+Assert-UpdatePath $parent $parent
+$stream=[IO.File]::Open($destination,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+try{$stream.Write($package,0,$package.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+@{id=$manifest.id;sequence=$manifest.sequence;sha256=$verified.sha256;bytes=$package.Length;
+    status='signed-not-dispatched';expiresUtc=$manifest.expiresUtc;files=$after}|ConvertTo-Json -Depth 4

@@ -34,6 +34,9 @@ function Invoke-LabEngineMigration([string]$Root,[string]$Lab,[string]$Package,$
     $configPath=Join-Path $Root 'bin\config.json'
     $enginePath=Join-Path $Root 'bin\Update.Engine.ps1'
     $gatewayPath=Join-Path $Root 'bin\Gateway.ps1'
+    $updaterPath=Join-Path $Root 'bin\Updater.ps1'
+    $releaseCorePath=Join-Path $Root 'bin\Release.Core.ps1'
+    $releaseBootstrap=[bool]$Expected.PSObject.Properties['releasePublicKeyXml']
     $statePath=Join-Path $Root 'private\state.json'
     $config=Read-UpdateJson $Root $configPath
     $state=Read-UpdateJson $Root $statePath
@@ -70,6 +73,21 @@ function Invoke-LabEngineMigration([string]$Root,[string]$Lab,[string]$Package,$
     if((Get-UpdateHash $engineBefore) -cne $Expected.engineBeforeSha256 -or (Get-UpdateHash $engineAfter) -cne $Expected.engineAfterSha256 -or
        @($config.trustedFiles|Where-Object{$_.name -ceq 'Update.Engine.ps1' -and $_.sha256 -ceq $Expected.engineBeforeSha256}).Count -ne 1){throw 'Engine identity differs.'}
     if((Get-UpdateHash $gatewayBefore) -cne $Expected.gatewayBeforeSha256 -or (Get-UpdateHash $gatewayAfter) -cne $Expected.gatewayAfterSha256){throw 'Gateway identity differs.'}
+    if($releaseBootstrap){
+        if($config.PSObject.Properties['releasePublicKeyXml'] -or (Test-Path -LiteralPath $releaseCorePath) -or
+           $Expected.releasePublicKeyXml -ceq $config.publicKeyXml){throw 'Release enrollment is already present or uses the runner key.'}
+        $verifier=New-UpdateVerifier
+        try{
+            $verifier.FromXmlString($Expected.releasePublicKeyXml)
+            if(-not $verifier.PublicOnly -or $verifier.KeySize -ne 3072){throw 'Invalid public release key.'}
+        }finally{$verifier.Dispose()}
+        $updaterBefore=Read-UpdateBytes $Root $updaterPath
+        $updaterAfter=Read-UpdateBytes $Package (Join-Path $Package 'Updater.ps1')
+        $releaseCore=Read-UpdateBytes $Package (Join-Path $Package 'Release.Core.ps1')
+        if((Get-UpdateHash $updaterBefore) -cne $Expected.updaterBeforeSha256 -or
+           (Get-UpdateHash $updaterAfter) -cne $Expected.updaterAfterSha256 -or
+           (Get-UpdateHash $releaseCore) -cne $Expected.releaseCoreSha256){throw 'Release bootstrap file identity differs.'}
+    }
     $marker=Join-Path $Lab 'maintenance-revision-06.json'
     if(Test-Path -LiteralPath $marker){throw 'Existing maintenance marker; do not retry.'}
     $backup=Join-Path $Root ('private\engine-migration-'+$Expected.id)
@@ -80,8 +98,9 @@ function Invoke-LabEngineMigration([string]$Root,[string]$Lab,[string]$Package,$
     [IO.File]::WriteAllBytes((Join-Path $backup 'config-before.json'),$configBefore)
     [IO.File]::WriteAllBytes((Join-Path $backup 'Update.Engine.ps1'),$engineBefore)
     [IO.File]::WriteAllBytes((Join-Path $backup 'Gateway.ps1'),$gatewayBefore)
+    if($releaseBootstrap){[IO.File]::WriteAllBytes((Join-Path $backup 'Updater.ps1'),$updaterBefore)}
     Write-UpdateJson (Join-Path $backup 'inbox-before.json') @{packages=$inboxBefore;entries=$inboxBefore.Count;limit=16}
-    $markerHash=$null;$changed=$false
+    $markerHash=$null;$changed=$false;$releaseCoreCreated=$false
     try{
         Disable-ScheduledTask -TaskName GsoClientLab-Updater -TaskPath '\'|Out-Null
         if(-not (Get-UpdaterTaskVerification (Get-ScheduledTask -TaskName GsoClientLab-Updater -TaskPath '\') 'Disabled').passed){throw 'Updater did not become disabled.'}
@@ -96,9 +115,19 @@ function Invoke-LabEngineMigration([string]$Root,[string]$Lab,[string]$Package,$
         Publish-UpdateState $Root $config $state
         Set-MigrationBytes $enginePath $engineAfter
         if($Expected.gatewayBeforeSha256 -cne $Expected.gatewayAfterSha256){Set-MigrationBytes $gatewayPath $gatewayAfter}
+        if($releaseBootstrap){
+            $stream=[IO.File]::Open($releaseCorePath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+            $releaseCoreCreated=$true
+            try{$stream.Write($releaseCore,0,$releaseCore.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+            Set-MigrationBytes $updaterPath $updaterAfter
+            $config|Add-Member -NotePropertyName releasePublicKeyXml -NotePropertyValue $Expected.releasePublicKeyXml
+            $config|Add-Member -NotePropertyName releaseSequence -NotePropertyValue 0
+            $config.trustedFiles=@($config.trustedFiles)+@([pscustomobject]@{name='Release.Core.ps1';sha256=$Expected.releaseCoreSha256})
+        }
         foreach($entry in $config.trustedFiles){
             if($entry.name -ceq 'Update.Engine.ps1'){$entry.sha256=$Expected.engineAfterSha256}
             if($entry.name -ceq 'Gateway.ps1'){$entry.sha256=$Expected.gatewayAfterSha256}
+            if($releaseBootstrap -and $entry.name -ceq 'Updater.ps1'){$entry.sha256=$Expected.updaterAfterSha256}
         }
         $config.enabled=$true
         Set-MigrationBytes $configPath ([Text.Encoding]::UTF8.GetBytes(($config|ConvertTo-Json -Depth 12 -Compress)))
@@ -117,6 +146,7 @@ function Invoke-LabEngineMigration([string]$Root,[string]$Lab,[string]$Package,$
         Publish-UpdateState $Root $config $state
         $inventory=Get-UpdateInboxInventory $Root $config $state;$null=$inventory.Remove('candidates')
         $result=@{id=$Expected.id;status='engine_migrated';engineSha256=$Expected.engineAfterSha256;gatewaySha256=$Expected.gatewayAfterSha256;inboxBefore=$inboxBefore.Count;inbox=$inventory;sequence=[int]$state.sequence;revision=[int]$state.revision;policyPreserved=$true;runnerPreserved=$true;tasksPreserved=$true;systemTickVerified=$true;newPermissions=$false;gameLaunched=$false;utc=[DateTime]::UtcNow.ToString('o')}
+        if($releaseBootstrap){$result.engineRelease=@{sequence=0;updaterSha256=$Expected.updaterAfterSha256;releaseCoreSha256=$Expected.releaseCoreSha256}}
         Write-UpdateJson (Join-Path $backup 'result.json') $result
         return $result
     }catch{
@@ -125,7 +155,14 @@ function Invoke-LabEngineMigration([string]$Root,[string]$Lab,[string]$Package,$
         $restored=$false
         try{
             Assert-MigrationUpdaterInactive
-            if($changed){Set-MigrationBytes $enginePath $engineBefore;Set-MigrationBytes $gatewayPath $gatewayBefore;Set-MigrationBytes $configPath $configBefore;. $enginePath}
+            if($changed){
+                Set-MigrationBytes $enginePath $engineBefore
+                Set-MigrationBytes $gatewayPath $gatewayBefore
+                if($releaseBootstrap){Set-MigrationBytes $updaterPath $updaterBefore}
+                if($releaseCoreCreated){Assert-UpdatePath $Root $releaseCorePath;Remove-Item -LiteralPath $releaseCorePath}
+                Set-MigrationBytes $configPath $configBefore
+                . $enginePath
+            }
             if(Test-Path -LiteralPath (Join-Path $Root 'private\inbox-retirement-blocked.json')){throw 'Retirement evidence is retained for local reconciliation.'}
             $old=ConvertFrom-UpdateBytes $configBefore
             Assert-UpdateTrust $Root $Lab $old

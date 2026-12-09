@@ -12,7 +12,7 @@ if($expected.schema -ne 1 -or $expected.sequence -lt 1 -or $expected.revision -n
     $expected.id -cnotmatch '\A[0-9a-f-]{36}\z' -or
     $expected.policyBeforeSha256 -cnotmatch '\A[0-9A-F]{64}\z' -or
     $expected.publicKeySha256 -cnotmatch '\A[0-9A-F]{64}\z' -or
-    @($expected.trustedFiles).Count -ne 6 -or @($expected.codeHashes.PSObject.Properties).Count -ne 9 -or
+    @($expected.trustedFiles).Count -notin @(6,7) -or @($expected.codeHashes.PSObject.Properties).Count -ne 9 -or
     @($expected.terminalResults).Count -gt 8){throw 'Reviewed installation boundary differs.'}
 New-Item -ItemType Directory -Path $output|Out-Null
 foreach($name in @('Apply-Session.ps1','Session.Core.ps1','Start-Session.ps1','Start-Session.cmd')){

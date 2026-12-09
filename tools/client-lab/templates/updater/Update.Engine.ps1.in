@@ -79,16 +79,35 @@ function Get-UpdateInboxCandidate([string]$Root,$Item,$Config,$State) {
     }finally{$rsa.Dispose()}
     return @{id=$Item.BaseName;sha256=$report.sha256;reportSha256=(Get-UpdateHash $reportBytes);bytes=$bytes.Length}
 }
-function Get-UpdateInboxInventory([string]$Root,$Config,$State) {
+function Get-UpdateInboxPackageObservation([string]$Root,$Item) {
+    $entry=@{id=$Item.Name.Substring(0,36).ToLowerInvariant();status='unknown'}
+    if($Item.PSIsContainer){return $entry}
+    try{
+        $bytes=Read-UpdateBytes $Root $Item.FullName
+        $entry.sha256=Get-UpdateHash $bytes
+        $entry.bytes=$bytes.Length
+        $entry.status='present'
+    }catch{
+        $cause=$_.Exception.GetBaseException()
+        if($cause -is [IO.IOException] -and ($cause.HResult -band 0xffff) -in @(32,33)){$entry.status='writing_or_busy'}
+    }
+    return $entry
+}
+function Get-UpdateInboxInventory([string]$Root,$Config,$State,[switch]$IncludeSnapshot) {
     $inbox=Join-Path $Root 'inbox';$archive=Join-Path $Root 'private\completed-packages'
     Assert-UpdatePath $Root $inbox
-    $entries=@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object Name -CNE '_archive-maintenance.json')
+    $observedUtc=[DateTime]::UtcNow.ToString('o')
+    $entries=@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object {$_.Name -cnotin @('_archive-maintenance.json','_engine-release.json','_engine-release-confirm.json')})
     if($entries.Count -gt 16){throw 'Inbox exceeds its limit; local reconciliation required.'}
     $candidates=@()
+    $packages=@()
     foreach($item in $entries){
         Assert-UpdatePath $Root $item.FullName
         $candidate=Get-UpdateInboxCandidate $Root $item $Config $State
         if($candidate){$candidates+=$candidate}
+        if($IncludeSnapshot -and $item.Name -imatch '\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.json\z'){
+            $packages+=Get-UpdateInboxPackageObservation $Root $item
+        }
     }
     $retained=0
     if(Test-Path -LiteralPath $archive){
@@ -96,7 +115,9 @@ function Get-UpdateInboxInventory([string]$Root,$Config,$State) {
         $retained=@(Get-ChildItem -LiteralPath $archive -Force).Count
         if($retained -gt 128){throw 'Completed package archive exceeds its limit.'}
     }
-    return @{entries=$entries.Count;limit=16;eligible=$candidates.Count;protected=($entries.Count-$candidates.Count);retained=$retained;archiveLimit=128;candidates=$candidates}
+    $inventory=@{entries=$entries.Count;limit=16;eligible=$candidates.Count;protected=($entries.Count-$candidates.Count);retained=$retained;archiveLimit=128;candidates=$candidates}
+    if($IncludeSnapshot){$inventory.snapshot=@{observedUtc=$observedUtc;packages=$packages}}
+    return $inventory
 }
 function Move-UpdateCompletedPackages([string]$Root,$Config,$State) {
     $inventory=Get-UpdateInboxInventory $Root $Config $State
@@ -128,9 +149,11 @@ function Move-UpdateCompletedPackages([string]$Root,$Config,$State) {
     }
 }
 function Publish-UpdateState([string]$Root,$Config,$State,[bool]$Blocked=$false,$PendingUpdate) {
-    $inventory=Get-UpdateInboxInventory $Root $Config $State
+    $inventory=Get-UpdateInboxInventory $Root $Config $State -IncludeSnapshot
+    $snapshot=$inventory.snapshot
+    $null=$inventory.Remove('snapshot')
     $null=$inventory.Remove('candidates')
-    $publicState=@{schema=1;enabled=[bool]$Config.enabled;blocked=$Blocked;sequence=[int]$State.sequence;revision=[int]$State.revision;codeHashes=$State.codeHashes;inbox=$inventory;utc=[DateTime]::UtcNow.ToString('o')}
+    $publicState=@{schema=1;enabled=[bool]$Config.enabled;blocked=$Blocked;sequence=[int]$State.sequence;revision=[int]$State.revision;codeHashes=$State.codeHashes;inbox=$inventory;inboxSnapshot=$snapshot;utc=[DateTime]::UtcNow.ToString('o')}
     if($PendingUpdate){$publicState.pendingUpdate=$PendingUpdate}
     Write-UpdateJson (Join-Path $Root 'public\state.json') $publicState
 }
@@ -220,7 +243,7 @@ function Get-ArchiveMaintenanceDigest($Value) {
 function Get-ArchiveMaintenanceSnapshot([string]$Root,[string]$Lab,$ArchiveEntries) {
     $inbox=Join-Path $Root 'inbox'
     Assert-UpdatePath $Root $inbox
-    $items=@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object Name -CNE '_archive-maintenance.json'|Sort-Object Name -CaseSensitive)
+    $items=@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object {$_.Name -cnotin @('_archive-maintenance.json','_engine-release.json','_engine-release-confirm.json')}|Sort-Object Name -CaseSensitive)
     if($items.Count -ne 16){throw 'Expected a full normal update inbox.'}
     $entries=foreach($item in $items){
         Assert-UpdateId $item.BaseName
@@ -374,7 +397,7 @@ function Invoke-UpdateTick([string]$Root,[string]$Lab) {
     }
     $inbox=Join-Path $Root 'inbox'
     Assert-UpdatePath $Root $inbox
-    $pending=@(Get-ChildItem -LiteralPath $inbox -Filter '*.json' -File|Where-Object Name -CNE '_archive-maintenance.json'|Sort-Object Name)
+    $pending=@(Get-ChildItem -LiteralPath $inbox -Filter '*.json' -File|Where-Object {$_.Name -cnotin @('_archive-maintenance.json','_engine-release.json','_engine-release-confirm.json')}|Sort-Object Name)
     if($pending.Count -gt 16){throw 'Inbox exceeds its limit.'}
     foreach($item in $pending){
         if($item.BaseName -cnotmatch '\A[0-9a-f-]{36}\z'){continue}

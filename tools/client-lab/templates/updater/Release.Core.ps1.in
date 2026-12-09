@@ -1,0 +1,317 @@
+#requires -Version 5.1
+
+function Get-ReleaseNames { return @('Gateway.ps1','Update.Engine.ps1') }
+
+function Get-ReleasePins($Config) {
+    $pins=[ordered]@{}
+    foreach($name in (Get-ReleaseNames)){
+        $entries=@($Config.trustedFiles|Where-Object name -CEQ $name)
+        if($entries.Count -ne 1 -or $entries[0].sha256 -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Release predecessor pin differs.'}
+        $pins[$name]=$entries[0].sha256
+    }
+    return $pins
+}
+
+function Test-EngineRelease([byte[]]$Bytes,$Config,[DateTime]$Now=[DateTime]::UtcNow,[switch]$AllowExpired) {
+    if($Bytes.Length -gt 524288){throw 'Release package exceeds its limit.'}
+    $envelope=ConvertFrom-UpdateBytes $Bytes
+    Assert-UpdateShape $envelope @('manifestBase64','signatureBase64','files')
+    if($envelope.manifestBase64 -isnot [string] -or $envelope.manifestBase64.Length -gt 8192 -or
+       $envelope.signatureBase64 -isnot [string] -or $envelope.signatureBase64.Length -gt 1024){throw 'Release envelope differs.'}
+    $body=[Convert]::FromBase64String($envelope.manifestBase64)
+    $signature=[Convert]::FromBase64String($envelope.signatureBase64)
+    $rsa=New-UpdateVerifier
+    try{
+        $rsa.FromXmlString($Config.releasePublicKeyXml)
+        if(-not $rsa.PublicOnly -or $rsa.KeySize -ne 3072 -or $signature.Length -ne 384 -or
+           -not $rsa.VerifyData($body,'SHA256',$signature)){throw 'Release signature rejected.'}
+    }finally{$rsa.Dispose()}
+
+    $manifest=ConvertFrom-UpdateBytes $body
+    Assert-UpdateShape $manifest @('schema','purpose','id','target','sessionId','sequence','createdUtc','expiresUtc','before','after')
+    Assert-UpdateId $manifest.id
+    $created=Get-UpdateUtc $manifest.createdUtc
+    $expires=Get-UpdateUtc $manifest.expiresUtc
+    if($manifest.schema -ne 1 -or $manifest.purpose -cne 'gso-updater-engine-release-v1' -or
+       $manifest.target -cne $Config.target -or $manifest.sessionId -cne $Config.sessionId -or
+       -not (Test-UpdateInteger $manifest.sequence) -or $manifest.sequence -ne ([long]$Config.releaseSequence+1) -or
+       $created -gt $Now.AddSeconds(10) -or $expires -le $created -or
+       ($expires -le $Now -and -not $AllowExpired) -or $expires -gt $created.AddHours(24)){
+        throw 'Release target, sequence or time window differs.'
+    }
+
+    $names=Get-ReleaseNames
+    $pins=Get-ReleasePins $Config
+    Assert-UpdateShape $manifest.before $names
+    Assert-UpdateShape $manifest.after $names
+    Assert-UpdateShape $envelope.files $names
+    $payload=@{}
+    foreach($name in $names){
+        if($manifest.before.$name -cne $pins[$name] -or $manifest.after.$name -cnotmatch '\A[0-9A-F]{64}\z' -or
+           $envelope.files.$name -isnot [string] -or $envelope.files.$name.Length -gt 174764){throw 'Release file identity differs.'}
+        $decoded=[Convert]::FromBase64String($envelope.files.$name)
+        if($decoded.Length -lt 1 -or $decoded.Length -gt 131072 -or
+           (Get-UpdateHash $decoded) -cne $manifest.after.$name){throw 'Release payload hash differs.'}
+        $utf8=New-Object Text.UTF8Encoding($false,$true)
+        $tokens=$null;$errors=$null
+        [void][Management.Automation.Language.Parser]::ParseInput($utf8.GetString($decoded),[ref]$tokens,[ref]$errors)
+        if($errors.Count){throw 'Release PowerShell syntax differs.'}
+        $payload[$name]=$decoded
+    }
+    if($manifest.after.'Gateway.ps1' -ceq $pins['Gateway.ps1'] -and
+       $manifest.after.'Update.Engine.ps1' -ceq $pins['Update.Engine.ps1']){throw 'Release does not change either component.'}
+    return @{manifest=$manifest;payload=$payload;sha256=(Get-UpdateHash $Bytes)}
+}
+
+function Save-ReleaseSlot([string]$Root,[string]$Name,[byte[]]$Bytes) {
+    $inbox=Join-Path $Root 'inbox'
+    Assert-UpdatePath $Root $inbox
+    $stream=[IO.File]::Open((Join-Path $inbox $Name),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{$stream.Write($Bytes,0,$Bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+}
+
+function Invoke-ReleaseGateway([string]$Root,$Config,[string]$Command) {
+    $match=[regex]::Match($Command,'\Aupdate-release-(status|stage|confirm) ([0-9a-f-]{36})(?: ([0-9A-F]+))?\z')
+    if(-not $match.Success){throw 'Unsupported engine release operation.'}
+    $operation=$match.Groups[1].Value
+    $id=$match.Groups[2].Value
+    $argument=$match.Groups[3].Value
+    Assert-UpdateId $id
+    $receipt=Join-Path $Root ('public\release-'+$id+'.json')
+    if($operation -ceq 'status'){
+        if($argument){throw 'Release status accepts an ID only.'}
+        if(Test-Path -LiteralPath $receipt){return Read-UpdateJson $Root $receipt}
+        return @{id=$id;status='not_reported'}
+    }
+    if($operation -ceq 'confirm'){
+        if($argument -cnotmatch '\A[0-9A-F]{64}\z'){throw 'Release confirmation requires the package digest.'}
+        $trial=Read-UpdateJson $Root $receipt
+        if($trial.id -cne $id -or $trial.status -cne 'trial_ready' -or $trial.sha256 -cne $argument -or
+           (Get-UpdateUtc $trial.confirmByUtc) -le [DateTime]::UtcNow){throw 'Release trial confirmation differs.'}
+        $bytes=[Text.Encoding]::UTF8.GetBytes((@{id=$id;sha256=$argument}|ConvertTo-Json -Compress))
+        Save-ReleaseSlot $Root '_engine-release-confirm.json' $bytes
+        return @{id=$id;status='confirmation_staged';sha256=$argument}
+    }
+
+    if($argument -cnotmatch '\A[1-9][0-9]{0,5}\z' -or [int]$argument -gt 524288 -or (Test-Path -LiteralPath $receipt)){
+        throw 'Release staging length or identity differs.'
+    }
+    $state=Read-UpdateJson $Root (Join-Path $Root 'public\state.json')
+    if(-not $Config.enabled -or -not $state.enabled -or $state.blocked){throw 'Updater is unavailable for staging.'}
+    $bytes=Read-GatewayPackage ([Console]::In) ([int]$argument)
+    $release=Test-EngineRelease $bytes $Config
+    if($release.manifest.id -cne $id){throw 'Release staging identity differs.'}
+    Save-ReleaseSlot $Root '_engine-release.json' $bytes
+    return @{id=$id;status='staged';sha256=$release.sha256}
+}
+
+function Assert-ReleaseTrust([string]$Root,$Config) {
+    foreach($path in @($Root,(Join-Path $Root 'bin'),(Join-Path $Root 'bin\config.json'),(Join-Path $Root 'private'),(Join-Path $Root 'public'))){
+        Assert-UpdatePath $Root $path
+        Assert-UpdateWritableOnlyByAdmin $path
+    }
+    $names='Gateway.Input.ps1,Gateway.ps1,Release.Core.ps1,Task-Budget.ps1,Update.Common.ps1,Update.Engine.ps1,Updater.ps1'
+    if((@($Config.trustedFiles.name|Sort-Object)-join ',') -cne $names){throw 'Unexpected engine release trust set.'}
+    foreach($entry in $Config.trustedFiles){
+        $path=Join-Path $Root ('bin\'+$entry.name)
+        Assert-UpdateWritableOnlyByAdmin $path
+        if((Get-UpdateHash (Read-UpdateBytes $Root $path)) -cne $entry.sha256){throw 'Engine release trust changed.'}
+    }
+}
+
+function Assert-ReleaseIdle([string]$Root,[string]$Lab) {
+    Assert-UpdateWorkerIdle
+    foreach($relative in 'private\active.json','private\inbox-retirement-blocked.json','private\archive-maintenance-active.json','inbox\_archive-maintenance.json'){
+        if(Test-Path -LiteralPath (Join-Path $Root $relative)){throw 'An existing updater operation requires reconciliation.'}
+    }
+    if(Test-Path -LiteralPath (Join-Path $Lab 'maintenance-revision-07.json')){throw 'An existing lab maintenance operation requires reconciliation.'}
+    foreach($item in (Get-ChildItem -LiteralPath (Join-Path $Root 'inbox') -Force)){
+        if($item.Name -cin @('_engine-release.json','_engine-release-confirm.json')){continue}
+        Assert-UpdateId $item.BaseName
+        if($item.PSIsContainer -or $item.Extension -cne '.json'){throw 'Unknown inbox entry.'}
+        $receipt=Read-UpdateJson $Root (Join-Path $Root ('public\'+$item.Name))
+        if($receipt.id -cne $item.BaseName -or $receipt.status -cnotin @('installed','rejected_preflight','rolled_back')){
+            throw 'An existing staged update is not terminal.'
+        }
+    }
+}
+
+function Set-ReleaseFile([string]$Root,[string]$Path,[byte[]]$Bytes) {
+    Assert-UpdatePath $Root $Path
+    Assert-UpdateWritableOnlyByAdmin $Path
+    # The protected transaction record and verified backup precede every file replacement.
+    $temporary=$Path+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+    $stream=[IO.File]::Open($temporary,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{$stream.Write($Bytes,0,$Bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+    [IO.File]::Replace($temporary,$Path,[System.Management.Automation.Language.NullString]::Value)
+    if((Get-UpdateHash (Read-UpdateBytes $Root $Path)) -cne (Get-UpdateHash $Bytes)){throw 'Release write verification failed.'}
+}
+
+function Publish-ReleaseReceipt([string]$Root,$Claim,[string]$Status) {
+    $receipt=@{id=$Claim.id;status=$Status;sequence=$Claim.sequence;sha256=$Claim.sha256;confirmByUtc=$Claim.confirmByUtc;
+        files=$(if($Status -ceq 'rolled_back'){$Claim.before}else{$Claim.after});utc=[DateTime]::UtcNow.ToString('o')}
+    Write-UpdateJson (Join-Path $Root ('public\release-'+$Claim.id+'.json')) $receipt
+}
+
+function Remove-TerminalReleaseConfirmation([string]$Root) {
+    $path=Join-Path $Root 'inbox\_engine-release-confirm.json'
+    if(-not (Test-Path -LiteralPath $path)){return}
+    try{
+        $bytes=Read-UpdateBytes $Root $path 4096
+        $confirmation=ConvertFrom-UpdateBytes $bytes
+        Assert-UpdateShape $confirmation @('id','sha256')
+        Assert-UpdateId $confirmation.id
+        $receipt=Read-UpdateJson $Root (Join-Path $Root ('public\release-'+$confirmation.id+'.json'))
+        if($receipt.id -cne $confirmation.id -or $receipt.status -cnotin @('installed','rolled_back') -or
+           $receipt.sha256 -cne $confirmation.sha256 -or
+           (Get-UpdateHash (Read-UpdateBytes $Root $path 4096)) -cne (Get-UpdateHash $bytes)){return}
+        Remove-Item -LiteralPath $path
+    }catch{ }
+}
+
+function Complete-EngineRelease([string]$Root,[string]$Lab,$Claim,[bool]$Commit) {
+    if((Get-UpdateHash (Read-UpdateBytes $Root (Join-Path $Root 'private\state.json'))) -cne $Claim.stateSha256 -or
+       (Get-UpdateHash (Read-UpdateBytes $Lab (Join-Path $Lab 'policy.json'))) -cne $Claim.policySha256){
+        throw 'Runner state or lab policy changed during the engine trial.'
+    }
+    $marker=Join-Path $Lab 'maintenance-revision-06.json'
+    if(Test-Path -LiteralPath $marker){
+        if((Get-UpdateHash (Read-UpdateBytes $Lab $marker 4096)) -cne $Claim.markerSha256){throw 'Engine release maintenance marker changed.'}
+    }elseif($Claim.phase -cnotin @('installing','committed','restored')){
+        throw 'Engine release maintenance marker is missing.'
+    }
+
+    $active=Join-Path $Root 'private\engine-release-active.json'
+    $configPath=Join-Path $Root 'bin\config.json'
+    if($Commit){
+        $config=Read-UpdateJson $Root $configPath
+        Assert-ReleaseTrust $Root $config
+        $pins=Get-ReleasePins $config
+        foreach($name in (Get-ReleaseNames)){if($pins[$name] -cne $Claim.after.$name){throw 'Trial component changed.'}}
+        $config.releaseSequence=$Claim.sequence
+        Write-UpdateJson $configPath $config
+        $Claim.phase='committed'
+        Write-UpdateJson $active $Claim
+        Publish-ReleaseReceipt $Root $Claim 'installed'
+    }else{
+        $backup=Join-Path $Root ('private\engine-release-'+$Claim.id)
+        Assert-UpdateWritableOnlyByAdmin $backup
+        $configBytes=Read-UpdateBytes $Root (Join-Path $backup 'config.json') 65536
+        if((Get-UpdateHash $configBytes) -cne $Claim.configBeforeSha256){throw 'Release configuration backup changed.'}
+        $files=@{}
+        foreach($name in (Get-ReleaseNames)){
+            $files[$name]=Read-UpdateBytes $Root (Join-Path $backup $name) 131072
+            if((Get-UpdateHash $files[$name]) -cne $Claim.before.$name){throw 'Release file backup changed.'}
+        }
+        foreach($name in (Get-ReleaseNames)){Set-ReleaseFile $Root (Join-Path $Root ('bin\'+$name)) $files[$name]}
+        Set-ReleaseFile $Root $configPath $configBytes
+        Assert-ReleaseTrust $Root (ConvertFrom-UpdateBytes $configBytes)
+        $Claim.phase='restored'
+        Write-UpdateJson $active $Claim
+        Publish-ReleaseReceipt $Root $Claim 'rolled_back'
+    }
+
+    $slot=Join-Path $Root 'inbox\_engine-release.json'
+    if(Test-Path -LiteralPath $slot){
+        if((Get-UpdateHash (Read-UpdateBytes $Root $slot 524288)) -cne $Claim.sha256){throw 'Staged engine release changed.'}
+        Remove-Item -LiteralPath $slot
+    }
+    Remove-TerminalReleaseConfirmation $Root
+    if(Test-Path -LiteralPath $marker){Remove-Item -LiteralPath $marker}
+    Remove-Item -LiteralPath $active
+}
+
+function Invoke-EngineReleaseTick([string]$Root,[string]$Lab,$Config,[DateTime]$Now=[DateTime]::UtcNow) {
+    $active=Join-Path $Root 'private\engine-release-active.json'
+    if(Test-Path -LiteralPath $active){
+        $claim=Read-UpdateJson $Root $active
+        Assert-UpdateId $claim.id
+        if($claim.phase -cin @('committing','committed')){Complete-EngineRelease $Root $Lab $claim $true;return $true}
+        if($claim.phase -ceq 'installing' -or $claim.phase -ceq 'restored' -or (Get-UpdateUtc $claim.confirmByUtc) -le $Now){
+            Complete-EngineRelease $Root $Lab $claim $false
+            return $true
+        }
+        if($claim.phase -cne 'trial'){throw 'Unknown updater engine release state.'}
+        $path=Join-Path $Root 'inbox\_engine-release-confirm.json'
+        if(Test-Path -LiteralPath $path){
+            $confirmed=$null
+            try{$confirmed=Read-UpdateJson $Root $path 4096;Assert-UpdateShape $confirmed @('id','sha256')}
+            catch{$confirmed=$null}
+            if($confirmed -and $confirmed.id -ceq $claim.id -and $confirmed.sha256 -ceq $claim.sha256){
+                $claim.phase='committing'
+                Write-UpdateJson $active $claim
+                Complete-EngineRelease $Root $Lab $claim $true
+                return $true
+            }
+        }
+        Publish-ReleaseReceipt $Root $claim 'trial_ready'
+        return $true
+    }
+
+    Remove-TerminalReleaseConfirmation $Root
+    $slot=Join-Path $Root 'inbox\_engine-release.json'
+    if(-not (Test-Path -LiteralPath $slot)){return $false}
+    if(-not $Config.enabled){return $false}
+    Assert-ReleaseTrust $Root $Config
+    try{$release=Test-EngineRelease (Read-UpdateBytes $Root $slot 524288) $Config $Now -AllowExpired}
+    catch{return $false}
+    $manifest=$release.manifest
+    $receipt=Join-Path $Root ('public\release-'+$manifest.id+'.json')
+    $backup=Join-Path $Root ('private\engine-release-'+$manifest.id)
+    if((Test-Path -LiteralPath $receipt) -or (Test-Path -LiteralPath $backup)){return $false}
+    if((Get-UpdateUtc $manifest.expiresUtc) -le $Now){
+        if((Get-UpdateHash (Read-UpdateBytes $Root $slot 524288)) -cne $release.sha256){return $false}
+        Write-UpdateJson $receipt @{id=$manifest.id;status='expired';sha256=$release.sha256;utc=$Now.ToString('o')}
+        Remove-Item -LiteralPath $slot
+        return $true
+    }
+    $marker=Join-Path $Lab 'maintenance-revision-06.json'
+    if(Test-Path -LiteralPath $marker){return $true}
+    . (Join-Path $Root 'bin\Update.Engine.ps1')
+    try{Assert-ReleaseIdle $Root $Lab}catch{return $false}
+    Assert-UpdateTrust $Root $Lab $Config
+    $stateBytes=Read-UpdateBytes $Root (Join-Path $Root 'private\state.json')
+    $state=ConvertFrom-UpdateBytes $stateBytes
+    $policyHash=Get-UpdateHash (Read-UpdateBytes $Lab (Join-Path $Lab 'policy.json'))
+    $configPath=Join-Path $Root 'bin\config.json'
+    $configBytes=Read-UpdateBytes $Root $configPath 65536
+    New-Item -ItemType Directory -Path $backup|Out-Null
+    Assert-UpdateWritableOnlyByAdmin $backup
+    [IO.File]::WriteAllBytes((Join-Path $backup 'config.json'),$configBytes)
+    foreach($name in (Get-ReleaseNames)){
+        $before=Read-UpdateBytes $Root (Join-Path $Root ('bin\'+$name)) 131072
+        if((Get-UpdateHash $before) -cne $manifest.before.$name){throw 'Engine release predecessor changed.'}
+        [IO.File]::WriteAllBytes((Join-Path $backup $name),$before)
+    }
+    $markerBytes=[Text.Encoding]::UTF8.GetBytes((@{id=$manifest.id;reason='engine-release'}|ConvertTo-Json -Compress))
+    $confirmBy=(Get-UpdateUtc $manifest.expiresUtc)
+    if($confirmBy -gt $Now.AddMinutes(5)){$confirmBy=$Now.AddMinutes(5)}
+    $claim=[pscustomobject]@{id=$manifest.id;sequence=$manifest.sequence;sha256=$release.sha256;phase='installing';
+        before=$manifest.before;after=$manifest.after;markerSha256=(Get-UpdateHash $markerBytes);
+        configBeforeSha256=(Get-UpdateHash $configBytes);stateSha256=(Get-UpdateHash $stateBytes);policySha256=$policyHash;
+        confirmByUtc=$confirmBy.ToString('o')}
+    Write-UpdateJson $active $claim
+    try{
+        $stream=[IO.File]::Open($marker,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+        try{$stream.Write($markerBytes,0,$markerBytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+        Assert-ReleaseIdle $Root $Lab
+        foreach($entry in $Config.trustedFiles){
+            if($entry.name -cin (Get-ReleaseNames)){
+                Set-ReleaseFile $Root (Join-Path $Root ('bin\'+$entry.name)) $release.payload[$entry.name]
+                $entry.sha256=$manifest.after.($entry.name)
+            }
+        }
+        Write-UpdateJson $configPath $Config
+        Assert-ReleaseTrust $Root $Config
+        Remove-Item Function:\Invoke-UpdateTick
+        . (Join-Path $Root 'bin\Update.Engine.ps1')
+        Invoke-UpdateTick $Root $Lab
+        $published=Read-UpdateJson $Root (Join-Path $Root 'public\state.json')
+        if(-not $published.enabled -or -not $published.blocked -or $published.sequence -ne $state.sequence -or
+           (Get-UpdateUtc $published.utc) -lt $Now){throw 'Engine trial did not produce fresh held state.'}
+        $claim.phase='trial'
+        Write-UpdateJson $active $claim
+        Publish-ReleaseReceipt $Root $claim 'trial_ready'
+    }catch{Complete-EngineRelease $Root $Lab $claim $false}
+    return $true
+}

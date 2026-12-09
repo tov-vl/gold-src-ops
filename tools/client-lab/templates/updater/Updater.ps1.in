@@ -1,7 +1,18 @@
 #requires -Version 5.1
-# Fixed SYSTEM entry point. No uploaded code, installer, path or command is executed.
+# Fixed SYSTEM entry point. The protected release core owns admission and rollback.
 . (Join-Path $PSScriptRoot 'Update.Common.ps1')
 . (Join-Path $PSScriptRoot 'Task-Budget.ps1')
-. (Join-Path $PSScriptRoot 'Update.Engine.ps1')
 if([Security.Principal.WindowsIdentity]::GetCurrent().User.Value -cne 'S-1-5-18'){throw 'SYSTEM task required.'}
-Invoke-UpdateTick 'C:\ProgramData\GsoClientLabUpdater' 'C:\ProgramData\GsoClientLab'
+$root='C:\ProgramData\GsoClientLabUpdater'
+$lab='C:\ProgramData\GsoClientLab'
+$config=Read-UpdateJson $root (Join-Path $PSScriptRoot 'config.json')
+if($config.PSObject.Properties['releasePublicKeyXml']){
+    $core=Join-Path $PSScriptRoot 'Release.Core.ps1'
+    $pin=@($config.trustedFiles|Where-Object name -CEQ 'Release.Core.ps1')
+    Assert-UpdateWritableOnlyByAdmin $core
+    if($pin.Count -ne 1 -or (Get-UpdateHash (Read-UpdateBytes $root $core)) -cne $pin[0].sha256){throw 'Protected release core identity differs.'}
+    . $core
+    if(Invoke-EngineReleaseTick $root $lab $config){return}
+}
+. (Join-Path $PSScriptRoot 'Update.Engine.ps1')
+Invoke-UpdateTick $root $lab

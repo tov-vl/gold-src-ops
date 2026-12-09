@@ -37,9 +37,28 @@ a permanent reconciliation marker. Subsequent ticks report blocked and do not
 retry retirement or process another update. No automatic queue drain or replay
 is introduced. Active client requests/results/images are outside this operation.
 
-The published updater state adds only aggregate inbox/archive counts. It does
-not expose package payloads, paths, signing material or host configuration.
+The general `update-status` response publishes aggregate inbox/archive counts.
 Gateway capacity rejection has the distinct phase `inbox-capacity`.
+
+## Reconcile a staging timeout by package ID
+
+Run `update-status <id>` through the existing SSH gateway. A terminal receipt
+keeps its existing fields and takes precedence. Without a receipt the response
+keeps `status=not_reported` and reports the last SYSTEM inbox observation for
+the requested ID in `inbox`.
+
+| `inbox.status` | Meaning |
+| --- | --- |
+| `present` | The updater read the file and reports `bytes`, `sha256` and `observedUtc`. Compare the first two with the original package. Installation still requires a terminal receipt. |
+| `writing_or_busy` | A file existed at `observedUtc`, but its write or lock prevented a complete read. Wait for a later observation before comparing the hash. |
+| `absent` | The ID was absent at `observedUtc`. Use an observation taken after the staging attempt to reconcile it. An upload can arrive after the observation. |
+| `unknown` | The updater could not verify the file, or the snapshot was missing, invalid or more than 120 seconds old. |
+
+The gateway keeps its existing directory permissions and exposes no list of
+package IDs or contents over SSH. A stable file hash identifies the bytes seen
+by the updater. The normal install path still validates the signature and the
+manifest. Preserve the original dispatch record and reconcile uncertain staging
+before considering a separate delivery attempt.
 
 ## Local adoption
 
@@ -56,9 +75,15 @@ trust set, signing-key pin, runner and policy, current user/session and unchange
 task definitions before mutation. An old, changed or previously attempted
 migration is rejected.
 
+For the inbox observation change, a local administrator must reconcile any
+unresolved inbox file before adoption. The migration preflight requires a
+terminal receipt for every inbox file and stops before replacing either script
+when a receipt is missing. The first successful updater tick publishes the
+snapshot used by the new exact-ID status response.
+
 One local `Start-Update.cmd` invocation requests UAC. It records a permanent
-claim, saves the two previous binaries and config, disables only the existing
-updater task, installs the two replacements and restores the task. A fresh
+claim, backs up the replaced scripts and config, disables the existing updater
+task during replacement and then restores the task. A fresh
 successful SYSTEM tick must complete. Failure restores the recorded binaries
 and config when safe; uncertain retirement remains blocked for reconciliation.
 No general shell, new task, account, permission, service or network rule is added.
@@ -70,6 +95,70 @@ runner hashes, enabled/unblocked state, actual capacity and retained public
 results/images. Only then prepare a new signed runner package. Baseline timing
 repair and fresh RU/EN weapons trials remain separate gates; maintenance does
 not accept the four loading screens or authorize replay of their request.
+
+## Enroll autonomous engine releases
+
+The local recovery builder accepts `-ReleasePublicKeyPath` with a separate
+RSA 3072 public key. One local migration installs the inbox observation change
+and enrolls the release key. It also installs `Release.Core.ps1` and the fixed
+SYSTEM launcher at the existing task path. The current runner key, SSH entry
+point, scheduled tasks and runner sequence remain in place. The bootstrap
+backs up the old launcher and removes the newly enrolled core if adoption
+fails.
+
+Generate and store the release key on the controller using
+`New-EngineReleaseKey.ps1` in the generated kit. Store the private part in the
+controller's protected key directory. Only its public part goes into the
+local bootstrap package. Independently verify the bootstrap ZIP and keep the
+receipt after the one-time administrator run. General `update-status` then
+reports the enrolled key fingerprint and the installed Gateway/Engine pins
+under `engineRelease`. The initial engine release sequence is zero.
+
+For each reviewed engine update, save a fresh `update-status` and pass it to
+`New-EngineReleasePackage.ps1`. Its component directory must contain
+`Gateway.ps1` and `Update.Engine.ps1`. The signed envelope binds these two
+files and their predecessor hashes to the laptop, session, engine sequence and
+expiration. The ordinary runner key cannot authorize this envelope.
+
+1. Send the reviewed package once using
+   `Invoke-FramedUpdate.ps1 -Operation release-stage -Id <id> -PackagePath <file>`.
+2. Read `-Operation release-status -Id <id>` until it reports `trial_ready`.
+   Check its digest, component hashes, and the fresh general status of the
+   gateway. The trial holds runner work under the existing maintenance marker.
+3. Before `confirmByUtc`, run
+   `-Operation release-confirm -Id <id> -Sha256 <package-digest>` once. The
+   controller independently compares the trial with the fresh general status
+   before submitting the confirmation. Wait for `installed` and a later
+   healthy general status with the expected engine sequence and both hashes.
+
+The protected launcher keeps the old configuration and component bytes. A
+failed trial or an unconfirmed trial restores the old files before normal work
+resumes. Preserve the staged digest and use the exact ID to reconcile an
+uncertain stage or confirmation. If the launcher, key or protected data needs
+recovery, use the reviewed local administrator procedure. Remote engine
+packages cannot replace the launcher or enroll keys.
+
+## Engine release target acceptance on 2026-12-09
+
+The client lab installed the reviewed bootstrap through one local
+administrator run. The receipt confirmed a successful SYSTEM tick and
+preserved policy, task definitions and runner. Independent SSH status matched
+the release key fingerprint and both installed component hashes. An exact-ID
+query for the earlier timed-out stage reported `status=not_reported` and
+`inbox.status=absent` from a fresh SYSTEM observation.
+
+One separately signed pilot exercised staging, trial, confirmation and the
+terminal receipt through the existing SSH connection. The trial added one
+trailing newline to the Gateway script and preserved the Engine bytes. A later
+successful tick published engine release sequence 1 and both expected SHA-256
+values. All nine runner hashes and its sequence matched the predecessor.
+CS remained closed. The earlier timed-out package was not resent.
+
+The isolated tests exercised rejection of the runner signature, altered
+payloads, wrong predecessors and duplicate confirmation, plus rollback after
+an engine failure, an interrupted trial and a missed confirmation. The live
+pilot accepted the successful path. Keep the bootstrap and pilot receipts in
+the private operator record.
 
 ## Verification state
 
@@ -121,11 +210,10 @@ no weapons input capability was enabled. No game, addon, production, account,
 credential, firewall or task-definition change occurred. Neither the refused
 rollback nor the failed game request was resent.
 
-Updater recovery and fresh signed staging are accepted. The weapons baseline
-remains unaccepted and held: readiness synchronization and newly frozen native
-trials are the next separate gates. Updating privileged updater code still
-requires the reviewed local administrator path; ordinary permitted runner
-updates use the restored signed channel.
+Updater recovery and fresh signed staging were accepted at this milestone.
+The weapons baseline remained held pending readiness synchronization and new
+native trials. Privileged updater changes used the reviewed local administrator
+path until the later [engine release enrollment](#enroll-autonomous-engine-releases).
 
 ## Remote archive capacity maintenance
 
