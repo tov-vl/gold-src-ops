@@ -658,6 +658,12 @@ function New-LabGunsProgram($Job) {
             'alias gso_lab_continuity_request "alias gso_lab_continuity_request; say_team /gso_lab_continuity_received; snapshot"',
             'alias gso_lab_round_ready "alias gso_lab_round_ready; snapshot"')
     }
+    if((Get-LabRejoinPhase $Job) -ceq 'map-cycle'){
+        # The private fixture admits the same Steam connection once on each map.
+        $program[0]='alias gso_lab_join "alias gso_lab_join gso_lab_cycle_join_next; jointeam 1; wait; joinclass 1"'
+        $program+='alias gso_lab_cycle_join_next "alias gso_lab_join; alias gso_lab_cycle_join_next; jointeam 1; wait; joinclass 1"'
+        $program+=@(New-LabMapCycleMarkerProgram $Job)
+    }
     return ($program -join "`r`n")+"`r`n"
 }
 

@@ -153,7 +153,7 @@ foreach ($requestFile in @(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') 
         $ownsConfig = $true
         try { $bytes = [Text.Encoding]::ASCII.GetBytes($program); $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
         $isGuns=$job.action -ceq 'capture-guns' -or ($job.action -ceq 'verify-panel' -and $job.panel -ceq 'guns')
-        if($isGuns){Assert-LabGunsBindings $policy.gameRoot}
+        if($isGuns -and !$mapCycle){Assert-LabGunsBindings $policy.gameRoot}
         $logCheckpoint=Get-LabLogCheckpoint $policy.steamRoot
         Assert-LabLease $policy
         $desktop=(Get-LabJobDesktopObservation $Root $policy $job).code

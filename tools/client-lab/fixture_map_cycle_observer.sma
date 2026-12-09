@@ -4,6 +4,7 @@
 new g_map[32];
 new bool:g_spawned[MAX_PLAYERS + 1], bool:g_moved[MAX_PLAYERS + 1];
 new g_origin[MAX_PLAYERS + 1][3];
+const SPAWN_ACK_TASK = 4200;
 
 public plugin_init()
 {
@@ -33,6 +34,7 @@ public client_disconnected(id)
     g_spawned[id] = false;
     g_moved[id] = false;
     remove_task(id);
+    remove_task(SPAWN_ACK_TASK + id);
 }
 
 bool:AuthorizedFixturePlayer(id)
@@ -58,6 +60,15 @@ public ObserveSpawn(id)
     get_user_weapons(id, guns, count);
     for (new index; index < count; index++) { mask |= 1 << guns[index]; }
     Observe(id, "spawn", mask, 1);
+    set_task(0.35, "AcknowledgeSpawn", SPAWN_ACK_TASK + id);
+}
+
+public AcknowledgeSpawn(task)
+{
+    new id = task - SPAWN_ACK_TASK;
+    if (!g_spawned[id] || !AuthorizedFixturePlayer(id)) { return; }
+    if (equal(g_map, "de_inferno")) { client_cmd(id, "gso_lab_cycle_first"); }
+    if (equal(g_map, "de_dust2")) { client_cmd(id, "gso_lab_cycle_next"); }
 }
 
 public ObserveMaps(id)
@@ -76,6 +87,7 @@ public ConfirmMaps(id)
     {
         // The second row is de_inferno in the validated five-map cycle.
         Observe(id, "maps", 0, 5);
+        client_cmd(id, "gso_lab_cycle_maps");
     }
 }
 
@@ -83,7 +95,9 @@ public ObserveTimeLeft(id)
 {
     if (AuthorizedFixturePlayer(id) && equal(g_map, "de_inferno"))
     {
-        Observe(id, "timeleft", 0, get_timeleft());
+        new seconds = get_timeleft();
+        Observe(id, "timeleft", 0, seconds);
+        if (seconds >= 45 && seconds <= 365) { client_cmd(id, "gso_lab_cycle_time"); }
     }
     return PLUGIN_CONTINUE;
 }
@@ -103,5 +117,6 @@ public ObserveMovement(id)
     {
         g_moved[id] = true;
         Observe(id, "moved", 0, distance);
+        client_cmd(id, "gso_lab_cycle_move");
     }
 }

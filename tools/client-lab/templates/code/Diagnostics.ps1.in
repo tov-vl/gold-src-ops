@@ -667,8 +667,10 @@ function Assert-LabDesktopRequest([string]$Root,$Policy,[string]$Id) {
         if(!$rendererEnabled){throw 'First-spawn requires its bound console log.'}
         Assert-LabPanelPolicy $Policy
         Assert-LabInteractionBindings $Policy.gameRoot -FirstSpawn
+    }elseif((Get-LabRejoinPhase $job) -ceq 'map-cycle'){
+        if(!$rendererEnabled){throw 'Map cycle requires its bound console log.'}
+        Assert-LabInteractionBindings $Policy.gameRoot -MapCycle
     }else{
-        if((Get-LabRejoinPhase $job) -ceq 'map-cycle' -and !$rendererEnabled){throw 'Map cycle requires its bound console log.'}
         if((Get-LabInteractionPanel $job) -ceq 'guns'){Assert-LabGunsBindings $Policy.gameRoot}
         Assert-LabInteractionBindings $Policy.gameRoot
     }

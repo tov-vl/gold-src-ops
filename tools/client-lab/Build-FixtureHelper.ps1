@@ -40,7 +40,7 @@ if($LASTEXITCODE -ne 0){throw 'Fixture helper compilation failed.'}
 $hash=(Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
 $expected=if($Continuity){'8ED394B7E437F4A484A5F48DF180E7B1F20F4D136B79A429D0E5BDF7832D6A84'}
     elseif($SteamObserver){'7B4D6352450FF5854E82D3BE944709EAF3505121601B10F966B813C06A7FE94A'}
-    elseif($MapCycleObserver){'31EF6631E53E8C63BFE7B865655D0DF37BFE3704C8FBCCABC661DFBE02E4603E'}
+    elseif($MapCycleObserver){'9E0398AA54982D5BB9E835D27596DFFD1C030CF38C3F8A4FDBB30AB5C355882A'}
     elseif(-not ($MenuTest -or $AmmoTest -or $ContinuityTest -or $SteamObserverTest -or $MapCycleObserver)){'37EE8A8DD9BA1D6B36A7C172AF8ED4ECC0C2AEEBF84154CF44026D4C3E743612'}
 if($expected -and $hash -cne $expected){throw 'Fixture helper differs from the reviewed source pin; do not use the output.'}
 @{status='compiled-not-installed';sha256=$hash;runtimeChanged=$false;downloaded=$false}|ConvertTo-Json
