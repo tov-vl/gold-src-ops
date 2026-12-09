@@ -155,6 +155,22 @@ $steamReady=@{code='ready';ownerCategory='configured_steam'}
 $script:shellSteamCalls=0
 $script:receiptHandle=$null
 $script:receiptBeforeWrite=$null
+function Read-LabSteamActivationSource($Policy,[string]$Method){
+    switch -CaseSensitive ($Method){
+        'CaptureIdleTerminalForeground' { Read-LabIdleTerminalForeground $Policy }
+        'CaptureIdleTaskbarForeground' { Read-LabIdleTaskbarForeground $Policy }
+        'CaptureIdleShellDesktopForeground' { Read-LabIdleShellDesktopForeground $Policy }
+        default { throw 'Unexpected native capture method.' }
+    }
+}
+function Invoke-LabSteamActivation($Policy,[long[]]$Expected,$Target,[string]$Method){
+    switch -CaseSensitive ($Method){
+        'RequestSteamFocusFromIdleTerminal' { Invoke-LabTerminalSteamWindow $Policy $Expected $Target }
+        'RequestSteamFocusFromIdleTaskbar' { Invoke-LabTaskbarSteamWindow $Policy $Expected $Target }
+        'RequestSteamFocusFromShellDesktop' { Invoke-LabShellDesktopSteamWindow $Policy $Expected $Target }
+        default { throw 'Unexpected native activation method.' }
+    }
+}
 function Read-LabIdleShellDesktopForeground($Policy){if($case -cne 'input_recent'){29;51;200}}
 function Invoke-LabShellDesktopSteamWindow($Policy,[long[]]$Expected,$Target){
     Assert-DesktopTest ($Expected[0] -eq 29 -and $Target.window -eq 303) 'Unexpected shell desktop or target.'
@@ -176,7 +192,7 @@ foreach($case in 'other_window','locked_desktop','input_recent','foreign_owner',
     'steam_activation_denied','desktop_not_ready','ready','already_steam','web_helper_ready','web_helper_unverified'){
     $script:authorizedOwner=$case -cne 'foreign_owner'
     $initial=switch($case){
-        'other_window' {$busy}
+        'other_window' {@{code='desktop_busy';ownerCategory='other_application'}}
         'locked_desktop' {@{code='desktop_unavailable';ownerCategory='not_observed'}}
         'already_steam' {$steamReady}
         default {$ready}
@@ -243,6 +259,51 @@ foreach($case in 'web_helper_ready','taskbar_menu','input_recent','foreign_owner
     }
     if($case -ceq 'source_changed'){
         Assert-DesktopTest (!$receipt.actionIssued -and $receipt.nativeResult -ceq 'source_or_input_changed') 'Changing input or focus must not issue an action.'
+    }
+}
+$script:terminalSteamCalls=0
+function Read-LabIdleTerminalForeground($Policy){
+    if($case -cne 'input_recent'){37;51;220}
+}
+function Invoke-LabTerminalSteamWindow($Policy,[long[]]$Expected,$Target){
+    Assert-DesktopTest (($Expected -join ',') -ceq '37,51,220' -and $Target.window -eq 303) 'Unexpected Terminal source or Steam window.'
+    $script:terminalSteamCalls++
+    switch -CaseSensitive ($case){
+        'source_changed' { return 'source_or_input_changed' }
+        'windows_denied' { return 'windows_foreground_denied' }
+        'web_helper_ready' { return 'restore_requested' }
+        default { return 'accepted' }
+    }
+}
+foreach($case in 'ready','input_recent','foreign_owner','steam_window_unavailable','source_changed','windows_denied','desktop_not_ready','web_helper_ready'){
+    $script:authorizedOwner=$case -cne 'foreign_owner'
+    $script:afterAction=switch -CaseSensitive ($case){
+        'ready' { $steamReady }
+        'web_helper_ready' { @{code='desktop_busy';ownerCategory='steam_web_helper'} }
+        default { $busy }
+    }
+    $expected=switch -CaseSensitive ($case){
+        {$_ -cin @('input_recent','foreign_owner')} { 'foreground_or_idle_unverified' }
+        {$_ -cin @('source_changed','windows_denied')} { 'steam_activation_denied' }
+        'web_helper_ready' { 'ready' }
+        default { $case }
+    }
+    $attemptsBefore=$script:terminalSteamCalls
+    $minimizedBefore=$script:issued
+    $id=[guid]::NewGuid().ToString('D')
+    New-LabDesktopShowRequest $shellRoot $id -Steam
+    $null=Invoke-LabDesktopShowRequest $shellRoot $policy $busy
+    $receipt=Read-LabJson (Get-LabDesktopShowReceiptPath $shellRoot $id)
+    $shouldAttempt=$case -cin @('ready','source_changed','windows_denied','desktop_not_ready','web_helper_ready')
+    Assert-DesktopTest ($receipt.id -ceq $id -and $receipt.before -ceq 'windows_terminal' -and
+        $receipt.status -ceq $expected -and ($script:terminalSteamCalls - $attemptsBefore) -eq [int]$shouldAttempt -and
+        $script:issued -eq $minimizedBefore -and $receipt.ready -eq ($case -cin @('ready','web_helper_ready'))) "Terminal focus check failed: $case."
+    if($shouldAttempt){
+        Assert-DesktopTest ($receipt.method -ceq 'activate_steam_from_terminal') 'Terminal activation method was not recorded.'
+    }
+    if($case -ceq 'source_changed' -or $case -ceq 'windows_denied'){
+        $reason=if($case -ceq 'source_changed'){'source_or_input_changed'}else{'windows_foreground_denied'}
+        Assert-DesktopTest (!$receipt.actionIssued -and $receipt.nativeResult -ceq $reason) 'Native Terminal refusal was lost.'
     }
 }
 foreach($case in 'native_exception','receipt_write_failed'){

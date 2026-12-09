@@ -994,6 +994,7 @@ namespace GsoLab.Interaction
         private const uint MinimumSteamWebIdleMs = 120000;
         private const string ExplorerTaskbar = "explorer_taskbar";
         private const string IdleTaskbar = "idle_taskbar";
+        private const string WindowsTerminal = "windows_terminal";
 
         public static string Check(int sessionId, string steamExecutable)
         {
@@ -1093,10 +1094,20 @@ namespace GsoLab.Interaction
 
         public static long[] CaptureIdleTaskbarForeground(int sessionId)
         {
+            return CaptureIdleForegroundOfCategory(sessionId, IdleTaskbar);
+        }
+
+        public static long[] CaptureIdleTerminalForeground(int sessionId)
+        {
+            return CaptureIdleForegroundOfCategory(sessionId, WindowsTerminal);
+        }
+
+        private static long[] CaptureIdleForegroundOfCategory(int sessionId, string category)
+        {
             var initial = CaptureIdleDesktopForeground(sessionId);
             if (initial.Length != 3 ||
                 !string.Equals(Observe(sessionId, steamExecutable: null, expectedForeground: new IntPtr(initial[0])).OwnerCategory,
-                    IdleTaskbar, StringComparison.Ordinal))
+                    category, StringComparison.Ordinal))
             { return Array.Empty<long>(); }
 
             var observed = CaptureIdleDesktopForeground(sessionId);
@@ -1123,6 +1134,13 @@ namespace GsoLab.Interaction
         {
             return RequestSteamFocus(sessionId, expected, targetWindow, processId, startedUtcTicks, expectedSid,
                 CaptureIdleTaskbarForeground, allowRestore: true);
+        }
+
+        public static string RequestSteamFocusFromIdleTerminal(int sessionId, long[] expected, long targetWindow,
+            int processId, long startedUtcTicks, string expectedSid)
+        {
+            return RequestSteamFocus(sessionId, expected, targetWindow, processId, startedUtcTicks, expectedSid,
+                CaptureIdleTerminalForeground, allowRestore: true);
         }
 
         private static string RequestSteamFocus(int sessionId, long[] expected, long targetWindow,
@@ -1321,7 +1339,7 @@ namespace GsoLab.Interaction
         {
             var name = executable.Substring(executable.LastIndexOf('\\') + 1);
             if (name.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)) { return explorerRole ?? "explorer_process"; }
-            if (name.Equals("WindowsTerminal.exe", StringComparison.OrdinalIgnoreCase)) { return "windows_terminal"; }
+            if (name.Equals("WindowsTerminal.exe", StringComparison.OrdinalIgnoreCase)) { return WindowsTerminal; }
             if (name.Equals("steam.exe", StringComparison.OrdinalIgnoreCase)) { return "other_steam"; }
             if (!name.Equals("steamwebhelper.exe", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(steamExecutable))
             { return "other_application"; }
