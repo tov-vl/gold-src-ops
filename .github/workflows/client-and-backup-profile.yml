@@ -64,9 +64,14 @@ jobs:
           retention-days: 7
 
   player-data-profile:
-    name: Player data backup and recovery profile
+    name: Player data profile (${{ matrix.batch_timeout }}, ${{ matrix.sample }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        batch_timeout: ['5s', '200ms']
+        sample: [1, 2]
     env:
       DOCKER_BUILDKIT: 1
     steps:
@@ -84,13 +89,14 @@ jobs:
         shell: bash
         env:
           PLAYER_DATA_MONITOR_PROFILE: ${{ runner.temp }}/player-data-monitor-stack-profile.json
+          PLAYER_DATA_TEST_COLLECTOR_BATCH_TIMEOUT: ${{ matrix.batch_timeout }}
         run: bash ./tools/smoke/profile-player-data-checks.sh "$RUNNER_TEMP/player-data-timings.tsv"
 
       - name: Retain player-data timings
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: player-data-timings
+          name: player-data-timings-${{ matrix.batch_timeout }}-${{ matrix.sample }}
           path: ${{ runner.temp }}/player-data-timings.tsv
           if-no-files-found: warn
           retention-days: 7
@@ -99,7 +105,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: player-data-monitor-stack-profile
+          name: player-data-monitor-stack-profile-${{ matrix.batch_timeout }}-${{ matrix.sample }}
           path: ${{ runner.temp }}/player-data-monitor-stack-profile.json
           if-no-files-found: warn
           retention-days: 7
