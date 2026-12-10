@@ -82,6 +82,8 @@ jobs:
 
       - name: Time player-data capture and encrypted recovery checks
         shell: bash
+        env:
+          PLAYER_DATA_MONITOR_PROFILE: ${{ runner.temp }}/player-data-monitor-stack-profile.json
         run: bash ./tools/smoke/profile-player-data-checks.sh "$RUNNER_TEMP/player-data-timings.tsv"
 
       - name: Retain player-data timings
@@ -90,5 +92,14 @@ jobs:
         with:
           name: player-data-timings
           path: ${{ runner.temp }}/player-data-timings.tsv
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Retain monitoring stack timings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: player-data-monitor-stack-profile
+          path: ${{ runner.temp }}/player-data-monitor-stack-profile.json
           if-no-files-found: warn
           retention-days: 7

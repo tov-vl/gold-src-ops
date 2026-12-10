@@ -3,10 +3,12 @@
 import base64
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.parse
@@ -299,4 +301,19 @@ def run_stack(images, safe, prometheus_config, fixture_rules):
 
 
 if __name__ == "__main__":
-    main()
+    profile_path = os.environ.get("PLAYER_DATA_MONITOR_PROFILE")
+    if profile_path:
+        from player_data_monitor_profile import StackProfile
+
+        profile = StackProfile(profile_path)
+        docker = profile.measure("docker", docker)
+        wait = profile.measure("wait", wait)
+        try:
+            profile.measure("stack", main)()
+        finally:
+            try:
+                profile.write()
+            except OSError as error:
+                print("Monitoring profile artifact: " + type(error).__name__, file=sys.stderr)
+    else:
+        main()
