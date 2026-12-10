@@ -251,6 +251,28 @@ class ResultTests(unittest.TestCase):
                             engine.validate_evidence(path.parent, [case])
 
 
+def verify_missing_console_readiness(cache, compiled, output):
+    case = json.loads(engine.LOCK.read_bytes())['cases'][0]
+    command = case['command']
+    game_map = case['map']
+    attempt = subprocess.run([sys.executable, '-B', str(SCRIPT), '--cache', str(cache),
+                              '--output', str(output), '--compiled', str(compiled),
+                              '--missing-console-ready-check'], timeout=720)
+    evidence = output / 'evidence'
+    outcome = json.loads((evidence / 'result.json').read_bytes())
+    runner_log = (evidence / 'runner.log').read_text(encoding='utf-8')
+    case_log = (evidence / (command + '.log')).read_text(errors='replace')
+    if (attempt.returncode != 1 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
+            or f'ENGINE_CONSOLE_NOT_READY case={command} map={game_map} status=124' not in runner_log.splitlines()
+            or 'ENGINE_CASE_DISPATCH ' in runner_log
+            or f'-------- Mapchange to {game_map} --------' not in case_log
+            or 'Executing AMX Mod X Configuration File' not in case_log
+            or f'GSO_ENGINE_CONSOLE_READY_{command}' in case_log
+            or any(marker + '=' in case_log for marker in case['markers'])):
+        raise RuntimeError('Missing console readiness did not stop the engine fixture before dispatch')
+    print('ENGINE_CONSOLE_READINESS_GATE=passed missing_probe=rejected dispatch=none')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--integration', action='store_true')
@@ -264,6 +286,8 @@ def main():
     if args.integration:
         if args.cache is None or args.output is None or args.compiled is None:
             parser.error('--integration requires --cache, --compiled and --output')
+        verify_missing_console_readiness(args.cache, args.compiled,
+                                         args.output.with_name(args.output.name + '-console-ready'))
         attempt = subprocess.run([sys.executable,'-B',str(SCRIPT),'--cache',str(args.cache),
                                   '--output',str(args.output),'--compiled',str(args.compiled),'--negative-check'], timeout=720)
         evidence = args.output/'evidence'

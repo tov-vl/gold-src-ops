@@ -45,8 +45,25 @@ finish() {
 }
 trap finish EXIT
 
+wait_for_engine_console() {
+    timeout 5s bash -c '
+        pid=$1 log=$2 map=$3 probe=$4
+        while kill -0 "$pid" 2>/dev/null; do
+            if [[ -f "$log" ]] &&
+               grep -Fq -- "-------- Mapchange to $map --------" "$log" &&
+               grep -Fq -- "Executing AMX Mod X Configuration File" "$log" &&
+               grep -Eq -- "^${probe}[[:space:]]*$" "$log"; then
+                exit 0
+            fi
+            sleep .05
+        done
+        exit 1
+    ' bash "$@"
+}
+
 run_case() {
     local command="$2" marker="$3" map="$4" deadline="$5" log="/evidence/$2.log" plugin slots=8
+    local probe="GSO_ENGINE_CONSOLE_READY_$command" readiness_status=0
     if [[ "$command" == goldsrcops_storage_* ]]; then slots=32; fi
     local -a plugins
     IFS=',' read -r -a plugins <<< "$1"
@@ -64,7 +81,15 @@ run_case() {
     fi
     runuser -u steam -- timeout --signal=TERM --kill-after=3 "$deadline" ./hlds_run -norestart -insecure -game cstrike -strictportbind +ip 127.0.0.1 -port 27025 +map "$map" +servercfgfile server.cfg -maxplayers "$slots" <&3 > "$log" 2>&1 &
     pid=$!
-    sleep 5
+    if [[ "${ENGINE_WITHHOLD_CONSOLE_PROBE:-0}" != 1 ]]; then
+        printf 'echo %s\n' "$probe" >&3
+    fi
+    wait_for_engine_console "$pid" "$log" "$map" "$probe" || readiness_status=$?
+    if ((readiness_status != 0)); then
+        printf 'ENGINE_CONSOLE_NOT_READY case=%s map=%s status=%d\n' "$command" "$map" "$readiness_status" >&2
+        return 1
+    fi
+    printf 'ENGINE_CASE_DISPATCH case=%s\n' "$command"
     printf '%s\n' "$command" >&3
     for ((attempt=0; attempt<deadline-10; attempt++)); do
         if grep -q "$marker" "$log"; then break; fi

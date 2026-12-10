@@ -264,7 +264,7 @@ def cases_tsv(cases):
 
 def execute(cache, output, compiled, negative=False, missing_map_provider=False, missing_spawn_protection=False,
             disabled_producer=False, blocked_objective=False, player_data_crash=False, discard_crash_journals=False,
-            nvault_module=None, process_storage=False):
+            nvault_module=None, process_storage=False, *, missing_console_ready=False):
     started = time.monotonic()
     output.mkdir(parents=True, exist_ok=False)
     evidence = output / 'evidence'
@@ -278,6 +278,7 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
                                        'missing-spawn-protection' if missing_spawn_protection else
                                        'disabled-producer' if disabled_producer else
                                        'blocked-objective' if blocked_objective else
+                                       'missing-console-ready' if missing_console_ready else
                                        'discard-crash-journals' if discard_crash_journals else
                                        'player-data-crash' if player_data_crash else
                                        'process-storage-helpers' if process_storage else 'gameplay'),
@@ -320,6 +321,7 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
                  [lock['missingSpawnProtectionCase']] if missing_spawn_protection else
                  [lock['disabledProducerCase']] if disabled_producer else
                  [lock['blockedObjectiveCase']] if blocked_objective else
+                 lock['cases'][:1] if missing_console_ready else
                  CRASH_CASES if player_data_crash or discard_crash_journals else
                  PROCESS_CASES if process_storage else lock['cases'])
         (inputs / 'cases.tsv').write_text(cases_tsv(cases), encoding='utf-8', newline='\n')
@@ -332,6 +334,7 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
                '--mount', f'type=bind,source={compiled},target=/compiled,readonly',
                '--mount', f'type=bind,source={evidence},target=/evidence',
                '--env', 'DISCARD_CRASH_JOURNALS=' + ('1' if discard_crash_journals else '0'),
+               '--env', 'ENGINE_WITHHOLD_CONSOLE_PROBE=' + ('1' if missing_console_ready else '0'),
                '--entrypoint', '/usr/bin/timeout', lock['images']['engine']['reference'],
                '--signal=TERM', '--kill-after=10', str(ENGINE_TIMEOUT_SECONDS), 'bash',
                '/repo/tools/smoke/game-player-data-crash-runtime.sh' if player_data_crash or discard_crash_journals
@@ -391,6 +394,7 @@ def main():
     negative.add_argument('--disabled-producer-check', action='store_true', help='Disable the round-event fixture producer; must fail.')
     negative.add_argument('--missing-spawn-protection-check', action='store_true', help='Disable fixture spawn protection; must fail.')
     negative.add_argument('--missing-map-provider-check', action='store_true', help='Require a missing map language provider; must fail.')
+    negative.add_argument('--missing-console-ready-check', action='store_true', help='Withhold the console probe; must fail before fixture dispatch.')
     negative.add_argument('--negative-check', action='store_true', help='Run a deliberately failing engine fixture; must exit nonzero.')
     args = parser.parse_args()
     try:
@@ -403,7 +407,8 @@ def main():
                     args.negative_check, args.missing_map_provider_check, args.missing_spawn_protection_check,
                     args.disabled_producer_check, args.blocked_objective_check,
                     args.player_data_crash, args.discard_crash_journals_check,
-                    args.nvault_module.resolve() if args.nvault_module else None, args.process_storage)
+                    args.nvault_module.resolve() if args.nvault_module else None, args.process_storage,
+                    missing_console_ready=args.missing_console_ready_check)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
         return 1
     return 0
