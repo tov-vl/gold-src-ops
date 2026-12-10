@@ -14,8 +14,10 @@ public sealed partial class BrowserTokenBoundaryTests
         var fixture = factory.ClientOptions.BaseAddress;
         const string privateMarker = "synthetic-private-marker";
         await Page.SetViewportSizeAsync(390, 844);
+        var headers = new Dictionary<string, string>(StringComparer.Ordinal)
+        { [BrowserTokenBoundaryWebApplicationFactory.FixtureStageHeader] = privateMarker };
         await Page.RouteAsync("**/play?detail=*", route => route.FulfillAsync(
-            new RouteFulfillOptions { Status = 503, ContentType = "text/plain", Body = privateMarker }));
+            new RouteFulfillOptions { Status = 503, ContentType = "text/plain", Body = privateMarker, Headers = headers }));
 
         var navigate = () => NavigateFixtureAsync(Page, fixture,
             $"/play?detail={privateMarker}", "negative-navigation-control");
@@ -25,7 +27,25 @@ public sealed partial class BrowserTokenBoundaryTests
             .And.Contain("http=503")
             .And.Contain("viewport=390x844")
             .And.Contain("route=expected")
+            .And.Contain("fixture=unmarked")
             .And.NotContain(privateMarker)
+            .And.NotContain(fixture.Authority);
+    }
+
+    [BrowserFact]
+    public async Task Rejected_sign_in_reports_that_the_fixture_handled_the_request()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory(rejectSignIn: true);
+        factory.StartServer();
+        var fixture = factory.ClientOptions.BaseAddress;
+
+        var signIn = () => SignInToFixtureAsync(Page, fixture);
+
+        var failure = await signIn.Should().ThrowAsync<InvalidOperationException>();
+        failure.Which.Message.Should().Contain("operator-sign-in")
+            .And.Contain("http=400")
+            .And.Contain("fixture=sign-in")
+            .And.Contain("redirected=False")
             .And.NotContain(fixture.Authority);
     }
 
@@ -70,7 +90,14 @@ public sealed partial class BrowserTokenBoundaryTests
         var status = response?.Status.ToString(CultureInfo.InvariantCulture) ?? "none";
         var route = response is null ? "none" : IsFixtureResponse(response, expected) ? "expected" : "different";
         var redirected = response?.Request.RedirectedFrom is not null;
-        return $"Browser Smoke {stage} - http={status}; viewport={viewport}; route={route}; redirected={redirected}";
+        var fixtureStage = response is null ? "none" : "unmarked";
+        if (response?.Headers.TryGetValue(BrowserTokenBoundaryWebApplicationFactory.FixtureStageHeader, out var value) == true
+            && value is BrowserTokenBoundaryWebApplicationFactory.SignInStage or BrowserTokenBoundaryWebApplicationFactory.PipelineStage)
+        {
+            fixtureStage = value;
+        }
+
+        return $"Browser Smoke {stage} - http={status}; viewport={viewport}; route={route}; redirected={redirected}; fixture={fixtureStage}";
     }
 
     private static async Task AssertSettledLayoutFitsViewportAsync(IPage page)
