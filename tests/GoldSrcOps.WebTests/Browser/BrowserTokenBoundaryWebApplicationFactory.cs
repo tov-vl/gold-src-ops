@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +22,9 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
 {
     public const string AuthenticationCookieName = "__Host-GoldSrcOps.Web";
     public const string SignInPath = "/test-only/sign-in";
+    public const string FixtureStageHeader = "x-goldsrcops-browser-fixture-stage";
+    public const string PipelineStage = "pipeline";
+    public const string SignInStage = "sign-in";
     public const string AccessTokenSentinel =
         "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJicm93c2VyLWFjY2VzcyJ9.c2lnbmF0dXJl";
     public const string IdTokenSentinel =
@@ -40,6 +44,7 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
     private readonly HttpStatusCode? serverJoinFailureStatus;
     private readonly PublicLeaderboardResponse? leaderboard;
     private readonly HttpStatusCode? leaderboardFailure;
+    private readonly bool _rejectSignIn;
 
     public BrowserTokenBoundaryWebApplicationFactory(
         bool serverEnabled = true,
@@ -54,7 +59,8 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
         HttpMessageHandler? pollingHealthHandler = null,
         IIncidentDeliveryHealthClient? incidentDeliveryHealthClient = null,
         HttpMessageHandler? retentionHealthHandler = null,
-        HttpMessageHandler? commandDispatchHealthHandler = null)
+        HttpMessageHandler? commandDispatchHealthHandler = null,
+        bool rejectSignIn = false)
     {
         _gameHostHealthHandler = gameHostHealthHandler;
         _credentialExpiryHandler = credentialExpiryHandler;
@@ -69,6 +75,7 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
         this.serverJoinFailureStatus = serverJoinFailureStatus;
         this.leaderboard = leaderboard;
         this.leaderboardFailure = leaderboardFailure;
+        _rejectSignIn = rejectSignIn;
         UseKestrel(0);
     }
 
@@ -149,20 +156,33 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
             {
                 BaseAddress = new Uri("https://api.example.test/")
             }, provider.GetRequiredService<PublicApiMetrics>()));
-            services.AddSingleton<IStartupFilter, BrowserSignInStartupFilter>();
+            services.AddSingleton<IStartupFilter>(new BrowserSignInStartupFilter(_rejectSignIn));
         });
     }
 
-    private sealed class BrowserSignInStartupFilter : IStartupFilter
+    private sealed class BrowserSignInStartupFilter(bool rejectSignIn) : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
             application =>
             {
                 application.Use(async (context, continuePipeline) =>
                 {
-                    if (context.Request.Path != SignInPath)
+                    var isSignIn = context.Request.Path == SignInPath;
+                    context.Response.OnStarting(() =>
+                    {
+                        context.Response.Headers[FixtureStageHeader] = isSignIn ? SignInStage : PipelineStage;
+                        return Task.CompletedTask;
+                    });
+
+                    if (!isSignIn)
                     {
                         await continuePipeline();
+                        return;
+                    }
+
+                    if (rejectSignIn)
+                    {
+                        context.Response.StatusCode = StatusCodes.Status400BadRequest;
                         return;
                     }
 
