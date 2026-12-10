@@ -1,0 +1,346 @@
+name: Engine Smoke parallel experiment
+'on':
+  push:
+    branches:
+      - test/engine-smoke-parallel
+permissions:
+  contents: read
+env:
+  CI: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+jobs:
+  map-menu-compile:
+    name: Map Menu Compile
+    timeout-minutes: 10
+    outputs:
+      fixture_artifact: ${{ steps.fixture-bundle.outputs.name }}
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile map menu and isolated fixture with pinned toolchain
+        shell: pwsh
+        run: |-
+          $cache = Join-Path $env:RUNNER_TEMP 'map-menu-toolchain'
+          ./tools/smoke/amxx-map-menu.ps1 -CacheDirectory $cache
+          ./tools/smoke/amxx-map-menu.ps1 -CacheDirectory $cache -RuntimeFixture -Offline
+          ./tools/smoke/amxx-map-menu.ps1 -CacheDirectory $cache -ProviderFixture -Offline
+          ./tools/release/build-map-menu-addon.ps1 -CacheDirectory $cache -OutputDirectory (Join-Path $env:RUNNER_TEMP 'map-menu-addon') -Offline
+      - name: Compile weapon addon and gameplay fixtures, verify package
+        shell: pwsh
+        run: |-
+          $cache = Join-Path $env:RUNNER_TEMP 'map-menu-toolchain'
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -RuntimeFixture
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -MapStatsFixture
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -PersistentStatsFixture
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -PlayerMenuFixture
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -PlayerPreferencesFixture
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -EngineFailureFixture
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -RoundObjectivesFixture
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -PlayerDataCrashFixture
+          ./tools/smoke/amxx-weapon-selection.ps1 -CacheDirectory $cache -ProcessStorageFixture
+          ./tools/smoke/amxx-game-event-producer.ps1 -CacheDirectory $cache -RuntimeFixture -Offline
+          ./tools/smoke/weapon-selection-package.ps1 -CacheDirectory $cache -OutputDirectory (Join-Path $env:RUNNER_TEMP 'weapon-addon') -Target game-host-addon
+          ./tools/smoke/weapon-selection-package.ps1 -CacheDirectory $cache -OutputDirectory (Join-Path $env:RUNNER_TEMP 'weapon-lookup-addon') -Target game-host-addon -EnablePlayerLookup
+      - name: Compile reproducible client lab helper
+        shell: pwsh
+        run: |-
+          ./tools/client-lab/Build-FixtureHelper.ps1 -CacheDirectory (Join-Path $env:RUNNER_TEMP 'map-menu-toolchain') -OutputPath (Join-Path $env:RUNNER_TEMP 'client-lab-guard.amxx')
+      - name: Package gameplay fixtures
+        id: fixture-bundle
+        shell: pwsh
+        run: |-
+          python -B tools/smoke/engine-ci.py --package-fixtures --compiled "$env:RUNNER_TEMP/map-menu-toolchain/output" --output "$env:RUNNER_TEMP/gameplay-fixtures"
+          if ($LASTEXITCODE -ne 0) { throw "Gameplay fixture packaging failed." }
+          "name=gameplay-fixtures-${{ github.run_id }}-${{ github.run_attempt }}" >> $env:GITHUB_OUTPUT
+      - name: Upload gameplay fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.fixture-bundle.outputs.name }}
+          path: ${{ runner.temp }}/gameplay-fixtures/
+          if-no-files-found: error
+          retention-days: 1
+  nvault-process:
+    name: nVault Process Storage
+    timeout-minutes: 15
+    outputs:
+      module_artifact: ${{ steps.module-artifact.outputs.name }}
+      probe_artifact: ${{ steps.module-artifact.outputs.probe_name }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and verify isolated native storage
+        run: |-
+          python3 -B native/nvault-durability/build.py --build-builder --cache "$RUNNER_TEMP/nvault-cache" --output "$RUNNER_TEMP/nvault-build"
+      - name: Identify module artifact
+        id: module-artifact
+        run: |-
+          echo "name=nvault-process-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+          echo "probe_name=nvault-storage-probe-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+      - name: Verify both closed-vault backup compatibility directions
+        run: |-
+          builder=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/nvault-build/package/manifest.json"))["builder"])')
+          python3 -B tools/smoke/test-nvault-compatibility.py --build-output "$RUNNER_TEMP/nvault-build" --builder-image "$builder"
+      - name: Retain verified module and corresponding source
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.module-artifact.outputs.name }}
+          path: ${{ runner.temp }}/nvault-build/package/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build source-bound target storage probe and predecessor reader
+        run: |-
+          builder=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/nvault-build/package/manifest.json"))["builder"])')
+          python3 -B tools/native/build-player-storage-probe.py --cache "$RUNNER_TEMP/nvault-cache" --output "$RUNNER_TEMP/nvault-probe" --builder-image "$builder"
+      - name: Retain target storage probe and corresponding source
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.module-artifact.outputs.probe_name }}
+          path: ${{ runner.temp }}/nvault-probe/package/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain native diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvault-native-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/nvault-build/tests/*.log
+
+            ${{ runner.temp }}/nvault-build/build-a/*.txt
+
+            ${{ runner.temp }}/nvault-build/compatibility/result.json
+
+            '
+          if-no-files-found: warn
+          retention-days: 7
+        if: always()
+  negative-controls:
+    name: Engine negative controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs:
+      - map-menu-compile
+      - nvault-process
+    env:
+      DOCKER_BUILDKIT: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate gameplay runtime script syntax
+        run: |-
+          bash -n ./tools/smoke/game-kill-rewards-runtime.sh
+          bash -n ./tools/smoke/game-map-menu-runtime.sh
+          bash -n ./tools/smoke/game-player-preferences-runtime.sh
+      - name: Download gameplay fixtures
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.map-menu-compile.outputs.fixture_artifact }}
+          path: ${{ runner.temp }}/gameplay-fixtures
+      - name: Download native storage module
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.nvault-process.outputs.module_artifact }}
+          path: ${{ runner.temp }}/nvault-module
+      - name: Verify native storage source and binary identity
+        run: |-
+          python3 -B native/nvault-durability/build.py --verify "$RUNNER_TEMP/nvault-module"
+          echo "GOLDSRCOPS_ISOLATED_NVAULT_MODULE=$RUNNER_TEMP/nvault-module/production/nvault_amxx_i386.so" >> "$GITHUB_ENV"
+      - name: Cache verified gameplay archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/gameplay-assets
+          key: gameplay-assets-v1-${{ runner.os }}-${{ hashFiles('tools/smoke/engine-ci-lock.json') }}
+      - name: Verify real engine failure rejection
+        timeout-minutes: 10
+        run: |-
+          python3 -B tools/smoke/test-engine-ci.py --integration --cache "$RUNNER_TEMP/gameplay-assets" --compiled "$RUNNER_TEMP/gameplay-fixtures" --output "$RUNNER_TEMP/gameplay-engine/negative"
+      - name: Retain negative control diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-profile-negative
+          path: |
+            ${{ runner.temp }}/gameplay-engine/negative/evidence/
+            ${{ runner.temp }}/gameplay-engine/negative-console-ready/evidence/
+            ${{ runner.temp }}/gameplay-engine/negative-map-provider/evidence/
+            ${{ runner.temp }}/gameplay-engine/negative-spawn-protection/evidence/
+            ${{ runner.temp }}/gameplay-engine/negative-producer/evidence/
+            ${{ runner.temp }}/gameplay-engine/negative-objective/evidence/
+          if-no-files-found: warn
+          retention-days: 7
+        if: always()
+  sequential:
+    name: Sequential Engine Smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: &id001
+      - map-menu-compile
+      - nvault-process
+      - negative-controls
+    env:
+      DOCKER_BUILDKIT: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download gameplay fixtures
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.map-menu-compile.outputs.fixture_artifact }}
+          path: ${{ runner.temp }}/gameplay-fixtures
+      - name: Download native storage module
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.nvault-process.outputs.module_artifact }}
+          path: ${{ runner.temp }}/nvault-module
+      - name: Verify native storage source and binary identity
+        run: |-
+          python3 -B native/nvault-durability/build.py --verify "$RUNNER_TEMP/nvault-module"
+          echo "GOLDSRCOPS_ISOLATED_NVAULT_MODULE=$RUNNER_TEMP/nvault-module/production/nvault_amxx_i386.so" >> "$GITHUB_ENV"
+      - name: Cache verified gameplay archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/gameplay-assets
+          key: gameplay-assets-v1-${{ runner.os }}-${{ hashFiles('tools/smoke/engine-ci-lock.json') }}
+      - name: Run isolated gameplay engine smoke
+        timeout-minutes: 12
+        run: |-
+          python3 -B tools/smoke/engine-ci.py --cache "$RUNNER_TEMP/gameplay-assets" --compiled "$RUNNER_TEMP/gameplay-fixtures" --output "$RUNNER_TEMP/gameplay-engine/positive"
+      - name: Retain sequential evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-profile-sequential
+          path: ${{ runner.temp }}/gameplay-engine/positive/evidence/
+          if-no-files-found: error
+          retention-days: 7
+  groups:
+    name: Engine group (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: *id001
+    env:
+      DOCKER_BUILDKIT: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download gameplay fixtures
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.map-menu-compile.outputs.fixture_artifact }}
+          path: ${{ runner.temp }}/gameplay-fixtures
+      - name: Download native storage module
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.nvault-process.outputs.module_artifact }}
+          path: ${{ runner.temp }}/nvault-module
+      - name: Verify native storage source and binary identity
+        run: |-
+          python3 -B native/nvault-durability/build.py --verify "$RUNNER_TEMP/nvault-module"
+          echo "GOLDSRCOPS_ISOLATED_NVAULT_MODULE=$RUNNER_TEMP/nvault-module/production/nvault_amxx_i386.so" >> "$GITHUB_ENV"
+      - name: Cache verified gameplay archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/gameplay-assets
+          key: gameplay-assets-v1-${{ runner.os }}-${{ hashFiles('tools/smoke/engine-ci-lock.json') }}
+      - name: Run isolated gameplay group
+        timeout-minutes: 12
+        run: |-
+          python3 -B tools/smoke/engine-ci.py --cache "$RUNNER_TEMP/gameplay-assets" --compiled "$RUNNER_TEMP/gameplay-fixtures" --output "$RUNNER_TEMP/gameplay-engine/positive" --profile-group "$ENGINE_PROFILE_GROUP"
+        env:
+          ENGINE_PROFILE_GROUP: ${{ matrix.group }}
+      - name: Retain group evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-profile-${{ matrix.group }}
+          path: ${{ runner.temp }}/gameplay-engine/positive/evidence/
+          if-no-files-found: error
+          retention-days: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - remaining
+          - round-timeout
+  join:
+    name: Join and verify Engine Smoke evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs:
+      - map-menu-compile
+      - nvault-process
+      - groups
+    env:
+      DOCKER_BUILDKIT: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download gameplay fixtures
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.map-menu-compile.outputs.fixture_artifact }}
+          path: ${{ runner.temp }}/gameplay-fixtures
+      - name: Download native storage module
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.nvault-process.outputs.module_artifact }}
+          path: ${{ runner.temp }}/nvault-module
+      - name: Verify native storage source and binary identity
+        run: |-
+          python3 -B native/nvault-durability/build.py --verify "$RUNNER_TEMP/nvault-module"
+          echo "GOLDSRCOPS_ISOLATED_NVAULT_MODULE=$RUNNER_TEMP/nvault-module/production/nvault_amxx_i386.so" >> "$GITHUB_ENV"
+      - name: Download remaining group
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-profile-remaining
+          path: ${{ runner.temp }}/engine-groups/remaining
+      - name: Download round timeout group
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-profile-round-timeout
+          path: ${{ runner.temp }}/engine-groups/round-timeout
+      - name: Verify and join all 26 original scenarios
+        run: |-
+          python3 -B tools/smoke/join-engine-profile.py --groups "$RUNNER_TEMP/engine-groups" --compiled "$RUNNER_TEMP/gameplay-fixtures" --nvault-module "$GOLDSRCOPS_ISOLATED_NVAULT_MODULE" --output "$RUNNER_TEMP/gameplay-engine/positive/evidence"
+      - name: Retain verified joined evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-profile-joined
+          path: ${{ runner.temp }}/gameplay-engine/positive/evidence/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Verify native producer records with the agent spool contract
+        timeout-minutes: 5
+        run: |-
+          python3 -B tools/smoke/test-game-event-producer-contract.py
+          python3 -B tools/smoke/game-event-producer-contract.py --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence" --output "$RUNNER_TEMP/gameplay-engine/producer-contract"
+      - name: Accept native telemetry through agent API PostgreSQL and Reader
+        timeout-minutes: 5
+        run: |-
+          python3 -B tools/smoke/test-game-event-telemetry-e2e.py
+          python3 -B tools/smoke/game-event-telemetry-e2e.py --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence" --compiled "$RUNNER_TEMP/gameplay-fixtures" --output "$RUNNER_TEMP/gameplay-engine/telemetry-contract"
+      - name: Retain telemetry verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-profile-telemetry
+          path: |
+            ${{ runner.temp }}/gameplay-engine/producer-contract/
+            ${{ runner.temp }}/gameplay-engine/telemetry-contract/
+          if-no-files-found: warn
+          retention-days: 7
+        if: always()
