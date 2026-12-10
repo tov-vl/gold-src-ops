@@ -263,6 +263,7 @@ def verify_missing_console_readiness(cache, compiled, output):
     runner_log = (evidence / 'runner.log').read_text(encoding='utf-8')
     case_log = (evidence / (command + '.log')).read_text(errors='replace')
     if (attempt.returncode != 1 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
+            or f'ENGINE_STARTUP_READY case={command} map={game_map}' not in runner_log.splitlines()
             or f'ENGINE_CONSOLE_NOT_READY case={command} map={game_map} status=124' not in runner_log.splitlines()
             or 'ENGINE_CASE_DISPATCH ' in runner_log
             or f'-------- Mapchange to {game_map} --------' not in case_log
