@@ -22,6 +22,9 @@ Keeps the uniquely tagged API image after cleanup for troubleshooting.
 Pulls and tests an existing production image instead of building one. The
 reference must use an immutable sha256 digest.
 
+.PARAMETER BuildCacheDirectory
+Uses a local BuildKit cache when building the smoke-test image.
+
 .PARAMETER ExpectedImageSource
 Expected org.opencontainers.image.source label for an existing image.
 
@@ -40,6 +43,7 @@ param(
     [switch]$KeepImage,
 
     [string]$ImageReference,
+    [string]$BuildCacheDirectory,
 
     [string]$ExpectedImageSource,
 
@@ -91,6 +95,20 @@ $succeeded = $false
 if (-not $buildImageLocally -and
     $ImageReference -notmatch '\A[^@\s]+@sha256:[0-9a-f]{64}\z') {
     throw "ImageReference must use an immutable sha256 digest."
+}
+
+$buildCommand = @("build")
+if (-not [string]::IsNullOrWhiteSpace($BuildCacheDirectory)) {
+    if (-not $buildImageLocally) {
+        throw "BuildCacheDirectory requires a locally built smoke-test image."
+    }
+
+    $cachePath = (Resolve-Path -LiteralPath $BuildCacheDirectory).Path
+    if ($cachePath.Contains(",") -or -not (Test-Path -LiteralPath (Join-Path $cachePath "index.json") -PathType Leaf)) {
+        throw "BuildCacheDirectory must point to a local BuildKit cache with index.json."
+    }
+
+    $buildCommand = @("buildx", "build", "--load", "--platform=linux/amd64", "--cache-from", "type=local,src=$cachePath")
 }
 
 function Write-Step {
@@ -518,8 +536,8 @@ try {
             "HEAD")
         $localImageVersion = "smoke-$runId"
 
-        Invoke-External -FilePath "docker" -Arguments @(
-            "build",
+        $imageBuildTimer = [Diagnostics.Stopwatch]::StartNew()
+        Invoke-External -FilePath "docker" -Arguments ($buildCommand + @(
             "--progress=plain",
             "--label",
             "org.opencontainers.image.source=$localImageSource",
@@ -531,7 +549,8 @@ try {
             "org.opencontainers.image.licenses=MIT",
             "--tag",
             $imageTag,
-            $repoRoot)
+            $repoRoot))
+        Write-Host "API_SMOKE_IMAGE_BUILD_MS=$($imageBuildTimer.ElapsedMilliseconds)"
         $imageBuilt = $true
         $ExpectedImageSource = $localImageSource
         $ExpectedImageRevision = $localImageRevision

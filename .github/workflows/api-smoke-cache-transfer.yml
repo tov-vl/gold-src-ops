@@ -1,0 +1,162 @@
+name: API Smoke Cache Transfer
+
+on:
+  push:
+    branches:
+      - test/api-smoke-cache-transfer
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  export-cache:
+    name: Build API and export cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c
+
+      - name: Record fresh producer builder
+        run: |
+          proof="$RUNNER_TEMP/api-smoke-transfer/proof"
+          mkdir -p "$proof"
+          printf '%s\n' "$RUNNER_NAME" > "$proof/producer-runner.txt"
+          docker buildx inspect --bootstrap | tee "$proof/producer-builder.log"
+          docker buildx du | tee "$proof/producer-cache-before.log"
+
+      - name: Build API without a layer cache
+        run: |
+          proof="$RUNNER_TEMP/api-smoke-transfer/proof"
+          start=$(date +%s%N)
+          docker buildx build --platform linux/amd64 --no-cache --load --progress=plain \
+            --tag goldsrcops:cache-transfer-producer . 2>&1 | tee "$proof/cold-build.log"
+          duration_ms=$(( ($(date +%s%N) - start) / 1000000 ))
+          printf 'API_COLD_IMAGE_BUILD_MS=%s\n' "$duration_ms" | tee "$proof/cold-build-time.txt"
+
+      - name: Export BuildKit cache
+        run: |
+          transfer="$RUNNER_TEMP/api-smoke-transfer"
+          start=$(date +%s%N)
+          docker buildx build --platform linux/amd64 --output type=cacheonly --progress=plain \
+            --cache-to "type=local,dest=$transfer/cache,mode=max" . 2>&1 | tee "$transfer/proof/export-build.log"
+          duration_ms=$(( ($(date +%s%N) - start) / 1000000 ))
+          printf 'API_CACHE_EXPORT_MS=%s\n' "$duration_ms" | tee "$transfer/proof/export-time.txt"
+
+      - name: Record cache integrity and size
+        run: |
+          cd "$RUNNER_TEMP/api-smoke-transfer"
+          test -s cache/index.json
+          printf '%s\n' "$GITHUB_SHA" > proof/source.sha
+          find cache -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > proof/cache.sha256
+          find cache -type f -printf '%s\n' | awk '{sum += $1} END {printf "%.0f\n", sum}' | tee proof/cache-bytes.txt
+
+      - name: Upload API cache
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: api-smoke-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/api-smoke-transfer/
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  import-cache:
+    name: Import cache and run full API Container Smoke
+    needs: export-cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c
+
+      - name: Record fresh consumer builder
+        run: |
+          proof="$RUNNER_TEMP/api-smoke-consumer-proof"
+          mkdir -p "$proof"
+          printf '%s\n' "$RUNNER_NAME" > "$proof/consumer-runner.txt"
+          docker buildx inspect --bootstrap | tee "$proof/consumer-builder.log"
+          docker buildx du | tee "$proof/consumer-cache-before.log"
+
+      - name: Download API cache
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: api-smoke-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/api-smoke-transfer
+
+      - name: Verify the transferred cache
+        run: |
+          cd "$RUNNER_TEMP/api-smoke-transfer"
+          test "$(cat proof/source.sha)" = "$GITHUB_SHA"
+          test "$(cat proof/producer-runner.txt)" != "$RUNNER_NAME"
+          sha256sum --strict --check proof/cache.sha256
+
+      - name: Run full API Container Smoke
+        run: |
+          pwsh -NoLogo -NoProfile -File ./tools/smoke/container.ps1 \
+            -BuildCacheDirectory "$RUNNER_TEMP/api-smoke-transfer/cache" \
+            2>&1 | tee "$RUNNER_TEMP/api-smoke-consumer-proof/container-smoke.log"
+
+      - name: Verify imported build cache hits
+        run: |
+          python3 - "$RUNNER_TEMP/api-smoke-transfer/proof" "$RUNNER_TEMP/api-smoke-consumer-proof" <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import sys
+
+          producer, consumer = map(Path, sys.argv[1:])
+          cold = (producer / "cold-build.log").read_text()
+          export = (producer / "export-build.log").read_text()
+          smoke = (consumer / "container-smoke.log").read_text()
+          anchors = ("RUN dotnet restore", "RUN dotnet publish", "dotnet-ef -- migrations bundle")
+
+          def cache_hits(log):
+              lines = log.splitlines()
+              cached = {line.split()[0] for line in lines if re.fullmatch(r"#\d+ CACHED", line)}
+              result = {}
+              for anchor in anchors:
+                  stages = {line.split()[0] for line in lines
+                            if re.match(r"^#\d+ \[build ", line) and anchor in line}
+                  if len(stages) != 1:
+                      raise SystemExit(f"Could not identify the build stage for {anchor}")
+                  result[anchor] = stages.pop() in cached
+              return result
+
+          cold_hits, export_hits, consumer_hits = map(cache_hits, (cold, export, smoke))
+          if any(cold_hits.values()) or not all(export_hits.values()):
+              raise SystemExit("Cold and export builds did not exercise the expected layers")
+          if "importing cache manifest from local" not in smoke or not all(consumer_hits.values()):
+              raise SystemExit("Consumer did not reuse all three API build layers")
+          if "==> Container smoke test passed" not in smoke:
+              raise SystemExit("The full API Container Smoke did not finish")
+          if not re.search(r"^API_SMOKE_IMAGE_BUILD_MS=(\d+)$", smoke, re.MULTILINE):
+              raise SystemExit("Consumer build timing is missing")
+
+          result = {
+              "cold": cold_hits,
+              "export": export_hits,
+              "consumer": consumer_hits,
+              "fullContainerSmoke": "passed",
+          }
+          (consumer / "cache-result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(result))
+          PY
+
+      - name: Retain consumer measurement evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: api-smoke-cache-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/api-smoke-consumer-proof/
+          retention-days: 7
+          if-no-files-found: error
