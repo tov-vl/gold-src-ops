@@ -220,6 +220,7 @@ jobs:
           path: ${{ runner.temp }}/gameplay-engine/positive/evidence/
           if-no-files-found: error
           retention-days: 7
+        if: always()
   groups:
     name: Engine group (${{ matrix.group }})
     runs-on: ubuntu-24.04
@@ -266,6 +267,7 @@ jobs:
           path: ${{ runner.temp }}/gameplay-engine/positive/evidence/
           if-no-files-found: error
           retention-days: 7
+        if: always()
     strategy:
       fail-fast: false
       matrix:
