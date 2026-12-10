@@ -1,0 +1,94 @@
+name: Client Lab and backup profile
+
+on:
+  push:
+    branches:
+      - test/client-and-backup-profile
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+
+jobs:
+  client-lab-profile:
+    name: Client Lab profile
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          global-json-file: global.json
+
+      - name: Setup Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+
+      - name: Time client lab without Steam or native input
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'client-lab-timings.jsonl'
+          ./tools/client-lab/Test-ClientLab.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'client-lab-policy') -TimingReportPath $report
+          $timer = [Diagnostics.Stopwatch]::StartNew()
+          try {
+              python -B -m unittest discover -s tools/client-lab/tests -p test_*.py
+              $pythonExitCode = $LASTEXITCODE
+              if ($pythonExitCode -ne 0) { throw 'Fixture policy checks failed.' }
+          }
+          finally {
+              @{
+                  scenario = 'Python fixture policy'
+                  runtime = 'Python 3.12'
+                  elapsedMs = $timer.ElapsedMilliseconds
+                  passed = ($pythonExitCode -eq 0)
+              } | ConvertTo-Json -Compress | Add-Content -LiteralPath $report -Encoding utf8
+          }
+
+      - name: Retain Client Lab timings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: client-lab-timings
+          path: ${{ runner.temp }}/client-lab-timings.jsonl
+          if-no-files-found: warn
+          retention-days: 7
+
+  player-data-profile:
+    name: Player data backup and recovery profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DOCKER_BUILDKIT: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          global-json-file: global.json
+
+      - name: Time player-data capture and encrypted recovery checks
+        shell: bash
+        run: bash ./tools/smoke/profile-player-data-checks.sh "$RUNNER_TEMP/player-data-timings.tsv"
+
+      - name: Retain player-data timings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: player-data-timings
+          path: ${{ runner.temp }}/player-data-timings.tsv
+          if-no-files-found: warn
+          retention-days: 7
