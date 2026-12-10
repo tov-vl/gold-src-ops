@@ -120,6 +120,17 @@ def fixtures():
     return {"rule_files": ["/rules/player-data-backup.yml"], "evaluation_interval": "1m", "tests": tests}
 
 
+def stage_collector_config(source, directory):
+    config = source.read_bytes()
+    batch = b"  batch:\n    send_batch_size: 1024\n    send_batch_max_size: 2048\n    timeout: 5s\n"
+    assert config.count(batch) == 1, "Review the test Collector timing override after config changes."
+    timeout = batch.replace(b"timeout: 5s", b"timeout: 200ms")
+    fixture = directory / "otel-collector.yml"
+    fixture.write_bytes(config.replace(batch, timeout, 1))
+    fixture.chmod(0o644)
+    return fixture
+
+
 def main():
     environment = {}
     for line in (ROOT / "ops/production/deployment.env.example").read_text().splitlines():
@@ -166,10 +177,11 @@ def main():
                "--entrypoint", "/bin/promtool", images["PROMETHEUS"], "check", "config", "/etc/prometheus/prometheus.yml")
         fixture_rules = Path(temporary) / "rules"
         shutil.copytree(OBS / "rules", fixture_rules)
-        run_stack(images, safe, path, fixture_rules)
+        collector_config = stage_collector_config(OBS / "otel-collector.yml", Path(temporary))
+        run_stack(images, safe, path, fixture_rules, collector_config)
 
 
-def run_stack(images, safe, prometheus_config, fixture_rules):
+def run_stack(images, safe, prometheus_config, fixture_rules, collector_config):
     prefix = "player-monitor-" + uuid.uuid4().hex[:10]
     containers = []
     network_created = False
@@ -184,7 +196,7 @@ def run_stack(images, safe, prometheus_config, fixture_rules):
             docker("run", "-d", "--name", name, "--network", prefix, "--network-alias", suffix, *safe, *args)
             return name
         collector = start("otel-collector", ["--publish", "127.0.0.1::4318", "--tmpfs", "/tmp:rw,noexec,nosuid,size=16m",
-                          "--mount", mount(OBS / "otel-collector.yml", "/config.yml"),
+                          "--mount", mount(collector_config, "/config.yml"),
                           images["OTEL_COLLECTOR"], "--config=/config.yml"])
         prometheus = start("prometheus", ["--publish", "127.0.0.1::9090",
                            "--tmpfs", "/prometheus:rw,noexec,nosuid,uid=65534,gid=65534,mode=0700,size=64m",
