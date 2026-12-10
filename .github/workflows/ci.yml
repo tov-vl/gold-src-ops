@@ -748,6 +748,7 @@ jobs:
           name: gameplay-engine-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/gameplay-engine/negative/evidence/
+            ${{ runner.temp }}/gameplay-engine/negative-console-ready/evidence/
             ${{ runner.temp }}/gameplay-engine/negative-map-provider/evidence/
             ${{ runner.temp }}/gameplay-engine/negative-spawn-protection/evidence/
             ${{ runner.temp }}/gameplay-engine/negative-producer/evidence/
