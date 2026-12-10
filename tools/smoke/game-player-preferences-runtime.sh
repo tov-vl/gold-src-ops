@@ -3,6 +3,14 @@ set -Eeuo pipefail
 
 # Verified archives are extracted by engine-ci.py. Only synthetic evidence is exported.
 # The host enforces no network, no published ports, two CPUs, 1 GiB and a 600s deadline.
+mark_engine_timing() {
+    local uptime idle
+    if [[ -f /inputs/engine-timing ]] && read -r uptime idle < /proc/uptime; then
+        printf '%s\t%s\t%s\n' "$1" "$2" "$uptime" >> /evidence/engine-timings.tsv || true
+    fi
+}
+
+mark_engine_timing setup_begin -
 ulimit -c 0
 mkdir /server
 cp -a /hlds/. /server/
@@ -79,6 +87,7 @@ run_case() {
     else
         sed -i 's/mp_round_infinite 0/mp_round_infinite 1/' cstrike/server.cfg
     fi
+    mark_engine_timing engine_start "$command"
     runuser -u steam -- timeout --signal=TERM --kill-after=3 "$deadline" ./hlds_run -norestart -insecure -game cstrike -strictportbind +ip 127.0.0.1 -port 27025 +map "$map" +servercfgfile server.cfg -maxplayers "$slots" <&3 > "$log" 2>&1 &
     pid=$!
     if [[ "${ENGINE_WITHHOLD_CONSOLE_PROBE:-0}" != 1 ]]; then
@@ -89,6 +98,7 @@ run_case() {
         printf 'ENGINE_CONSOLE_NOT_READY case=%s map=%s status=%d\n' "$command" "$map" "$readiness_status" >&2
         return 1
     fi
+    mark_engine_timing console_ready "$command"
     printf 'ENGINE_CASE_DISPATCH case=%s\n' "$command"
     printf '%s\n' "$command" >&3
     for ((attempt=0; attempt<deadline-10; attempt++)); do
@@ -99,6 +109,7 @@ run_case() {
     printf 'quit\n' >&3
     wait "$pid"
     pid=
+    mark_engine_timing engine_stopped "$command"
     if [[ "$command" == goldsrcops_bomb_* || "$command" == goldsrcops_round_timeout ]]; then
         local record filename original="cstrike/addons/amxmodx/data/round-objectives/$command"
         mkdir -p "/evidence/round-records/$command"
@@ -133,7 +144,10 @@ run_case() {
     grep -E 'SMOKE=|SEED=|RELOAD=|PLAYER_LOOKUP_(LOAD|TIMING)[= ]|PROCESS_STORAGE_(BENCHMARK|FAILURE|TIMING)[= ]' "$log"
 }
 
+mark_engine_timing setup_complete -
 while IFS=$'\t' read -r plugin command marker map deadline; do
+    mark_engine_timing case_begin "$command"
     run_case "$plugin" "$command" "$marker" "$map" "$deadline"
+    mark_engine_timing case_passed "$command"
 done < /inputs/cases.tsv
 echo PLAYER_PREFERENCES_RUNTIME=passed

@@ -266,6 +266,13 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
             disabled_producer=False, blocked_objective=False, player_data_crash=False, discard_crash_journals=False,
             nvault_module=None, process_storage=False, *, missing_console_ready=False):
     started = time.monotonic()
+    profiling = os.environ.get('GOLDSRCOPS_ENGINE_TIMING') == '1'
+    checkpoints = {}
+
+    def checkpoint(name):
+        if profiling:
+            checkpoints[name] = round((time.monotonic() - started) * 1_000_000)
+
     output.mkdir(parents=True, exist_ok=False)
     evidence = output / 'evidence'
     evidence.mkdir()
@@ -287,6 +294,9 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
     try:
         result['fixtureManifestSha256'] = verify_fixtures(compiled)
         runtime_source, result['runtimeSourceHashes'] = freeze_runtime(inputs)
+        if profiling:
+            (inputs / 'engine-timing').touch()
+        checkpoint('fixture_verified')
         for asset in lock['assets']:
             archive = download(asset, cache)
             destination = inputs / asset['directory']
@@ -300,7 +310,9 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
             else:
                 with tarfile.open(archive) as source:
                     source.extractall(destination, filter='data')
+        checkpoint('assets_ready')
         result['images'] = {name: ensure_image(value['reference']) for name, value in lock['images'].items()}
+        checkpoint('images_ready')
         if nvault_module is not None:
             if nvault_module.is_symlink() or not 0 < nvault_module.stat().st_size <= 8*1024*1024:
                 raise ValueError('Invalid isolated nVault module')
@@ -325,6 +337,7 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
                  CRASH_CASES if player_data_crash or discard_crash_journals else
                  PROCESS_CASES if process_storage else lock['cases'])
         (inputs / 'cases.tsv').write_text(cases_tsv(cases), encoding='utf-8', newline='\n')
+        checkpoint('inputs_ready')
         name = 'gameplay-engine-' + uuid.uuid4().hex
         owned.append(name)
         docker('create', '--name', name, '--network', 'none', '--cpus', '2', '--memory', '1g',
@@ -346,7 +359,9 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
                 or host['PidsLimit'] != 256 or inspected['Image'] != result['images']['engine']):
             raise ValueError('Unexpected container isolation')
         with (evidence / 'runner.log').open('w', encoding='utf-8') as log:
+            checkpoint('container_start')
             docker('start', '-a', name, timeout=ENGINE_TIMEOUT_SECONDS + 30, stdout=log)
+        checkpoint('container_exit')
         state = json.loads(docker('inspect', name).stdout)[0]['State']
         result['containerExitCode'] = state['ExitCode']
         if state['Running'] or state['ExitCode'] != 0 or state['OOMKilled']:
@@ -357,6 +372,7 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
         final = 'PLAYER_DATA_CRASH_RUNTIME=passed' if player_data_crash or discard_crash_journals else FINAL
         if final not in (evidence / 'runner.log').read_text(encoding='utf-8'):
             raise ValueError('Missing runtime completion marker')
+        checkpoint('validated')
         result.update(result='passed', cases=len(cases), compiledFixtures=len(FIXTURES))
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         result['error'] = type(error).__name__ + ': ' + str(error)
@@ -371,6 +387,9 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
         result['cleanup'] = 'failed' if cleanup_failed else 'passed'
         if cleanup_failed:
             result['result'] = 'failed'
+        if profiling:
+            checkpoint('cleanup_complete')
+            result['profileCheckpointsUs'] = checkpoints
         result['durationSeconds'] = round(time.monotonic() - started, 3)
         (evidence / 'result.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
         print(json.dumps(result), flush=True)
