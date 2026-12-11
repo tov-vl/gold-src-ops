@@ -899,7 +899,7 @@ jobs:
         if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
         run: >-
           python3 -B tools/smoke/paired-storage-rehearsal.py
-          --probe-package "$RUNNER_TEMP/paired-storage-probe" --output "$RUNNER_TEMP/paired-storage-rehearsal"
+          --probe-package "$RUNNER_TEMP/paired-storage-probe" --output "$RUNNER_TEMP/paired-storage-rehearsal" --parallel
 
       - name: Retain paired storage rehearsal evidence
         if: always() && needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'

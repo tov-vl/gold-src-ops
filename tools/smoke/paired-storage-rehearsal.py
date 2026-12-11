@@ -30,7 +30,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--probe-package', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--parallel', action='store_true', help='Run the frozen fixture plan in two workers.')
     args = parser.parse_args()
+    source_files = FILES
+    if args.parallel:
+        source_files = [*FILES, 'tools/smoke/paired-storage-parallel.py', 'tools/smoke/paired-storage-groups.json']
     probes, output = args.probe_package.resolve(), args.output.resolve()
     manifest = json.loads((probes / 'manifest.json').read_bytes())
     if manifest['schema'] != 1 or manifest['target'] != 'linux-i386' or set(manifest['payload']) != {'player-storage-old', 'player-storage-new'}:
@@ -58,9 +62,9 @@ def main():
     tooling = output / 'tooling'
     tooling.mkdir()
     engine.download(runtime['jq'], tooling).chmod(0o755)
-    sources = {name: sha(REPO / name) for name in FILES}
+    sources = {name: sha(REPO / name) for name in source_files}
     snapshot = output / 'source-snapshot'
-    for name in FILES:
+    for name in source_files:
         target = snapshot / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPO / name, target)
@@ -108,7 +112,12 @@ def main():
         '--env', 'PAIR_EVIDENCE=/evidence',
         '--env', 'PATH=/tooling:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
         '--entrypoint', 'python3', reference,
-        '-B', '/repo/tools/smoke/paired-addon-upgrade.py']
+        '-B']
+    if args.parallel:
+        command += ['/repo/tools/smoke/paired-storage-parallel.py',
+                    '--plan', '/repo/tools/smoke/paired-storage-groups.json']
+    else:
+        command.append('/repo/tools/smoke/paired-addon-upgrade.py')
     try:
         result = subprocess.run(command, capture_output=True, timeout=300)
     except subprocess.TimeoutExpired:
