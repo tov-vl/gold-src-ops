@@ -96,7 +96,7 @@ function Read-ValidatedSecret {
     -EnvironmentFile $environmentPath `
     -ContractOnly:$ContractOnly
 
-$composeOutput = @(& docker compose `
+$composeOutput = @(& docker --log-level error compose `
         --env-file $environmentPath `
         --file $baseComposeFile `
         --file $overlayComposeFile `
