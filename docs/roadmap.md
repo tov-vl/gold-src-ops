@@ -1,8 +1,9 @@
 # GoldSrcOps Roadmap
 
-Updated on 2026-12-09 against accepted `main` revision `d2a8f4e` and its
-[green push CI](https://github.com/tov-vl/gold-src-ops/actions/runs/48289040541).
-This update records the isolated Steam map-cycle acceptance from PR #622.
+Updated on 2026-12-11 against accepted `main` revision `cbaf913` and its
+[green push CI](https://github.com/tov-vl/gold-src-ops/actions/runs/48802535029).
+This update records CI timings after PRs #633-#635. The 2026-12-09 update
+recorded isolated Steam map-cycle acceptance from PR #622.
 The earlier repository planning baseline
 is `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`; runtime identities remain in their
 own release and acceptance records.
@@ -108,6 +109,41 @@ The [server preflight](gameplay-pilot.md#freeze-immediately-before-playing)
 provides a repeatable read-only snapshot immediately before the session.
 Its [first completed sample](gameplay-pilot.md#server-preflight-evidence-on-2026-11-22)
 matched all 77 checks with zero players and bots.
+
+## CI Timing After PRs #633-#635
+
+[PR #633](https://github.com/tov-vl/gold-src-ops/pull/633) split the positive
+Engine Smoke scenarios across two parallel jobs. The previous gameplay step
+took 381 s. After the split, the positive scenario steps took 201 s
+(round-timeout) and 209 s (remaining scenarios). The full CI run finished
+9m 58s sooner in this comparison. The workflow added three jobs, so the two
+runs have different job sets.
+
+[PR #634](https://github.com/tov-vl/gold-src-ops/pull/634) ran the paired
+addon/nVault rehearsal in two CI workers. [PR #635](https://github.com/tov-vl/gold-src-ops/pull/635)
+ran the blocked-objective control alongside the other Engine Smoke failure
+checks. Independent checks of downloaded artifacts confirmed 38 rehearsal
+scenarios and 105 receipts after #634, and all six expected failures and
+container cleanup after #635.
+
+| Successful push to `main` (attempt 1) | Paired addon/nVault step | Engine Smoke failure checks | Container and engine job | Required Container Smoke | Full CI |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Before #633 (`07b47e0`)](https://github.com/tov-vl/gold-src-ops/actions/runs/48760094062) | 121 s | 141 s | 19m 28s | 21m 06s | 21m 09s |
+| [After #633 (`82bfe7c`)](https://github.com/tov-vl/gold-src-ops/actions/runs/48766289846) | 100 s | 121 s | 9m 39s | 11m 08s | 11m 11s |
+| [After #634 (`29cd1cf`)](https://github.com/tov-vl/gold-src-ops/actions/runs/48796886576) | 58 s | 123 s | 9m 37s | 11m 15s | 11m 23s |
+| [After #635 (`cbaf913`)](https://github.com/tov-vl/gold-src-ops/actions/runs/48802535029) | 88 s | 100 s | 10m 51s | 12m 21s | 12m 25s |
+
+Required Container Smoke is measured from the start of Change Scope until
+the required check finishes. Full CI runs from the workflow start until the
+last executed job finishes. The three post-merge runs executed the same 12
+jobs. The paired step was 42 s faster after #634, and the failure checks were
+23 s faster after #635. Total CI rose by 12 s and 62 s in those respective
+comparisons. The results describe individual runs.
+
+Use the next three ordinary full CI runs on `main` with the same job set to
+check whether the slowdown recurs. If API Container Smoke repeatedly accounts
+for the largest delay on the critical path, measure its build, startup and
+check phases before changing it.
 
 ## Client Lab Evidence And Updater Recovery
 
