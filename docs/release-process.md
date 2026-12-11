@@ -198,10 +198,11 @@ The addon path preserves the existing check names:
 - `Map Menu Compile` compiles both addons and their fixtures with the pinned
   toolchain, validates dictionaries and builds/verifies their packages.
 - `Container Smoke` requires successful scope and compilation checks,
-  runs both isolated addon installer/rollback fixtures and the 21 gameplay
-  engine scenarios. It verifies the compiled-fixture manifest against its own
-  checkout and rejects both an intentional assertion and a missing map language
-  provider to prove failure propagation.
+  runs both isolated addon installer/rollback fixtures and the 26 gameplay
+  engine scenarios. The two positive groups verify the same compiled-fixture
+  and native-module inputs before their results are combined. Six independent
+  negative controls verify failure propagation, including an intentional
+  assertion and a missing map language provider.
   Both runtime and AMXX errors fail the required check. Bounded synthetic
   diagnostics are retained for seven days even after failure.
 - `Browser Smoke` records that browser execution is unnecessary for this scope.
@@ -337,9 +338,14 @@ default.
 ## Parallel Work
 
 `Container Smoke` runs alongside `Quality Gate` after successful scope resolution
-and addon compilation, on a separate runner with its own checkout and build.
-Quality, container and browser checks all remain required for merge and for each
-image publication job. No test is omitted or reused from an earlier run. On a
+and addon compilation. The two Engine Smoke groups run separately from the
+negative controls and container checks. The gameplay evidence job combines
+the 25- and 1-scenario groups before the full CI path consumes their records.
+It downloads the exact artifacts identified by the producing jobs, including
+when GitHub reuses outputs of successful dependencies on a job retry. The
+joined receipt requires matching fixture, nVault and source hashes.
+Quality, container and browser checks all remain required for merge and image
+publication. The evidence comes from the same workflow run. On a
 broken revision, container work can now continue while Quality Gate fails; the
 tradeoff is reduced waiting on successful runs, not lower runner usage.
 See [release timing](ci-release-timing-2026-10.md).
