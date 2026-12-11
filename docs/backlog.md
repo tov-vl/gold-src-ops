@@ -32,6 +32,16 @@ or player problem. Bots and 24-hour human activity aggregation remain deferred.
 
 ## Current Status
 
+Accepted: CI changes in
+[PR #633](https://github.com/tov-vl/gold-src-ops/pull/633),
+[PR #634](https://github.com/tov-vl/gold-src-ops/pull/634) and
+[PR #635](https://github.com/tov-vl/gold-src-ops/pull/635). Full CI on `main`
+took 21m 09s before #633 and 11m 11s, 11m 23s and 12m 25s after the three
+merges. The paired addon/nVault step fell from 100 s to 58 s after #634.
+Engine Smoke failure checks fell from 123 s to 100 s after #635. The
+[roadmap timing record](roadmap.md#ci-timing-after-prs-633-635) has the per-run
+results and the next comparison.
+
 [PR #602](https://github.com/tov-vl/gold-src-ops/pull/602) added
 [offline first-spawn evidence verification](../tools/client-lab/README.md#offline-first-spawn-evidence)
 to `main`.
