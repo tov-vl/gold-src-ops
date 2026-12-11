@@ -262,9 +262,17 @@ def cases_tsv(cases):
     return ''.join(lines)
 
 
+PROFILE_GROUPS = ('remaining', 'round-timeout')
+
+
+def profile_cases(cases, group):
+    return [case for case in cases
+            if (case['command'] == 'goldsrcops_round_timeout') == (group == 'round-timeout')]
+
+
 def execute(cache, output, compiled, negative=False, missing_map_provider=False, missing_spawn_protection=False,
             disabled_producer=False, blocked_objective=False, player_data_crash=False, discard_crash_journals=False,
-            nvault_module=None, process_storage=False, *, missing_console_ready=False):
+            nvault_module=None, process_storage=False, *, missing_console_ready=False, profile_group=None):
     started = time.monotonic()
     output.mkdir(parents=True, exist_ok=False)
     evidence = output / 'evidence'
@@ -324,6 +332,10 @@ def execute(cache, output, compiled, negative=False, missing_map_provider=False,
                  lock['cases'][:1] if missing_console_ready else
                  CRASH_CASES if player_data_crash or discard_crash_journals else
                  PROCESS_CASES if process_storage else lock['cases'])
+        if profile_group:
+            cases = profile_cases(cases, profile_group)
+            result.update(mode='gameplay-profile-group', profileGroup=profile_group,
+                          caseCommands=[case['command'] for case in cases])
         (inputs / 'cases.tsv').write_text(cases_tsv(cases), encoding='utf-8', newline='\n')
         name = 'gameplay-engine-' + uuid.uuid4().hex
         owned.append(name)
@@ -396,9 +408,12 @@ def main():
     negative.add_argument('--missing-map-provider-check', action='store_true', help='Require a missing map language provider; must fail.')
     negative.add_argument('--missing-console-ready-check', action='store_true', help='Withhold the console probe; must fail before fixture dispatch.')
     negative.add_argument('--negative-check', action='store_true', help='Run a deliberately failing engine fixture; must exit nonzero.')
+    negative.add_argument('--profile-group', choices=PROFILE_GROUPS, help='Run one positive profile group.')
     args = parser.parse_args()
     try:
         if args.package_fixtures:
+            if args.profile_group:
+                parser.error('--profile-group is only valid for execution')
             package_fixtures(args.compiled.resolve(), args.output.resolve())
         else:
             if args.cache is None:
@@ -408,7 +423,7 @@ def main():
                     args.disabled_producer_check, args.blocked_objective_check,
                     args.player_data_crash, args.discard_crash_journals_check,
                     args.nvault_module.resolve() if args.nvault_module else None, args.process_storage,
-                    missing_console_ready=args.missing_console_ready_check)
+                    missing_console_ready=args.missing_console_ready_check, profile_group=args.profile_group)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
         return 1
     return 0

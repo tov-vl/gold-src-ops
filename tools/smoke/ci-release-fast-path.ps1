@@ -221,6 +221,13 @@ Assert-Condition `
 $scopeJob = Get-WorkflowJobBlock -Workflow $workflow -JobName "change-scope"
 $qualityJob = Get-WorkflowJobBlock -Workflow $workflow -JobName "quality"
 $containerJob = Get-WorkflowJobBlock -Workflow $workflow -JobName "container-runtime"
+$containerGate = Get-WorkflowJobBlock -Workflow $workflow -JobName "container-smoke"
+$gameplayJob = Get-WorkflowJobBlock -Workflow $workflow -JobName "engine-evidence"
+$groupWorkflow = [IO.File]::ReadAllText((Join-Path $repoRoot ".github/workflows/engine-smoke-group.yml"))
+$gameplayCallers = @{}
+foreach ($group in @("remaining", "round-timeout")) {
+    $gameplayCallers[$group] = Get-WorkflowJobBlock -Workflow $workflow -JobName "engine-$group"
+}
 $browserJob = Get-WorkflowJobBlock -Workflow $workflow -JobName "browser-smoke"
 $compileJob = Get-WorkflowJobBlock -Workflow $workflow -JobName "map-menu-compile"
 $nativeJob = Get-WorkflowJobBlock -Workflow $workflow -JobName "nvault-process"
@@ -287,7 +294,7 @@ function Get-WorkflowSteps {
 $jobs = @{ quality = $qualityJob; container = $containerJob; browser = $browserJob; compile = $compileJob; native = $nativeJob }
 $addonSteps = @{
     quality = @('Checkout', 'Validate CI release fast path', 'Confirm addon-only fast path', 'Validate changed documentation')
-    container = @('Confirm addon-only fast path', 'Checkout', 'Validate weapon-selection addon installation, upgrade and toggle', 'Validate gameplay runtime script syntax', 'Download gameplay fixtures', 'Download native storage module', 'Verify native storage source and binary identity', 'Cache verified gameplay archives', 'Verify real engine failure rejection', 'Run isolated gameplay engine smoke', 'Validate player-data crash evidence contract', 'Accept player-data process crash and negative control', 'Accept addon commit failure handling and bounded wall time', 'Retain gameplay engine diagnostics', 'Validate map-menu addon installation, removal and rollback')
+    container = @('Confirm addon-only fast path', 'Checkout', 'Validate weapon-selection addon installation, upgrade and toggle', 'Validate gameplay runtime script syntax', 'Download gameplay fixtures', 'Download native storage module', 'Verify native storage source and binary identity', 'Cache verified gameplay archives', 'Verify real engine failure rejection', 'Validate player-data crash evidence contract', 'Accept player-data process crash and negative control', 'Accept addon commit failure handling and bounded wall time', 'Retain gameplay engine diagnostics', 'Validate map-menu addon installation, removal and rollback')
     browser = @('Confirm addon-only fast path')
     compile = @('Checkout', 'Compile map menu and isolated fixture with pinned toolchain', 'Compile weapon addon and gameplay fixtures, verify package', 'Package gameplay fixtures', 'Upload gameplay fixtures')
     native = @('Checkout', 'Build and verify isolated native storage', 'Identify module artifact', 'Verify both closed-vault backup compatibility directions', 'Retain verified module and corresponding source', 'Retain native diagnostics')
@@ -334,6 +341,16 @@ foreach ($mode in @('addon-only', 'docs-only', 'stable-promotion', 'full')) {
         Assert-Condition -Condition ($blocks -eq ($mode -in @('addon-only', 'full'))) -Message "Addon $status propagation is incorrect for $mode."
         Assert-Condition -Condition ($guard.Body -match 'run: throw ') -Message "The addon result guard must fail the required check."
     }
+    $gameplayRequired = $mode -in @('addon-only', 'full')
+    foreach ($job in @($gameplayJob) + @($gameplayCallers.Values)) {
+        $condition = [regex]::Match($job, '(?m)^    if: (?<condition>[^\r\n]+)').Groups['condition'].Value
+        Assert-Condition -Condition (-not [string]::IsNullOrWhiteSpace($condition)) -Message "Gameplay jobs must have a scope condition."
+        Assert-Condition -Condition ($condition -notmatch '(?i)\b(always|cancelled|failure|success)\s*\(') -Message "Gameplay jobs must preserve successful dependencies."
+        Assert-Condition -Condition ((Test-WorkflowCondition -Condition $condition -Context $context) -eq $gameplayRequired) -Message "Incorrect gameplay scope for $mode."
+    }
+    $requiredCondition = [regex]::Match($containerGate, '(?m)^          GAMEPLAY_REQUIRED: (?<condition>[^\r\n]+)').Groups['condition'].Value
+    Assert-Condition -Condition ((Test-WorkflowCondition -Condition $requiredCondition -Context $context) -eq $gameplayRequired) -Message "Required Container Smoke gameplay scope differs for $mode."
+
     $context['needs.map-menu-compile.result'] = 'success'
     foreach ($status in @('failure', 'cancelled', 'skipped')) {
         $context['needs.nvault-process.result'] = $status
@@ -354,8 +371,22 @@ foreach ($mode in @('addon-only', 'docs-only', 'stable-promotion', 'full')) {
 }
 Assert-Condition -Condition ($containerJob -match '(?m)^      - map-menu-compile$') -Message "Container Smoke must wait for addon compilation."
 Assert-Condition -Condition ($containerJob -match '(?m)^      - nvault-process$') -Message "Container Smoke must wait for native storage acceptance."
-foreach ($name in @('Verify real engine failure rejection', 'Run isolated gameplay engine smoke', 'Verify native producer records with the agent spool contract', 'Accept native telemetry through agent API PostgreSQL and Reader', 'Accept telemetry queue saturation and recovery', 'Accept parallel telemetry server isolation')) {
-    $step = @(Get-WorkflowSteps -Job $containerJob | Where-Object Name -eq $name)[0]
+$control = @(Get-WorkflowSteps -Job $containerJob | Where-Object Name -eq 'Verify real engine failure rejection')[0]
+Assert-Condition -Condition ($control.Body -match 'timeout-minutes:' -and $control.Body -notmatch 'continue-on-error:|\|\| true') -Message "Engine negative controls must remain bounded and required."
+$groupJob = Get-WorkflowJobBlock -Workflow $groupWorkflow -JobName 'run-group'
+$groupExecution = @(Get-WorkflowSteps -Job $groupJob | Where-Object Name -eq 'Run positive engine scenarios')[0]
+Assert-Condition -Condition ($groupExecution.Body.Contains('--profile-group "$ENGINE_GROUP"') -and $groupExecution.Body -match 'timeout-minutes:' -and $groupExecution.Body -notmatch 'continue-on-error:|\|\| true') -Message "Both gameplay groups must run a bounded positive smoke."
+$groupRetention = @(Get-WorkflowSteps -Job $groupJob | Where-Object Name -eq "Retain the group's evidence")[0]
+Assert-Condition -Condition ($groupRetention.Condition.StartsWith('always() &&') -and $groupRetention.Body -match 'retention-days: 7' -and $groupWorkflow.Contains('value: ${{ jobs.run-group.outputs.evidence_artifact }}')) -Message "Keep group receipts and export the exact producer name on retries."
+foreach ($group in $gameplayCallers.Keys) {
+    $caller = $gameplayCallers[$group]
+    Assert-Condition -Condition ($caller.Contains('uses: ./.github/workflows/engine-smoke-group.yml') -and $caller.Contains("group: $group") -and $caller.Contains('fixture_artifact: ${{ needs.map-menu-compile.outputs.fixture_artifact }}') -and $caller.Contains('module_artifact: ${{ needs.nvault-process.outputs.module_artifact }}')) -Message "$group must use the exact shared fixture and native module artifacts."
+    $artifact = 'name: ${{ needs.engine-' + $group + '.outputs.evidence_artifact }}'
+    Assert-Condition -Condition ($gameplayJob -match "(?m)^      - engine-$group$" -and $gameplayJob.Contains($artifact) -and $gameplayJob.Contains("engine-groups/$group")) -Message "The gameplay join must wait for $group and download the exact producer artifact."
+}
+Assert-Condition -Condition ($containerGate -match '(?m)^      - engine-evidence$' -and $containerGate.Contains('test "$GAMEPLAY_EVIDENCE" = success') -and $containerGate.Contains('test "$GAMEPLAY_EVIDENCE" = skipped')) -Message "Container Smoke must require gameplay acceptance or the explicit fast path."
+foreach ($name in @('Verify and combine gameplay group evidence', 'Verify native producer records with the agent spool contract', 'Accept native telemetry through agent API PostgreSQL and Reader', 'Accept telemetry queue saturation and recovery', 'Accept parallel telemetry server isolation', 'Accept telemetry PostgreSQL point-in-time recovery')) {
+    $step = @(Get-WorkflowSteps -Job $gameplayJob | Where-Object Name -eq $name)[0]
     Assert-Condition -Condition ($step.Body -notmatch 'continue-on-error:|\|\| true') -Message "Engine failure must fail Container Smoke."
     Assert-Condition -Condition ($step.Body -match 'timeout-minutes:') -Message "Engine execution needs a bounded timeout."
 }
@@ -370,23 +401,25 @@ Assert-Condition -Condition ($diagnostics.Body.Contains('gameplay-engine/negativ
 Assert-Condition -Condition ($diagnostics.Body.Contains('gameplay-engine/negative-producer/evidence/')) -Message "Disabled-producer failure evidence must be retained."
 Assert-Condition -Condition ($diagnostics.Body.Contains('gameplay-engine/negative-objective/evidence/')) -Message "Blocked-objective failure evidence must be retained."
 Assert-Condition -Condition ($compileJob.Contains('-RoundObjectivesFixture')) -Message "Natural objective fixture must be compiled."
-Assert-Condition -Condition ($diagnostics.Body.Contains('gameplay-engine/producer-contract/')) -Message "Native producer/agent contract evidence must be retained."
-Assert-Condition -Condition ($diagnostics.Body.Contains('gameplay-engine/telemetry-contract/')) -Message "Native telemetry acceptance evidence must be retained."
-$telemetry = @(Get-WorkflowSteps -Job $containerJob | Where-Object Name -eq 'Accept native telemetry through agent API PostgreSQL and Reader')[0]
+$combinedDiagnostics = @(Get-WorkflowSteps -Job $gameplayJob | Where-Object Name -eq 'Retain combined gameplay and telemetry evidence')[0]
+Assert-Condition -Condition ($combinedDiagnostics.Condition -ceq 'always()' -and $combinedDiagnostics.Body -match 'retention-days: 7' -and $combinedDiagnostics.Body.Contains('gameplay-engine/positive/evidence/')) -Message "Keep combined and failed telemetry diagnostics for seven days."
+Assert-Condition -Condition ($combinedDiagnostics.Body.Contains('gameplay-engine/producer-contract/')) -Message "Native producer/agent contract evidence must be retained."
+Assert-Condition -Condition ($combinedDiagnostics.Body.Contains('gameplay-engine/telemetry-contract/')) -Message "Native telemetry acceptance evidence must be retained."
+$telemetry = @(Get-WorkflowSteps -Job $gameplayJob | Where-Object Name -eq 'Accept native telemetry through agent API PostgreSQL and Reader')[0]
 Assert-Condition -Condition ($telemetry.Condition.Contains("needs.change-scope.outputs.addon_only != 'true'")) -Message "Telemetry acceptance requires the full CI path."
 Assert-Condition -Condition ($telemetry.Body.Contains('--compiled "$RUNNER_TEMP/gameplay-fixtures"')) -Message "Telemetry inputs must be bound to the downloaded native fixtures."
-Assert-Condition -Condition ($diagnostics.Body.Contains('gameplay-engine/telemetry-queue-contract/')) -Message "Queue recovery evidence must be retained."
-$queueRecovery = @(Get-WorkflowSteps -Job $containerJob | Where-Object Name -eq 'Accept telemetry queue saturation and recovery')[0]
+Assert-Condition -Condition ($combinedDiagnostics.Body.Contains('gameplay-engine/telemetry-queue-contract/')) -Message "Queue recovery evidence must be retained."
+$queueRecovery = @(Get-WorkflowSteps -Job $gameplayJob | Where-Object Name -eq 'Accept telemetry queue saturation and recovery')[0]
 Assert-Condition -Condition ($queueRecovery.Condition.Contains("needs.change-scope.outputs.addon_only != 'true'")) -Message "Queue recovery requires the full CI path."
 Assert-Condition -Condition ($queueRecovery.Body.Contains('--queue-recovery')) -Message "Queue recovery must explicitly select its runtime scenarios."
 Assert-Condition -Condition ($queueRecovery.Body.Contains('--compiled "$RUNNER_TEMP/gameplay-fixtures"')) -Message "Queue recovery must use this run's fixture identity."
-Assert-Condition -Condition ($diagnostics.Body.Contains('gameplay-engine/telemetry-server-isolation/')) -Message "Server isolation evidence must be retained."
-$serverIsolation = @(Get-WorkflowSteps -Job $containerJob | Where-Object Name -eq 'Accept parallel telemetry server isolation')[0]
+Assert-Condition -Condition ($combinedDiagnostics.Body.Contains('gameplay-engine/telemetry-server-isolation/')) -Message "Server isolation evidence must be retained."
+$serverIsolation = @(Get-WorkflowSteps -Job $gameplayJob | Where-Object Name -eq 'Accept parallel telemetry server isolation')[0]
 Assert-Condition -Condition ($serverIsolation.Condition.Contains("needs.change-scope.outputs.addon_only != 'true'")) -Message "Server isolation requires the full CI path."
 Assert-Condition -Condition ($serverIsolation.Body.Contains('--server-isolation')) -Message "Server isolation must explicitly select its runtime scenarios."
 Assert-Condition -Condition ($serverIsolation.Body.Contains('--compiled "$RUNNER_TEMP/gameplay-fixtures"')) -Message "Server isolation must use this run's fixture identity."
-Assert-Condition -Condition ($diagnostics.Body.Contains('gameplay-engine/telemetry-postgres-pitr/')) -Message "PostgreSQL point-in-time recovery evidence must be retained."
-$postgresPitr = @(Get-WorkflowSteps -Job $containerJob | Where-Object Name -eq 'Accept telemetry PostgreSQL point-in-time recovery')[0]
+Assert-Condition -Condition ($combinedDiagnostics.Body.Contains('gameplay-engine/telemetry-postgres-pitr/')) -Message "PostgreSQL point-in-time recovery evidence must be retained."
+$postgresPitr = @(Get-WorkflowSteps -Job $gameplayJob | Where-Object Name -eq 'Accept telemetry PostgreSQL point-in-time recovery')[0]
 Assert-Condition -Condition ($postgresPitr.Condition -ceq $serverIsolation.Condition) -Message "PostgreSQL point-in-time recovery requires the full CI path."
 Assert-Condition -Condition ($postgresPitr.Body.Contains('--postgres-pitr')) -Message "PostgreSQL point-in-time recovery must explicitly select its runtime scenario."
 Assert-Condition -Condition ($postgresPitr.Body.Contains('--compiled "$RUNNER_TEMP/gameplay-fixtures"')) -Message "PostgreSQL point-in-time recovery must use this run's fixture identity."

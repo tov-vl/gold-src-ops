@@ -17,8 +17,89 @@ spec = importlib.util.spec_from_file_location('engine_ci', SCRIPT)
 engine = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(engine)
 
+join_spec = importlib.util.spec_from_file_location('join_engine_profile', SCRIPT.with_name('join-engine-profile.py'))
+join = importlib.util.module_from_spec(join_spec)
+join_spec.loader.exec_module(join)
+
 
 class ResultTests(unittest.TestCase):
+    def test_group_join_only_commits_evidence_after_both_groups_pass(self):
+        lock = json.loads(engine.LOCK.read_bytes())
+        with tempfile.TemporaryDirectory(prefix='engine-join-test-') as folder:
+            root = Path(folder)
+            raw_fixtures = root / 'raw-fixtures'
+            raw_fixtures.mkdir()
+            for name in engine.FIXTURES:
+                (raw_fixtures / name).write_bytes(name.encode())
+            compiled = root / 'compiled'
+            engine.package_fixtures(raw_fixtures, compiled)
+            module = root / 'nvault.so'
+            module.write_bytes(b'isolated-nvault-fixture')
+            groups = root / 'groups'
+            for group in engine.PROFILE_GROUPS:
+                cases = engine.profile_cases(lock['cases'], group)
+                evidence = groups / group
+                evidence.mkdir(parents=True)
+                receipt = {
+                    'result': 'passed', 'network': 'none', 'publishedPorts': 0, 'cleanup': 'passed',
+                    'containerExitCode': 0, 'compiledFixtures': len(engine.FIXTURES), 'durationSeconds': 1.0,
+                    'lockSha256': engine.digest(engine.LOCK),
+                    'fixtureManifestSha256': engine.digest(compiled / 'manifest.json'),
+                    'runtimeSourceHashes': {path: engine.digest(engine.ROOT / path) for path in engine.RUNTIME_PATHS},
+                    'nvaultModuleSha256': engine.digest(module), 'images': {name: 'sha256:' + '0' * 64 for name in lock['images']},
+                    'mode': 'gameplay-profile-group', 'profileGroup': group,
+                    'cases': len(cases), 'caseCommands': [case['command'] for case in cases],
+                }
+                (evidence / 'result.json').write_text(json.dumps(receipt), encoding='utf-8')
+                runner = []
+                for case in cases:
+                    command = case['command']
+                    runner.extend([f"ENGINE_STARTUP_READY case={command} map={case['map']}",
+                                   f"ENGINE_CASE_DISPATCH case={command}"])
+                    (evidence / (command + '.log')).write_text(
+                        ''.join(marker + '=passed failures=0\n' for marker in case['markers']), encoding='utf-8')
+                    if command in engine.OBJECTIVES:
+                        records = evidence / 'round-records' / command
+                        records.mkdir(parents=True)
+                        identity = str(uuid.uuid4())
+                        event = {"type": "round.ended", "occurredAtUtc": "2026-11-16T12:00:00Z",
+                                 "map": case['map'], "players": 3, "bots": 3}
+                        raw = json.dumps(dict(spoolVersion=1, recordId=identity, event=event)).encode()
+                        filename = identity + '.json'
+                        (records / filename).write_bytes(raw)
+                        records.with_suffix('.tsv').write_text(
+                            f'{filename}\t{len(raw)}\t{hashlib.sha256(raw).hexdigest()}\n', encoding='utf-8')
+                (evidence / 'runner.log').write_text('\n'.join(runner + [engine.FINAL, '']), encoding='utf-8')
+
+            combined = root / 'combined'
+            result = join.join_groups(groups, compiled, module, combined)
+            self.assertEqual([len(item['caseCommands']) for item in result['profileSources']], [25, 1])
+            self.assertEqual(result['cases'], 26)
+            self.assertEqual(len(list((combined / 'round-records').rglob('*.json'))), 3)
+            slow_group = groups / 'round-timeout'
+            slow_receipt = slow_group / 'result.json'
+            original_receipt = slow_receipt.read_bytes()
+            bad_output = root / 'not-published'
+            for field, replacement in (('fixtureManifestSha256', '0' * 64), ('nvaultModuleSha256', '0' * 64),
+                                       ('cases', True)):
+                with self.subTest(field=field):
+                    bad_receipt = {**json.loads(original_receipt), field: replacement}
+                    slow_receipt.write_text(json.dumps(bad_receipt), encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, 'receipt does not match'):
+                        join.join_groups(groups, compiled, module, bad_output)
+                    self.assertFalse(bad_output.exists())
+            slow_receipt.write_bytes(original_receipt)
+            runner_log = slow_group / 'runner.log'
+            ready, dispatch, final = runner_log.read_text(encoding='utf-8').splitlines()
+            runner_log.write_text('\n'.join([dispatch, ready, final, '']), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'dispatch or completion differs'):
+                join.join_groups(groups, compiled, module, bad_output)
+            slow_group.rename(root / 'withheld')
+            with self.assertRaisesRegex(ValueError, 'Invalid profile group inputs'):
+                join.join_groups(groups, compiled, module, bad_output)
+            self.assertFalse(bad_output.exists())
+            self.assertEqual(list(root.glob('.engine-join-*')), [])
+
     def test_objective_deadlines_are_bounded_and_transferred(self):
         cases = [case for case in json.loads(engine.LOCK.read_bytes())['cases'] if case['command'] in engine.OBJECTIVES]
         self.assertEqual(len(cases), 3)

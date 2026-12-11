@@ -480,16 +480,168 @@ jobs:
   container-smoke:
     name: Container Smoke
     needs:
+      - change-scope
       - container-runtime
       - player-data-smoke
+      - engine-evidence
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Require both container check groups
+      - name: Require container and gameplay checks
         env:
           CONTAINER_RUNTIME: ${{ needs.container-runtime.result }}
           PLAYER_DATA: ${{ needs.player-data-smoke.result }}
-        run: test "$CONTAINER_RUNTIME" = success && test "$PLAYER_DATA" = success
+          GAMEPLAY_EVIDENCE: ${{ needs.engine-evidence.result }}
+          GAMEPLAY_REQUIRED: ${{ needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' }}
+        run: |
+          test "$CONTAINER_RUNTIME" = success
+          test "$PLAYER_DATA" = success
+          if [ "$GAMEPLAY_REQUIRED" = true ]; then
+            test "$GAMEPLAY_EVIDENCE" = success
+          else
+            test "$GAMEPLAY_EVIDENCE" = skipped
+          fi
+
+  engine-remaining:
+    name: Engine Smoke (remaining)
+    needs:
+      - change-scope
+      - map-menu-compile
+      - nvault-process
+    if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true'
+    uses: ./.github/workflows/engine-smoke-group.yml
+    with:
+      group: remaining
+      fixture_artifact: ${{ needs.map-menu-compile.outputs.fixture_artifact }}
+      module_artifact: ${{ needs.nvault-process.outputs.module_artifact }}
+
+  engine-round-timeout:
+    name: Engine Smoke (round-timeout)
+    needs:
+      - change-scope
+      - map-menu-compile
+      - nvault-process
+    if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true'
+    uses: ./.github/workflows/engine-smoke-group.yml
+    with:
+      group: round-timeout
+      fixture_artifact: ${{ needs.map-menu-compile.outputs.fixture_artifact }}
+      module_artifact: ${{ needs.nvault-process.outputs.module_artifact }}
+
+  engine-evidence:
+    name: Engine Smoke evidence and telemetry
+    needs:
+      - change-scope
+      - map-menu-compile
+      - nvault-process
+      - engine-remaining
+      - engine-round-timeout
+    if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      DOCKER_BUILDKIT: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        if: needs.change-scope.outputs.addon_only != 'true'
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Download gameplay fixtures
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.map-menu-compile.outputs.fixture_artifact }}
+          path: ${{ runner.temp }}/gameplay-fixtures
+
+      - name: Download native storage module
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.nvault-process.outputs.module_artifact }}
+          path: ${{ runner.temp }}/nvault-module
+
+      - name: Download remaining group evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.engine-remaining.outputs.evidence_artifact }}
+          path: ${{ runner.temp }}/engine-groups/remaining
+
+      - name: Download round timeout group evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.engine-round-timeout.outputs.evidence_artifact }}
+          path: ${{ runner.temp }}/engine-groups/round-timeout
+
+      - name: Verify native storage source and binary identity
+        run: python3 -B native/nvault-durability/build.py --verify "$RUNNER_TEMP/nvault-module"
+
+      - name: Verify and combine gameplay group evidence
+        timeout-minutes: 2
+        run: >-
+          python3 -B tools/smoke/join-engine-profile.py
+          --groups "$RUNNER_TEMP/engine-groups"
+          --compiled "$RUNNER_TEMP/gameplay-fixtures"
+          --nvault-module "$RUNNER_TEMP/nvault-module/production/nvault_amxx_i386.so"
+          --output "$RUNNER_TEMP/gameplay-engine/positive/evidence"
+
+      - name: Verify native producer records with the agent spool contract
+        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
+        timeout-minutes: 5
+        run: |
+          python3 -B tools/smoke/test-game-event-producer-contract.py
+          python3 -B tools/smoke/game-event-producer-contract.py --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence" --output "$RUNNER_TEMP/gameplay-engine/producer-contract"
+
+      - name: Accept native telemetry through agent API PostgreSQL and Reader
+        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
+        timeout-minutes: 5
+        run: |
+          python3 -B tools/smoke/test-game-event-telemetry-e2e.py
+          python3 -B tools/smoke/game-event-telemetry-e2e.py --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence" --compiled "$RUNNER_TEMP/gameplay-fixtures" --output "$RUNNER_TEMP/gameplay-engine/telemetry-contract"
+
+      - name: Accept telemetry queue saturation and recovery
+        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
+        timeout-minutes: 5
+        run: >-
+          python3 -B tools/smoke/game-event-telemetry-e2e.py --queue-recovery
+          --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence"
+          --compiled "$RUNNER_TEMP/gameplay-fixtures"
+          --output "$RUNNER_TEMP/gameplay-engine/telemetry-queue-contract"
+
+      - name: Accept parallel telemetry server isolation
+        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
+        timeout-minutes: 5
+        run: >-
+          python3 -B tools/smoke/game-event-telemetry-e2e.py --server-isolation
+          --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence"
+          --compiled "$RUNNER_TEMP/gameplay-fixtures"
+          --output "$RUNNER_TEMP/gameplay-engine/telemetry-server-isolation"
+
+      - name: Accept telemetry PostgreSQL point-in-time recovery
+        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
+        timeout-minutes: 5
+        run: >-
+          python3 -B tools/smoke/game-event-telemetry-e2e.py --postgres-pitr
+          --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence"
+          --compiled "$RUNNER_TEMP/gameplay-fixtures"
+          --output "$RUNNER_TEMP/gameplay-engine/telemetry-postgres-pitr"
+
+      - name: Retain combined gameplay and telemetry evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gameplay-engine-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/gameplay-engine/producer-contract/
+            ${{ runner.temp }}/gameplay-engine/telemetry-contract/
+            ${{ runner.temp }}/gameplay-engine/telemetry-queue-contract/
+            ${{ runner.temp }}/gameplay-engine/telemetry-server-isolation/
+            ${{ runner.temp }}/gameplay-engine/telemetry-postgres-pitr/
+            ${{ runner.temp }}/gameplay-engine/positive/evidence/
+          if-no-files-found: warn
+          retention-days: 7
 
   container-runtime:
     name: Container and engine checks
@@ -669,15 +821,6 @@ jobs:
           --compiled "$RUNNER_TEMP/gameplay-fixtures"
           --output "$RUNNER_TEMP/gameplay-engine/negative"
 
-      - name: Run isolated gameplay engine smoke
-        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true'
-        timeout-minutes: 12
-        run: >-
-          python3 -B tools/smoke/engine-ci.py
-          --cache "$RUNNER_TEMP/gameplay-assets"
-          --compiled "$RUNNER_TEMP/gameplay-fixtures"
-          --output "$RUNNER_TEMP/gameplay-engine/positive"
-
       - name: Validate player-data crash evidence contract
         if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true'
         run: |
@@ -700,47 +843,6 @@ jobs:
           --module-package "$RUNNER_TEMP/nvault-module" --cache "$RUNNER_TEMP/gameplay-assets"
           --compiled "$RUNNER_TEMP/gameplay-fixtures" --output "$RUNNER_TEMP/gameplay-engine/process-storage"
 
-      - name: Verify native producer records with the agent spool contract
-        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
-        timeout-minutes: 5
-        run: |
-          python3 -B tools/smoke/test-game-event-producer-contract.py
-          python3 -B tools/smoke/game-event-producer-contract.py --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence" --output "$RUNNER_TEMP/gameplay-engine/producer-contract"
-
-      - name: Accept native telemetry through agent API PostgreSQL and Reader
-        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
-        timeout-minutes: 5
-        run: |
-          python3 -B tools/smoke/test-game-event-telemetry-e2e.py
-          python3 -B tools/smoke/game-event-telemetry-e2e.py --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence" --compiled "$RUNNER_TEMP/gameplay-fixtures" --output "$RUNNER_TEMP/gameplay-engine/telemetry-contract"
-
-      - name: Accept telemetry queue saturation and recovery
-        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
-        timeout-minutes: 5
-        run: >-
-          python3 -B tools/smoke/game-event-telemetry-e2e.py --queue-recovery
-          --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence"
-          --compiled "$RUNNER_TEMP/gameplay-fixtures"
-          --output "$RUNNER_TEMP/gameplay-engine/telemetry-queue-contract"
-
-      - name: Accept parallel telemetry server isolation
-        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
-        timeout-minutes: 5
-        run: >-
-          python3 -B tools/smoke/game-event-telemetry-e2e.py --server-isolation
-          --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence"
-          --compiled "$RUNNER_TEMP/gameplay-fixtures"
-          --output "$RUNNER_TEMP/gameplay-engine/telemetry-server-isolation"
-
-      - name: Accept telemetry PostgreSQL point-in-time recovery
-        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
-        timeout-minutes: 5
-        run: >-
-          python3 -B tools/smoke/game-event-telemetry-e2e.py --postgres-pitr
-          --evidence "$RUNNER_TEMP/gameplay-engine/positive/evidence"
-          --compiled "$RUNNER_TEMP/gameplay-fixtures"
-          --output "$RUNNER_TEMP/gameplay-engine/telemetry-postgres-pitr"
-
       - name: Retain gameplay engine diagnostics
         if: always() && needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true'
         uses: actions/upload-artifact@v4
@@ -753,12 +855,6 @@ jobs:
             ${{ runner.temp }}/gameplay-engine/negative-spawn-protection/evidence/
             ${{ runner.temp }}/gameplay-engine/negative-producer/evidence/
             ${{ runner.temp }}/gameplay-engine/negative-objective/evidence/
-            ${{ runner.temp }}/gameplay-engine/producer-contract/
-            ${{ runner.temp }}/gameplay-engine/telemetry-contract/
-            ${{ runner.temp }}/gameplay-engine/telemetry-queue-contract/
-            ${{ runner.temp }}/gameplay-engine/telemetry-server-isolation/
-            ${{ runner.temp }}/gameplay-engine/telemetry-postgres-pitr/
-            ${{ runner.temp }}/gameplay-engine/positive/evidence/
             ${{ runner.temp }}/gameplay-engine/player-data-crash/positive/evidence/
             ${{ runner.temp }}/gameplay-engine/player-data-crash/negative-journals/evidence/
             ${{ runner.temp }}/gameplay-engine/process-storage/evidence/

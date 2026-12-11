@@ -1,0 +1,82 @@
+name: Engine Smoke group
+
+on:
+  workflow_call:
+    inputs:
+      group:
+        required: true
+        type: string
+      fixture_artifact:
+        required: true
+        type: string
+      module_artifact:
+        required: true
+        type: string
+    outputs:
+      evidence_artifact:
+        value: ${{ jobs.run-group.outputs.evidence_artifact }}
+
+permissions:
+  contents: read
+
+jobs:
+  run-group:
+    name: Positive engine scenarios
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    outputs:
+      evidence_artifact: ${{ steps.identity.outputs.name }}
+    env:
+      ENGINE_GROUP: ${{ inputs.group }}
+    steps:
+      - name: Identify this group's artifact
+        id: identity
+        run: |
+          case "$ENGINE_GROUP" in
+            remaining|round-timeout) ;;
+            *) exit 1 ;;
+          esac
+          printf 'name=gameplay-engine-%s-%s-%s\n' "$ENGINE_GROUP" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download gameplay fixtures
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.fixture_artifact }}
+          path: ${{ runner.temp }}/gameplay-fixtures
+
+      - name: Download native storage module
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.module_artifact }}
+          path: ${{ runner.temp }}/nvault-module
+
+      - name: Verify native storage source and binary identity
+        run: python3 -B native/nvault-durability/build.py --verify "$RUNNER_TEMP/nvault-module"
+
+      - name: Restore verified gameplay archives
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/gameplay-assets
+          key: gameplay-assets-v1-${{ runner.os }}-${{ hashFiles('tools/smoke/engine-ci-lock.json') }}
+
+      - name: Run positive engine scenarios
+        timeout-minutes: 12
+        run: >-
+          python3 -B tools/smoke/engine-ci.py
+          --profile-group "$ENGINE_GROUP"
+          --cache "$RUNNER_TEMP/gameplay-assets"
+          --compiled "$RUNNER_TEMP/gameplay-fixtures"
+          --nvault-module "$RUNNER_TEMP/nvault-module/production/nvault_amxx_i386.so"
+          --output "$RUNNER_TEMP/gameplay-group"
+
+      - name: Retain the group's evidence
+        if: always() && steps.identity.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.identity.outputs.name }}
+          path: ${{ runner.temp }}/gameplay-group/evidence/
+          if-no-files-found: warn
+          retention-days: 7
