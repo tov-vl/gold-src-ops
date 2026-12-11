@@ -655,8 +655,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
         factory.StartServer();
         var baseAddress = factory.ClientOptions.BaseAddress;
-        await Page.GotoAsync(
-            new Uri(baseAddress, BrowserTokenBoundaryWebApplicationFactory.SignInPath).AbsoluteUri);
+        await SignInToFixtureAsync(Page, baseAddress);
 
         foreach (var viewport in new[]
                  {
@@ -665,14 +664,9 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
                  })
         {
             await Page.SetViewportSizeAsync(viewport.Width, viewport.Height);
-            var response = await Page.GotoAsync(
-                new Uri(
-                    baseAddress,
-                    $"/operator/servers/{ReaderWebApplicationFactory.ServerId:D}/monitoring")
-                    .AbsoluteUri);
-
-            response.Should().NotBeNull();
-            response!.Ok.Should().BeTrue();
+            await NavigateFixtureAsync(Page, baseAddress,
+                $"/operator/servers/{ReaderWebApplicationFactory.ServerId:D}/monitoring",
+                "operator-monitoring-form");
             (await Page.Locator("form.monitoring-form").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator("input[name='Confirmed']").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator("form.monitoring-form button[type='submit']").IsVisibleAsync())
