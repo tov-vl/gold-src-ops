@@ -197,10 +197,18 @@ public sealed partial class BrowserTokenBoundaryTests
         factory.StartServer();
         await using var context = await Browser.NewContextAsync(new() { JavaScriptEnabled = false, ViewportSize = new() { Width = 320, Height = 740 } });
         var page = await context.NewPageAsync();
-        await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/play").AbsoluteUri);
-        await Expect(page.Locator(".join-panel__state")).ToHaveTextAsync("Сервер отвечает");
-        await page.Locator("[data-play-refresh]").ClickAsync();
-        await Expect(page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("de_dust2");
+        var fixture = factory.ClientOptions.BaseAddress;
+        var expected = new Uri(fixture, "/play");
+        var initial = await NavigateFixtureAsync(page, fixture, "/play", "play-no-js-initial");
+        await Expect(page.Locator(".join-panel__state"), DescribeFixtureResponse(page, initial, expected, "play-no-js-initial"))
+            .ToHaveTextAsync("Сервер отвечает");
+
+        var reload = await page.RunAndWaitForResponseAsync(
+            () => page.Locator("[data-play-refresh]").ClickAsync(),
+            response => response.Request.IsNavigationRequest);
+        var reloadDetails = DescribeFixtureResponse(page, reload, expected, "play-no-js-reload");
+        (reload.Ok && IsFixtureResponse(reload, expected)).Should().BeTrue("the manual reload must return the fixture document. {0}", reloadDetails);
+        await Expect(page.Locator(".join-panel__facts dd").First, reloadDetails).ToHaveTextAsync("de_dust2");
         (await page.Locator("[data-play-refresh]").GetAttributeAsync("href")).Should().Be("/play");
     }
 
