@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise result rejection and, optionally, a real failing engine fixture."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib.util
 import json
@@ -8,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from threading import Event
 import unittest
 import uuid
 from unittest.mock import patch
@@ -332,6 +334,67 @@ class ResultTests(unittest.TestCase):
                             engine.validate_evidence(path.parent, [case])
 
 
+    def test_overlap_starts_after_shared_inputs_are_verified(self):
+        lock = json.loads(engine.LOCK.read_bytes())
+        objective_started = Event()
+        remaining_finished = Event()
+        with tempfile.TemporaryDirectory(prefix='engine-overlap-test-') as folder:
+            root = Path(folder)
+            cache, compiled, output = (root / name for name in ('cache', 'compiled', 'negative'))
+
+            def objective(*args):
+                self.assertEqual(args, (cache, compiled, output))
+                fixtures.assert_called_once_with(compiled)
+                self.assertEqual([call.args for call in archives.call_args_list],
+                                 [(asset, cache) for asset in lock['assets']])
+                self.assertEqual([call.args for call in images.call_args_list],
+                                 [(image['reference'],) for image in lock['images'].values()])
+                objective_started.set()
+                self.assertTrue(remaining_finished.wait(5), 'Remaining controls did not overlap the objective')
+
+            def remaining(*args):
+                self.assertEqual(args, (cache, compiled, output))
+                self.assertTrue(objective_started.wait(5), 'Blocked objective was not launched concurrently')
+                remaining_finished.set()
+
+            with (patch.object(engine, 'verify_fixtures') as fixtures,
+                  patch.object(engine, 'download') as archives,
+                  patch.object(engine, 'ensure_image') as images,
+                  patch(__name__ + '.verify_blocked_objective', side_effect=objective) as objective_check,
+                  patch(__name__ + '.verify_remaining_failures', side_effect=remaining) as remaining_checks):
+                run_failure_controls(cache, compiled, output, overlap_objective=True)
+            objective_check.assert_called_once()
+            remaining_checks.assert_called_once()
+
+    def test_objective_failure_fails_the_overlapping_run(self):
+        with tempfile.TemporaryDirectory(prefix='engine-overlap-test-') as folder:
+            root = Path(folder)
+            cache, compiled, output = (root / name for name in ('cache', 'compiled', 'negative'))
+            with (patch.object(engine, 'verify_fixtures'),
+                  patch.object(engine, 'download'),
+                  patch.object(engine, 'ensure_image'),
+                  patch(__name__ + '.verify_remaining_failures') as remaining,
+                  patch(__name__ + '.verify_blocked_objective', side_effect=RuntimeError('objective failed'))):
+                with self.assertRaisesRegex(RuntimeError, 'objective failed'):
+                    run_failure_controls(cache, compiled, output, overlap_objective=True)
+            remaining.assert_called_once_with(cache, compiled, output)
+
+    def test_corrupt_shared_archive_stops_both_controls(self):
+        with tempfile.TemporaryDirectory(prefix='engine-overlap-test-') as folder:
+            root = Path(folder)
+            cache, compiled, output = (root / name for name in ('cache', 'compiled', 'negative'))
+            with (patch.object(engine, 'verify_fixtures'),
+                  patch.object(engine, 'download', side_effect=ValueError('bad archive')),
+                  patch.object(engine, 'ensure_image') as images,
+                  patch(__name__ + '.verify_remaining_failures') as remaining,
+                  patch(__name__ + '.verify_blocked_objective') as objective):
+                with self.assertRaisesRegex(ValueError, 'bad archive'):
+                    run_failure_controls(cache, compiled, output, overlap_objective=True)
+            images.assert_not_called()
+            remaining.assert_not_called()
+            objective.assert_not_called()
+
+
 def verify_missing_console_readiness(cache, compiled, output):
     case = json.loads(engine.LOCK.read_bytes())['cases'][0]
     command = case['command']
@@ -355,71 +418,104 @@ def verify_missing_console_readiness(cache, compiled, output):
     print('ENGINE_CONSOLE_READINESS_GATE=passed missing_probe=rejected dispatch=none')
 
 
+def verify_remaining_failures(cache, compiled, output):
+    verify_missing_console_readiness(cache, compiled,
+                                     output.with_name(output.name + '-console-ready'))
+    attempt = subprocess.run([sys.executable,'-B',str(SCRIPT),'--cache',str(cache),
+                              '--output',str(output),'--compiled',str(compiled),'--negative-check'], timeout=720)
+    evidence = output/'evidence'
+    outcome = json.loads((evidence/'result.json').read_bytes())
+    log = (evidence/'goldsrcops_engine_failure.log').read_text(errors='replace')
+    if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
+            or 'ENGINE_ASSERTION_FAILED intentional negative fixture' not in log):
+        raise RuntimeError('Real engine assertion did not fail the runner')
+    print('ENGINE_FAILURE_GATE=passed intentional_assertion=rejected')
+    missing = output.with_name(output.name + '-map-provider')
+    attempt = subprocess.run([sys.executable,'-B',str(SCRIPT),'--cache',str(cache),
+                              '--output',str(missing),'--compiled',str(compiled),
+                              '--missing-map-provider-check'], timeout=720)
+    outcome = json.loads((missing/'evidence/result.json').read_bytes())
+    log = (missing/'evidence/goldsrcops_map_menu_provider_smoke.log').read_text(errors='replace')
+    if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
+            or 'MAP_MENU_ASSERTION_FAILED expected language provider presence' not in log):
+        raise RuntimeError('Missing map provider did not fail the runner')
+    print('MAP_PROVIDER_FAILURE_GATE=passed missing_provider=rejected')
+    unprotected = output.with_name(output.name + '-spawn-protection')
+    attempt = subprocess.run([sys.executable, '-B', str(SCRIPT), '--cache', str(cache),
+                              '--output', str(unprotected), '--compiled', str(compiled),
+                              '--missing-spawn-protection-check'], timeout=720)
+    outcome = json.loads((unprotected/'evidence/result.json').read_bytes())
+    log = (unprotected/'evidence/goldsrcops_multiplayer_unprotected.log').read_text(errors='replace')
+    if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
+            or 'MULTIPLAYER_ASSERTION_FAILED spawn protection blocks native enemy damage' not in log):
+        raise RuntimeError('Disabled spawn protection did not fail the native damage fixture')
+    print('SPAWN_PROTECTION_FAILURE_GATE=passed disabled_protection=rejected')
+    disabled = output.with_name(output.name + '-producer')
+    attempt = subprocess.run([sys.executable, '-B', str(SCRIPT), '--cache', str(cache),
+                              '--output', str(disabled), '--compiled', str(compiled),
+                              '--disabled-producer-check'], timeout=720)
+    outcome = json.loads((disabled/'evidence/result.json').read_bytes())
+    log = (disabled/'evidence/goldsrcops_producer_disabled.log').read_text(errors='replace')
+    if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
+            or 'PRODUCER_ASSERTION_FAILED native round end commits bot-only record' not in log):
+        raise RuntimeError('Disabled producer did not fail native round-event acceptance')
+    print('PRODUCER_FAILURE_GATE=passed disabled_producer=rejected')
+
+
+def verify_blocked_objective(cache, compiled, output):
+    blocked = output.with_name(output.name + '-objective')
+    attempt = subprocess.run([sys.executable, '-B', str(SCRIPT), '--cache', str(cache),
+                              '--output', str(blocked), '--compiled', str(compiled),
+                              '--blocked-objective-check'], timeout=720)
+    outcome = json.loads((blocked/'evidence/result.json').read_bytes())
+    log = (blocked/'evidence/goldsrcops_bomb_blocked.log').read_text(errors='replace')
+    if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
+            or 'ROUND_OBJECTIVE_ASSERTION_FAILED natural objective completion reached before deadline' not in log
+            or 'ROUND_OBJECTIVE_CONTROL plants=1 explosions=1 ends=0' not in log):
+        raise RuntimeError('Blocked natural objective did not fail the round-completion fixture')
+    print('ROUND_OBJECTIVE_FAILURE_GATE=passed blocked_completion=rejected')
+
+
+
+def run_failure_controls(cache, compiled, output, *, overlap_objective):
+    if not overlap_objective:
+        verify_remaining_failures(cache, compiled, output)
+        verify_blocked_objective(cache, compiled, output)
+        return
+
+    engine.verify_fixtures(compiled)
+    cache.mkdir(parents=True, exist_ok=True)
+    lock = json.loads(engine.LOCK.read_bytes())
+    # Prepare the shared inputs before either runner can populate the cache.
+    for asset in lock['assets']:
+        engine.download(asset, cache)
+    for image in lock['images'].values():
+        engine.ensure_image(image['reference'])
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        objective = pool.submit(verify_blocked_objective, cache, compiled, output)
+        verify_remaining_failures(cache, compiled, output)
+        objective.result()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--integration', action='store_true')
+    parser.add_argument('--overlap-objective', action='store_true',
+                        help='Run the blocked-objective control concurrently with the other failure controls.')
     parser.add_argument('--cache', type=Path)
     parser.add_argument('--compiled', type=Path)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.overlap_objective and not args.integration:
+        parser.error('--overlap-objective requires --integration')
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(ResultTests))
     if not result.wasSuccessful():
         return 1
     if args.integration:
         if args.cache is None or args.output is None or args.compiled is None:
             parser.error('--integration requires --cache, --compiled and --output')
-        verify_missing_console_readiness(args.cache, args.compiled,
-                                         args.output.with_name(args.output.name + '-console-ready'))
-        attempt = subprocess.run([sys.executable,'-B',str(SCRIPT),'--cache',str(args.cache),
-                                  '--output',str(args.output),'--compiled',str(args.compiled),'--negative-check'], timeout=720)
-        evidence = args.output/'evidence'
-        outcome = json.loads((evidence/'result.json').read_bytes())
-        log = (evidence/'goldsrcops_engine_failure.log').read_text(errors='replace')
-        if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
-                or 'ENGINE_ASSERTION_FAILED intentional negative fixture' not in log):
-            raise RuntimeError('Real engine assertion did not fail the runner')
-        print('ENGINE_FAILURE_GATE=passed intentional_assertion=rejected')
-        missing = args.output.with_name(args.output.name + '-map-provider')
-        attempt = subprocess.run([sys.executable,'-B',str(SCRIPT),'--cache',str(args.cache),
-                                  '--output',str(missing),'--compiled',str(args.compiled),
-                                  '--missing-map-provider-check'], timeout=720)
-        outcome = json.loads((missing/'evidence/result.json').read_bytes())
-        log = (missing/'evidence/goldsrcops_map_menu_provider_smoke.log').read_text(errors='replace')
-        if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
-                or 'MAP_MENU_ASSERTION_FAILED expected language provider presence' not in log):
-            raise RuntimeError('Missing map provider did not fail the runner')
-        print('MAP_PROVIDER_FAILURE_GATE=passed missing_provider=rejected')
-        unprotected = args.output.with_name(args.output.name + '-spawn-protection')
-        attempt = subprocess.run([sys.executable, '-B', str(SCRIPT), '--cache', str(args.cache),
-                                  '--output', str(unprotected), '--compiled', str(args.compiled),
-                                  '--missing-spawn-protection-check'], timeout=720)
-        outcome = json.loads((unprotected/'evidence/result.json').read_bytes())
-        log = (unprotected/'evidence/goldsrcops_multiplayer_unprotected.log').read_text(errors='replace')
-        if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
-                or 'MULTIPLAYER_ASSERTION_FAILED spawn protection blocks native enemy damage' not in log):
-            raise RuntimeError('Disabled spawn protection did not fail the native damage fixture')
-        print('SPAWN_PROTECTION_FAILURE_GATE=passed disabled_protection=rejected')
-        disabled = args.output.with_name(args.output.name + '-producer')
-        attempt = subprocess.run([sys.executable, '-B', str(SCRIPT), '--cache', str(args.cache),
-                                  '--output', str(disabled), '--compiled', str(args.compiled),
-                                  '--disabled-producer-check'], timeout=720)
-        outcome = json.loads((disabled/'evidence/result.json').read_bytes())
-        log = (disabled/'evidence/goldsrcops_producer_disabled.log').read_text(errors='replace')
-        if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
-                or 'PRODUCER_ASSERTION_FAILED native round end commits bot-only record' not in log):
-            raise RuntimeError('Disabled producer did not fail native round-event acceptance')
-        print('PRODUCER_FAILURE_GATE=passed disabled_producer=rejected')
-        blocked = args.output.with_name(args.output.name + '-objective')
-        attempt = subprocess.run([sys.executable, '-B', str(SCRIPT), '--cache', str(args.cache),
-                                  '--output', str(blocked), '--compiled', str(args.compiled),
-                                  '--blocked-objective-check'], timeout=720)
-        outcome = json.loads((blocked/'evidence/result.json').read_bytes())
-        log = (blocked/'evidence/goldsrcops_bomb_blocked.log').read_text(errors='replace')
-        if (attempt.returncode == 0 or outcome['result'] != 'failed' or outcome['cleanup'] != 'passed'
-                or 'ROUND_OBJECTIVE_ASSERTION_FAILED natural objective completion reached before deadline' not in log
-                or 'ROUND_OBJECTIVE_CONTROL plants=1 explosions=1 ends=0' not in log):
-            raise RuntimeError('Blocked natural objective did not fail the round-completion fixture')
-        print('ROUND_OBJECTIVE_FAILURE_GATE=passed blocked_completion=rejected')
+        run_failure_controls(args.cache, args.compiled, args.output, overlap_objective=args.overlap_objective)
     return 0
 
 
