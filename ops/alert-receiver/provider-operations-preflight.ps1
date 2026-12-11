@@ -96,7 +96,7 @@ function Invoke-ComposeConfig {
     }
     $arguments += @("--profile", "runtime", "config", "--format", "json")
 
-    $output = @(& docker compose @arguments 2>&1)
+    $output = @(& docker --log-level error compose @arguments 2>&1)
     if ($LASTEXITCODE -ne 0) {
         throw "Provider-operations Compose rendering failed: $($output -join [Environment]::NewLine)"
     }
