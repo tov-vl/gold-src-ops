@@ -9,4 +9,4 @@ It does not launch Steam or reserve a slot.
 The public home page links to the guide. Website sign-in is for staff.
 This Web change keeps the API, game server and connection command unchanged.
 
-[Checks and release status](v2.134-play-invite.md)
+[GitHub Release](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.134.0) | [Web acceptance and publication](v2.134-play-invite.md)

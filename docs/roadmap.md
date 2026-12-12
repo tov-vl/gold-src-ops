@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at ca6b75f](https://github.com/tov-vl/gold-src-ops/tree/ca6b75fbaf9f501f06729a7e9783ec32f38dd4b9), reviewed on 2026-12-12.
+Planning baseline - [main at 43822ce](https://github.com/tov-vl/gold-src-ops/tree/43822ce1d04e516143eab61444cb4ecf34634a5d), reviewed on 2026-12-12.
 The immediate goal is to make it easy to join the existing CS 1.6 server and
 find out whether people choose to come back. Keep the control plane reliable
 while testing that proposition.
@@ -17,12 +17,12 @@ remains a separate component.
 
 ## 2. Make the first visit easy
 
-The [public guide](v2.133-play-guide.md) was updated on 2026-12-12.
-Russian and English pages now explain `/rules` and `/timeleft`. The public
-layout and connection targets passed their checks. During the pilot, note
-whether each player can join, find the next action and use the copy fallback
-if the Steam handoff fails. Measure time to first movement separately from
-the earlier single-client connection timing.
+The [guide](v2.133-play-guide.md) explains `/rules` and `/timeleft`.
+[Web v2.134.0](v2.134-play-invite.md) added a direct home link, a compact
+connection panel and a way to invite a friend. During the pilot, note
+whether each player can share the page, join, find the next action and use
+the console fallback if the Steam handoff fails. Measure time to first movement
+separately from the earlier single-client connection timing.
 
 Run the [first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
 when entry changes and the [map-cycle regression](../tools/client-lab/README.md#isolated-map-cycle)
