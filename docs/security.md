@@ -195,10 +195,10 @@ The production identity provider and JWT bearer configuration map the
 provider's application-role claim to ASP.NET Core roles through
 `RoleClaimType`. Role names use the exact `Reader` and `Operator` casing.
 
-The fallback policy is `Operator`. Every endpoint added later is therefore
-operator-only until it is explicitly downgraded to `Reader` or marked
-anonymous. This favors a safe failure over accidentally exposing a new control
-operation.
+The fallback policy requires `Operator`. Endpoints that use a different policy
+or accept anonymous requests declare it explicitly. The matrix lists the five
+anonymous public API routes and selected protected operations. Check the
+[route registrations](../src/GoldSrcOps.Api/Program.cs) for the full surface.
 
 ## Endpoint Policy Matrix
 
@@ -211,7 +211,11 @@ operation.
 | `GET /api/servers...` | `Reader` |
 | `GET /api/incidents...` | `Reader` |
 | `GET /api/dashboard/overview` | `Reader` |
-| `GET /api/public/status` | Anonymous |
+| `GET /api/public/status` | Anonymous - enabled fleet aggregates |
+| `GET /api/public/a2s-history` | Anonymous - bounded history for 24h or 7d |
+| `GET /api/public/server` | Anonymous - configured public connection details and observed state |
+| `GET /api/public/leaderboard` | Anonymous - published leaderboard snapshot |
+| `POST /api/public/players/search` | Anonymous - rate-limited, read-only search with a JSON body |
 | `GET /api/alert-delivery/status` | `Reader` |
 | `GET /api/alert-delivery/pending` | `Reader` |
 | `GET /api/alert-delivery/dead-letters` | `Reader` |
@@ -236,6 +240,14 @@ operation.
 The background dispatcher acts only on commands that were already queued through
 an `Operator` endpoint. The persisted token subject remains the audit identity;
 there is no separate public dispatch operation.
+
+[Public route handlers](../src/GoldSrcOps.Api/Endpoints/PublicStatusEndpoints.cs)
+separate fleet data from intentionally published connection information. The
+server route returns 404 if public joining is disabled or the server is absent.
+Leaderboard and [search](../src/GoldSrcOps.Api/Endpoints/PublicPlayerSearchEndpoints.cs)
+each require public joining and their own feature switch. A disabled feature
+can return 404 even when the caller needs no token. Search responses use
+`no-store`. Never infer availability from the access policy alone.
 
 Health probes remain anonymous so container and platform probes do not need an
 operator token. The public status endpoint is also anonymous, but returns only
@@ -296,8 +308,8 @@ Unit and API integration tests prove that:
 - dead-letter list, detail, and replay-record endpoints require Reader access;
 - dead-letter replay requires Operator access and derives its audit identity
   from the authenticated subject;
-- liveness, readiness, and the sanitized public status remain anonymous while
-  metrics require Reader access;
+- health probes and public projections allow anonymous requests, subject to
+  the feature and request checks above, while metrics require Reader access;
 - command requests cannot spoof `RequestedBy`;
 - persisted `RequestedBy` comes from the authenticated `sub` claim;
 - tokens without a usable subject receive `401` from protected endpoints;

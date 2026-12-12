@@ -1,5 +1,9 @@
 # Player Data Process Durability Implementation
 
+**Historical checkpoint.** The subsequent [paired 0.40.0 release](player-storage-0.40.0-release.md)
+records the accepted fix, rollout and recovery checks. Keep the original
+result below for its tested revision.
+
 Status: implementation, hosted CI and independently downloaded-artifact
 acceptance complete, 2026-11-18. Production installation and signed release
 remain pending. The

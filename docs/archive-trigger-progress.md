@@ -1,5 +1,10 @@
 # Archive Trigger Implementation Progress
 
+**Latest recorded acceptance** - [2.132.1 on 2026-12-08](#21321-r3-acceptance-on-2026-12-08)
+and [stable publication](archive-trigger-publication.md#stable-release-on-2026-12-08).
+For an active warning, start with the [operator checks](v2.117-archive-reliability.md#first-checks-for-the-external-timer).
+Earlier pending gates describe the stage at which they were recorded.
+
 Updated on 2026-11-22. Signed component rc.4 is published, independently
 verified and accepted on the control plane with the reused API/Web candidates.
 The controlled Archive, two natural hourly slots and independent reader Recovery

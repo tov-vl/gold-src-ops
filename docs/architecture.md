@@ -4,7 +4,7 @@ The GoldSrcOps control plane is currently a modular monolith. The API host owns
 HTTP endpoints, background polling, command and alert dispatch, snapshot and
 outbox retention, persistence wiring, health checks, and metrics export in one
 deployable process. A separate Blazor Web host renders the public dashboard and
-acts as a server-side OIDC BFF for protected Reader pages. The internal
+acts as a server-side OIDC BFF for protected Reader and Operator pages. The internal
 boundaries still separate API contracts, application orchestration, domain
 rules, and infrastructure integrations.
 
@@ -25,7 +25,7 @@ flowchart LR
 
     subgraph api["GoldSrcOps.Api"]
         endpoints["Protected server, command, credential, incident, and dashboard endpoints"]
-        publicStatus["Anonymous /api/public/status"]
+        publicStatus["Anonymous public projections and player search"]
         probes["/health/live, /health/ready, /metrics"]
         openapi["OpenAPI in Development"]
     end
@@ -80,7 +80,7 @@ flowchart LR
     grafana --> prometheus
     endpoints --> serverService
     endpoints --> monitoringService
-    publicStatus --> monitoringService
+    publicStatus -->|"status, history and joining"| monitoringService
     endpoints --> incidentService
     endpoints --> credentialService
     endpoints --> commandService
@@ -132,11 +132,12 @@ flowchart LR
 - `GoldSrcOps.Api` contains the host, JWT bearer authentication, endpoint
   authorization policies, Minimal API endpoint mapping, health
   endpoints, Prometheus scraping endpoint, and OpenTelemetry configuration.
-- `GoldSrcOps.Web` is a separately deployable Blazor Web App. Its initial static
-  SSR page calls only the anonymous sanitized aggregate status endpoint from the
-  server; the browser receives neither bearer tokens nor protected API access.
-  Production runs it as a separate digest-pinned, secret-free container behind
-  Caddy, with an image-local liveness probe and a private service-name API call.
+- `GoldSrcOps.Web` is a separately deployable Blazor Web App. Its server renders
+  public pages from the public API projections and keeps protected calls and
+  bearer tokens on the server.
+  Production runs it as a digest-pinned container behind Caddy. Authenticated Web
+  uses its own [OIDC and session secrets](security.md#web-bff-session).
+  Database and RCON credentials stay outside Web.
 - `GoldSrcOps.Contracts` contains HTTP request and response records that define
   the public API shape.
 - `GoldSrcOps.Application` coordinates use cases such as server registration,
@@ -200,7 +201,7 @@ flowchart LR
     writes["Server, credential, and command mutations"]
     platform["Container / platform probe"]
     health["Anonymous health probes"]
-    publicStatus["Anonymous sanitized public status"]
+    publicStatus["Public status, history, joining, leaderboard and search"]
 
     client -->|"OAuth/OIDC flow"| identity
     identity -->|"JWT access token"| client
@@ -230,15 +231,15 @@ use project-specific tokens from `dotnet user-jwts`.
 The `Reader` policy permits read endpoints and metrics. The `Operator` policy
 permits all reads plus server, credential, and command mutations. The fallback
 policy is `Operator`, so a new endpoint is not exposed to readers by accident.
-The explicit public-status exception returns only enabled-fleet aggregates and
-the latest observation time, with a 15-second server-side cache. It excludes
-server names, addresses, providers, commands, credentials, and telemetry access.
-Apart from this projection, only bounded liveness and readiness probes remain
-anonymous.
+The API accepts anonymous requests for liveness, readiness and five public
+routes. Fleet status exposes aggregates. The separately configured join route
+publishes the public game address. Other routes provide bounded A2S history,
+the leaderboard and rate-limited player search. The
+[endpoint policy matrix](security.md#endpoint-policy-matrix) records the
+access boundaries and feature switches. Metrics still require Reader access.
 
-Command audit identity comes from the authenticated token subject. Callers can
-no longer supply `RequestedBy` in command request bodies. The endpoint matrix,
-HTTP behavior, and required security tests are specified in `docs/security.md`.
+Command audit identity comes from the authenticated token subject. Callers
+cannot supply `RequestedBy` in command request bodies.
 
 ## Deployment Model
 
