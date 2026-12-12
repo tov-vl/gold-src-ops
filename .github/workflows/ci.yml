@@ -1062,11 +1062,17 @@ jobs:
           path: ${{ runner.temp }}/archive-trigger-publication/publication.json
           if-no-files-found: ignore
 
+  # Stable tags skip the engine groups. Gate on direct results instead of
+  # inheriting the skip through the successful Container Smoke aggregate.
   publish-image:
     name: Publish Image
     if: >-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+      !cancelled() && !failure() &&
+      needs.quality.result == 'success' &&
+      needs.container-smoke.result == 'success' &&
+      needs.browser-smoke.result == 'success' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_tag != ''))
     needs:
       - quality
       - container-smoke
@@ -1422,6 +1428,7 @@ jobs:
   verify-published-image:
     name: Verify Published Image
     needs: publish-image
+    if: ${{ !cancelled() && !failure() && needs.publish-image.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -1482,8 +1489,12 @@ jobs:
   publish-web-image:
     name: Publish Web Image
     if: >-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+      !cancelled() && !failure() &&
+      needs.quality.result == 'success' &&
+      needs.container-smoke.result == 'success' &&
+      needs.browser-smoke.result == 'success' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_tag != ''))
     needs:
       - quality
       - container-smoke
@@ -1831,6 +1842,7 @@ jobs:
   verify-published-web-image:
     name: Verify Published Web Image
     needs: publish-web-image
+    if: ${{ !cancelled() && !failure() && needs.publish-web-image.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -1886,8 +1898,12 @@ jobs:
   publish-alert-receiver-image:
     name: Publish AlertReceiver Image
     if: >-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+      !cancelled() && !failure() &&
+      needs.quality.result == 'success' &&
+      needs.container-smoke.result == 'success' &&
+      needs.browser-smoke.result == 'success' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_tag != ''))
     needs:
       - quality
       - container-smoke
@@ -2235,6 +2251,7 @@ jobs:
   verify-published-alert-receiver-image:
     name: Verify Published AlertReceiver Image
     needs: publish-alert-receiver-image
+    if: ${{ !cancelled() && !failure() && needs.publish-alert-receiver-image.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -2286,3 +2303,27 @@ jobs:
             echo "- Deployment reference: $IMAGE@$IMAGE_DIGEST"
             echo "- Digest smoke test: passed"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  image-publication-result:
+    name: Require all published image checks
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_tag != ''))
+    needs:
+      - verify-published-image
+      - verify-published-web-image
+      - verify-published-alert-receiver-image
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Reject incomplete image publication
+        env:
+          API: ${{ needs.verify-published-image.result }}
+          WEB: ${{ needs.verify-published-web-image.result }}
+          RECEIVER: ${{ needs.verify-published-alert-receiver-image.result }}
+        run: |
+          test "$API" = success
+          test "$WEB" = success
+          test "$RECEIVER" = success

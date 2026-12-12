@@ -387,9 +387,21 @@ their explicit rehearsal or recovery scope.
 A push of the canonical stable tag `vX.Y.Z` selects the stable-promotion CI
 path. Required check names remain present, but the complete quality, container,
 and browser suites are not repeated for the unchanged candidate revision.
-Candidate tags and manual publication recovery remain on the full path. The
-publication jobs still fail closed unless every stable reference can promote a
-matching candidate digest and pass its independent published-image smoke.
+Candidate tags and manual publication recovery remain on the full path.
+
+On stable pushes, Container Smoke accepts the expected Engine Smoke skips.
+Each image publisher must see successful Quality Gate, Container Smoke and
+Browser Smoke results. Each image check requires its own publisher to succeed.
+The final check fails if any of the three image checks fails or is skipped.
+Check all six job results even on older revisions without the final check.
+
+If the stable tag exists but publication is incomplete, stop before creating
+the GitHub Release. Reconcile the signed tag, accepted revision, candidate
+digests, registry references and any existing release. Preserve the tag.
+After approval, use the CI workflow's manual recovery input `release_tag`
+with the existing stable tag on the reviewed revision. Leave
+`recover_single_manifest_wrapper` disabled for missing references. Verify
+the three published digests and their smoke results before closing the release.
 
 ## Failure Rules
 
