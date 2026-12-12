@@ -9,6 +9,13 @@
     padding-bottom: 52px;
 }
 
+.intro__play {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 12px 0;
+    font-weight: 720;
+}
+
 .eyebrow,
 .status-kicker,
 .metric-label {

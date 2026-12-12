@@ -17,9 +17,26 @@
     let stopped = false;
     let tickId;
 
+    const share = card.querySelector(".play-share");
+
+    function updateShare(previous) {
+        if (!share) return;
+        const enabled = panel.dataset.state === "online" && initialAge !== null && initialAge <= 180 &&
+            ["empty", "partial"].includes(panel.dataset.occupancy);
+        if (!enabled || panel.dataset.occupancy !== previous) {
+            if (share.contains(document.activeElement)) button.focus({ preventScroll: true });
+            share.querySelector("#play-share-status").textContent = "";
+            share.querySelector("[data-share-url]").hidden = true;
+        }
+        share.hidden = !enabled;
+    }
+
     function markUnconfirmed(message) {
         if (panel.dataset.state === "unavailable") return;
         panel.dataset.state = "unknown";
+        panel.dataset.occupancy = "unknown";
+        panel.querySelector(".join-panel__full")?.remove();
+        updateShare();
         card.classList.remove("join-panel--online", "join-panel--offline");
         card.classList.add("join-panel--unknown");
         const label = panel.querySelector(".join-panel__state");
@@ -107,7 +124,7 @@
             if (current.contains(document.activeElement)) button.focus({ preventScroll: true });
             current.remove();
         } else if (next) {
-            card.append(document.importNode(next, true));
+            card.querySelector(".join-panel__help").before(document.importNode(next, true));
         }
     }
 
@@ -146,10 +163,12 @@
             updateConnection(connection);
             card.querySelector("#join-title").textContent = nextCard.querySelector("#join-title").textContent;
             card.className = `join-panel join-panel--${next.dataset.state}`;
+            const previous = panel.dataset.occupancy;
             panel.replaceWith(document.importNode(next, true));
             panel = card.querySelector("[data-play-status]");
             observedAt = performance.now();
             initialAge = age;
+            updateShare(previous);
             updateAge();
             status.textContent = page.dataset.statusDone;
         } catch {
@@ -192,6 +211,7 @@
         tick();
     });
     status.textContent = page.dataset.refreshActive;
+    updateShare();
     updateAge();
     announceState();
     tickId = setInterval(tick, 1000);

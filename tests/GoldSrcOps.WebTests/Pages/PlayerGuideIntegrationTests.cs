@@ -96,11 +96,9 @@ public sealed class PlayerGuideIntegrationTests
     [Fact]
     public async Task Player_guide_encodes_advertised_name_and_map_instead_of_rendering_markup()
     {
-        var server = Server("online") with
-        {
-            Name = "<script>window.nameInjected=true</script>",
-            Map = "<img src=x onerror=window.mapInjected=true>"
-        };
+        const string name = "<script>window.nameInjected=true</script>";
+        const string map = "<img src=x onerror=window.mapInjected=true>";
+        var server = Server("online") with { Name = name, Map = map };
         await using var factory = new PublicDashboardWebApplicationFactory(serverJoinResponse: server);
         using var client = factory.CreateClient();
 
@@ -145,6 +143,32 @@ public sealed class PlayerGuideIntegrationTests
         body.Should().Contain("данных пока нет");
         body.Should().NotContain("data-play-age");
         body.Should().NotContain("17 / 31");
+    }
+
+    [Theory]
+    [InlineData("online", 0, 4, 10, "empty")]
+    [InlineData("online", 1, 4, 10, "partial")]
+    [InlineData("online", 4, 4, 10, "full")]
+    [InlineData("online", 0, 4, 181, "unknown")]
+    [InlineData("online", 0, 4, -120, "unknown")]
+    [InlineData("online", 0, null, 10, "unknown")]
+    [InlineData("online", 0, 0, 10, "unknown")]
+    [InlineData("online", null, 4, 10, "unknown")]
+    [InlineData("online", 5, 4, 10, "unknown")]
+    [InlineData("offline", 0, 4, 10, "unknown")]
+    [InlineData("unknown", 0, 4, 10, "unknown")]
+    public async Task Player_guide_only_suggests_sharing_for_fresh_available_slots(
+        string state, int? players, int? capacity, int seconds, string occupancy)
+    {
+        var observed = DateTimeOffset.UtcNow.AddSeconds(-seconds);
+        var server = Server(state) with { Players = players, MaxPlayers = capacity, LastObservedAtUtc = observed };
+        await using var factory = new PublicDashboardWebApplicationFactory(serverJoinResponse: server);
+        using var client = factory.CreateClient();
+
+        var body = await client.GetStringAsync("/play");
+
+        body.Should().Contain($"data-occupancy=\"{occupancy}\"");
+        body.Contains("class=\"play-share\" hidden", StringComparison.Ordinal).Should().Be(occupancy is "unknown" or "full");
     }
 
     internal static PublicServerJoinResponse Server(string state) => new(

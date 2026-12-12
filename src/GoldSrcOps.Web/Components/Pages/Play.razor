@@ -24,19 +24,17 @@
     <section class="play-hero" aria-labelledby="play-title">
         <div class="play-intro">
             <p class="eyebrow">Counter-Strike 1.6 / @Text["PilotServer"]</p>
-            <h1 id="play-title">@Text["MorePlay"]<br />@Text["LessWaiting"]</h1>
+            <h1 id="play-title">@Text["PlayHeading"]</h1>
             <p class="play-lede">@Text["PlayLede"]</p>
-            <p class="play-intro__hint">@Text["IntroBefore"] <code>/menu</code> @Text["IntroAfter"]</p>
-            <a class="play-intro__link" href="@(Text.Link("/play") + "#first-steps")">@Text["HowToStart"] <span aria-hidden="true">↓</span></a>
         </div>
 
         <section id="connection" tabindex="-1" class="join-panel join-panel--@ServerState" aria-labelledby="join-title">
-            <p class="eyebrow">@Text["JoinServer"]</p>
-            <h2 id="join-title">@(_server?.Name ?? "GoldSrcOps")</h2>
-            <a id="check-connection" class="join-panel__refresh" href="@Text.Link("/play")" data-play-refresh>@Text["RefreshStatus"]</a>
-            <p id="play-refresh-status" class="join-panel__refresh-status">@Text["RefreshStatusHint"]</p>
-            <p class="visually-hidden" role="status" aria-atomic="true" data-refresh-announcement></p>
-            <div data-play-status data-state="@ServerState" data-age-seconds="@AgeAttribute">
+            <div class="join-panel__tools">
+                <p class="eyebrow">@Text["JoinServer"]</p>
+                <a id="check-connection" class="join-panel__refresh" href="@Text.Link("/play")" data-play-refresh>@Text["RefreshStatus"]</a>
+            </div>
+            <h2 id="join-title">@(_server is null ? "GoldSrcOps" : PublicServerDisplay.Name(_server.Name))</h2>
+            <div data-play-status data-state="@ServerState" data-age-seconds="@AgeAttribute" data-occupancy="@Occupancy">
                 @if (_isLoading)
                 {
                     <p class="join-panel__notice" aria-busy="true">@Text["CheckingServer"]</p>
@@ -53,6 +51,10 @@
                         <span class="join-panel__signal" aria-hidden="true"></span>@ServerStateLabel
                     </p>
                     <p class="join-panel__detail">@ServerStateDescription</p>
+                    @if (Occupancy == "full")
+                    {
+                        <p class="join-panel__full">@Text["FullServer"]</p>
+                    }
                     <dl class="join-panel__facts">
                         <div><dt>@Text["Map"]</dt><dd>@MapLabel</dd></div>
                         <div><dt>@Text["Players"]</dt><dd>@PlayerLabel</dd></div>
@@ -75,10 +77,21 @@
                     <p class="join-panel__warning" data-play-warning hidden="@(ServerState is "online" or "offline")">@Text["UnconfirmedWarning"]</p>
                 }
             </div>
+            <div class="play-share" hidden="@(Occupancy is not ("empty" or "partial"))">
+                <p class="play-share__invite">@Text["InviteFriend"]</p>
+                <p class="play-share__pc">@Text["OpenOnPc"]</p>
+                <button type="button" hidden data-copy-invite
+                        data-copy-success="@Text["InviteCopied"]"
+                        data-copy-failure="@Text["InviteFallback"]"
+                        aria-describedby="play-share-status">@Text["CopyLink"]</button>
+                <p id="play-share-status" aria-live="polite"></p>
+                <a hidden href="@Text.Link("/play")" data-share-url></a>
+                <noscript><a href="@Text.Link("/play")">@Text["InviteFallback"]</a></noscript>
+            </div>
             @if (_server is not null)
             {
                 <div data-play-connection>
-                    <a class="join-panel__steam" href="@SteamConnectUri">@(IsOnline ? Text["JoinSteam"] : Text["TryJoin"])</a>
+                    <a class="join-panel__steam" href="@SteamConnectUri">@(IsOnline && Occupancy is not "full" ? Text["JoinSteam"] : Text["TryJoin"])</a>
                     <p class="join-panel__command-label">@Text["ConsoleHint"]</p>
                     <code class="join-panel__command">@ConnectCommand</code>
                     <button class="join-panel__copy" type="button"
@@ -90,7 +103,13 @@
                 </div>
             }
             <p class="join-panel__help"><a href="@(Text.Link("/play") + "#connection-help")">@Text["ConnectionHelpTitle"]</a></p>
+            <p id="play-refresh-status" class="join-panel__refresh-status">@Text["RefreshStatusHint"]</p>
+            <p class="visually-hidden" role="status" aria-atomic="true" data-refresh-announcement></p>
         </section>
+        <div class="play-intro__steps">
+            <p class="play-intro__hint">@Text["IntroBefore"] <code>/menu</code> @Text["IntroAfter"]</p>
+            <a class="play-intro__link" href="@(Text.Link("/play") + "#first-steps")">@Text["HowToStart"] <span aria-hidden="true">↓</span></a>
+        </div>
     </section>
 
     <section id="connection-help" tabindex="-1" class="play-section connection-help" aria-labelledby="connection-help-title">
@@ -195,8 +214,7 @@
     private PublicServerJoinResponse? _server;
     private bool _isLoading = true;
 
-    private double? ObservationAgeSeconds => _server?.LastObservedAtUtc is { } observed
-        ? Math.Max(0, (DateTimeOffset.UtcNow - observed).TotalSeconds) : null;
+    private double? ObservationAgeSeconds { get; set; }
 
     private string AgeAttribute => ObservationAgeSeconds?.ToString("F3", CultureInfo.InvariantCulture) ?? string.Empty;
 
@@ -208,6 +226,20 @@
     };
 
     private bool IsOnline => string.Equals(ServerState, "online", StringComparison.Ordinal);
+
+    private string Occupancy
+    {
+        get
+        {
+            if (!IsOnline || _server is not { Players: { } used, MaxPlayers: { } capacity }
+                || capacity <= 0 || used < 0 || used > capacity)
+            {
+                return "unknown";
+            }
+
+            return used == 0 ? "empty" : used == capacity ? "full" : "partial";
+        }
+    }
 
     private string ServerStateLabel => ServerState switch
     {
@@ -225,7 +257,7 @@
 
     private string MapLabel => IsOnline ? _server?.Map ?? Text["NoDataYet"] : Text["NoFreshData"];
 
-    private string PlayerLabel => IsOnline && _server is { Players: { } players, MaxPlayers: { } capacity }
+    private string PlayerLabel => Occupancy != "unknown" && _server is { Players: { } players, MaxPlayers: { } capacity }
         ? $"{players} / {capacity}"
         : Text["NoFreshData"];
 
@@ -242,6 +274,10 @@
         try
         {
             _server = await StatusClient.GetServerJoinAsync();
+            if (_server?.LastObservedAtUtc is { } observed && observed <= DateTimeOffset.UtcNow)
+            {
+                ObservationAgeSeconds = (DateTimeOffset.UtcNow - observed).TotalSeconds;
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or System.Text.Json.JsonException)
         {
