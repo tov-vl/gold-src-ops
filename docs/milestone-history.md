@@ -10,6 +10,7 @@ Follow the current runbook before any operational action.
 
 | Topic | What the original record contains |
 | --- | --- |
+| [Prior planning order](https://github.com/tov-vl/gold-src-ops/blob/8679d368b84a8ab34e39c7ff748916202cfbd7a5/docs/backlog.md#L1-L32) | Priorities and maintenance commitments before this review |
 | [Client Lab and pilot](https://github.com/tov-vl/gold-src-ops/blob/8679d368b84a8ab34e39c7ff748916202cfbd7a5/docs/backlog.md#L33-L101) | CI timings, signed runner, first spawn, Steam rejoin and pilot preparation |
 | [Telemetry](https://github.com/tov-vl/gold-src-ops/blob/8679d368b84a8ab34e39c7ff748916202cfbd7a5/docs/backlog.md#L102-L158) | Engine and integration evidence, including queue and server isolation |
 | [Archive](https://github.com/tov-vl/gold-src-ops/blob/8679d368b84a8ab34e39c7ff748916202cfbd7a5/docs/backlog.md#L159-L192) | Decisions, earlier pending gates and subsequent cutovers |
@@ -48,6 +49,20 @@ preserves the prior order and completed milestones.
   outcome of the earlier crash and rollback investigations.
 - For published components use the [release overview](../README.md#release-status).
   Keep a separate record of installed images.
+
+## Dated investigations
+
+These are historical inputs. Check the [release index](release-index.md) for
+later outcomes and [documentation by task](README.md) for current procedures.
+
+| Area | Records |
+| --- | --- |
+| Availability | [October workflow validation](availability-workflow-validation-2026-10.md), [Archive scheduling decision](archive-trigger-decision.md), [November key rotation](b2-availability-key-rotation-20261110.md) |
+| Hosting | [October operator check](operational-check-2026-10-13.md), [network recovery](shared-network-recovery-2026-10.md), [controlled recovery postmortem](postmortem-controlled-recovery.md) |
+| Player data | [November 8 backup](player-backup-weekly-20261108.md), [durability plan](player-data-durability-plan.md), [paired rollout plan](player-data-durability-rollout-plan.md) |
+| Public site | [Performance sample](public-page-performance-2026-10.md), [exact search](player-search-feasibility.md), [partial search](player-substring-search-feasibility.md) |
+| Verification | [Single-player session](single-player-client-acceptance-2026-10.md), [October test audit](test-suite-audit-2026-10.md), [inventory](test-suite-inventory-2026-10.md) |
+| CI | [Runner baseline](ci-runner-baseline.md), [October release timing](ci-release-timing-2026-10.md), [December measurements](technical-acceptance.md#ci-timing-after-prs-633-635) |
 
 ## Offline access
 

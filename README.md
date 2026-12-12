@@ -7,6 +7,8 @@ quick return to play with saved preferences and progression.
 
 ## Where to start
 
+[Documentation by task](docs/README.md) | [Release index](docs/release-index.md)
+
 | Goal | Start here |
 | --- | --- |
 | Join a game | Open `/play` on the public site. Use Steam or copy the connection command. In game, try `/rules` and `/menu`. |

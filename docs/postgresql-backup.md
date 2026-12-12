@@ -130,6 +130,10 @@ readiness checks, and 20 events returned by the Reader endpoint matched the
 restored database. The run took 16.16 seconds including cleanup, with the host
 and container images already available.
 
+The [PITR chain rehearsal](postgres-pitr-chain-rehearsal.md) and
+[WAL monitoring rehearsal](postgres-wal-monitor-rehearsal.md) use isolated
+test environments. Neither is part of the production recovery procedure.
+
 ## Check The Repository
 
 Read and authenticate a sample of stored data on every daily schedule:

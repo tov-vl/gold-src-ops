@@ -51,5 +51,5 @@ whether the experience is understandable and worth repeating. Start with the
 
 Use the [roadmap](roadmap.md) for objectives and dependencies, the
 [backlog](backlog.md) for work items and the [release overview](../README.md#release-status)
-for publication status. [Milestone history](milestone-history.md) links to the
-dated decisions and evidence behind these boundaries.
+for publication status. The [release index](release-index.md) and
+[milestone history](milestone-history.md) link to dated decisions and evidence.

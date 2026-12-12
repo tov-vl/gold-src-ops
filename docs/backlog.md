@@ -3,7 +3,7 @@
 Reviewed on 2026-12-12 at [main 8679d36](https://github.com/tov-vl/gold-src-ops/tree/8679d368b84a8ab34e39c7ff748916202cfbd7a5).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
-retains the previous backlog by revision.
+retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
 
 ## Next Priorities
 
