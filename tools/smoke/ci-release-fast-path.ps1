@@ -424,17 +424,48 @@ Assert-Condition -Condition ($postgresPitr.Condition -ceq $serverIsolation.Condi
 Assert-Condition -Condition ($postgresPitr.Body.Contains('--postgres-pitr')) -Message "PostgreSQL point-in-time recovery must explicitly select its runtime scenario."
 Assert-Condition -Condition ($postgresPitr.Body.Contains('--compiled "$RUNNER_TEMP/gameplay-fixtures"')) -Message "PostgreSQL point-in-time recovery must use this run's fixture identity."
 Assert-Condition -Condition ($containerJob -notmatch 'needs\.quality|(?m)^      - quality$') -Message "Container Smoke must run independently of Quality Gate."
-# Parallel execution must not turn successful container checks into permission
-# to publish after a failed, cancelled or skipped Quality Gate.
-foreach ($name in @('publish-image', 'publish-web-image', 'publish-alert-receiver-image')) {
+# Stable promotion skips engine ancestors. Check both ends of each image
+# pipeline so these skips cannot suppress publication or its verification.
+$releaseEvent = "((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.release_tag != ''))"
+$requiredJobs = @('quality', 'container-smoke', 'browser-smoke')
+$publicationResult = Get-WorkflowJobBlock -Workflow $workflow -JobName 'image-publication-result'
+$summary = ($publicationResult -replace '\s+', ' ').Trim()
+Assert-Condition ($summary.Contains("if: >- !cancelled() && $releaseEvent needs:")) "Every application publication must report an aggregate result."
+Assert-Condition ($publicationResult -match '(?m)^    permissions: \{\}\r?$') "The publication aggregate must not have registry permissions."
+
+foreach ($image in @{ API = 'image'; WEB = 'web-image'; RECEIVER = 'alert-receiver-image' }.GetEnumerator()) {
+    $name = "publish-$($image.Value)"
+    $verify = "verify-published-$($image.Value)"
     $publication = Get-WorkflowJobBlock -Workflow $workflow -JobName $name
+    $smoke = Get-WorkflowJobBlock -Workflow $workflow -JobName $verify
     $dependencies = [regex]::Match($publication, '(?ms)^    needs:\r?\n(?<items>(?:      - [a-z-]+\r?\n)+)').Groups['items'].Value
-    foreach ($required in @('quality', 'container-smoke', 'browser-smoke')) {
-        Assert-Condition -Condition ($dependencies -match "(?m)^      - $required\r?$") -Message "$name must require $required success."
-    }
     $condition = [regex]::Match($publication, '(?ms)^    if: >-\r?\n(?<expression>.*?)(?=^    needs:)').Groups['expression'].Value
-    Assert-Condition -Condition (-not [string]::IsNullOrWhiteSpace($condition)) -Message "$name publication condition missing."
-    Assert-Condition -Condition ($condition -notmatch '(?i)\b(always|cancelled|failure|success)\s*\(') -Message "$name must retain the implicit success gate for all dependencies."
+    $condition = ($condition -replace '\s+', ' ').Trim()
+    $prefix = '!cancelled() && !failure() && '
+    $suffix = " && $releaseEvent"
+    Assert-Condition ($condition.StartsWith($prefix) -and $condition.EndsWith($suffix)) "$name must reject cancellation, failure and unrelated events."
+    $gate = $condition.Substring($prefix.Length, $condition.Length - $prefix.Length - $suffix.Length)
+    $context = @{}
+    foreach ($required in $requiredJobs) {
+        Assert-Condition ($dependencies -match "(?m)^      - $required\r?$") "$name must depend on $required."
+        $context["needs.$required.result"] = 'success'
+    }
+    Assert-Condition (Test-WorkflowCondition $gate $context) "$name must accept successful direct checks with skipped engine ancestors."
+    foreach ($required in $requiredJobs) {
+        foreach ($status in 'skipped', 'failure', 'cancelled') {
+            $context["needs.$required.result"] = $status
+            Assert-Condition (-not (Test-WorkflowCondition $gate $context)) "$name accepted $required with result $status."
+        }
+        $context["needs.$required.result"] = 'success'
+    }
+
+    Assert-Condition ($smoke -match "(?m)^    needs: $name\r?$") "$verify must follow $name."
+    $expected = "    if: `${{ !cancelled() && !failure() && needs.$name.result == 'success' }}"
+    Assert-Condition ($smoke.Split("`n").TrimEnd() -ccontains $expected) "$verify must require successful publication even on the fast path."
+    Assert-Condition ($publicationResult -match "(?m)^      - $verify\r?$") "Missing $verify in the publication aggregate."
+    $variable = $image.Key
+    Assert-Condition ($publicationResult.Contains("$variable`: `${{ needs.$verify.result }}")) "Missing $verify result."
+    Assert-Condition ($publicationResult.Contains("test `"`$$variable`" = success")) "Missing $variable success check."
 }
 Assert-Condition -Condition ($qualityJob -notmatch 'continue-on-error:') -Message "Quality Gate failures must remain fatal."
 
