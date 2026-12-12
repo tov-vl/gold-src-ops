@@ -40,22 +40,27 @@ jobs. The paired step was 42 s faster after #634, and the failure checks were
 comparisons. The results describe individual runs.
 
 The [#637 run](https://github.com/tov-vl/gold-src-ops/actions/runs/48829537857)
-took 12m 18s. After the Node.js 24 action updates, the
-[#638 run](https://github.com/tov-vl/gold-src-ops/actions/runs/48849182811)
-took 10m 24s. Both were full first attempts with 12 jobs. The documentation
-path after #636 did not execute this workload.
+took 12m 18s. After the Node.js 24 action updates, three full first attempts
+on `main` ran the same 12 jobs. The workflow through Browser Smoke and
+Container Smoke was unchanged. Exclude release tags and documentation runs.
 
-The [#641 run](https://github.com/tov-vl/gold-src-ops/actions/runs/48984240185)
-is the second comparable full push using the actions introduced by #638.
-With 12 jobs on the first attempt, full CI took 12m 34s and required
-Container Smoke took 12m 31s. Container and engine checks took 643 s,
-including 157 s for the API step. The critical path in both runs passed
-through nVault and container checks. Collect one more comparable full push
-before deciding on a split.
+| Push | Full CI | Required Container Smoke | Browser finish from workflow start | Gap | API step |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [#638](https://github.com/tov-vl/gold-src-ops/actions/runs/48849182811) | 10m 24s | 10m 20s | 10m 00s | 24 s | 129 s |
+| [#641](https://github.com/tov-vl/gold-src-ops/actions/runs/48984240185) | 12m 34s | 12m 31s | 11m 49s | 45 s | 157 s |
+| [#643](https://github.com/tov-vl/gold-src-ops/actions/runs/48996342904) | 11m 35s | 11m 31s | 10m 16s | 79 s | 148 s |
 
-Compare elapsed time on the chain of dependencies that determines completion.
-Do not add parallel job durations. Exclude documentation-only runs and
-record retries separately. See [CI-1](backlog.md#decisions-and-maintenance).
+The last path ran through Change Scope, nVault Process Storage, Container
+and engine checks and Container Smoke. Browser Smoke finished second.
+At unchanged timings for other jobs, even removing all container work
+would save at most the gap above. The median ceiling was 45 seconds.
+
+API Container Smoke was the longest step in the combined job each time.
+Consecutive log markers put the image build at 42-63 s, the encrypted
+backup, retention and restore checks at 42-45 s and the monitoring image
+pulls at 13-26 s. Starting the API and reaching health took under 2 s.
+Keep the [existing job graph](backlog.md#decisions-and-maintenance).
+Review it again if the gap grows consistently or a shared setup cost changes.
 
 ## Client Lab Evidence And Updater Recovery
 

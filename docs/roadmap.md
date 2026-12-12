@@ -77,9 +77,8 @@ handling and existing ranks unless a reviewed change explicitly revises them.
   [daily PostgreSQL](postgresql-backup.md#production-cadence-decision) and
   [weekly player backups](game-player-data-schedule.md). Investigate new
   failures under the relevant runbook. Preserve old `Unknown` claims and gaps.
-- Collect [CI timings](technical-acceptance.md#ci-timing-after-prs-633-635)
-  on ordinary full merges. No waiting loop, artificial commits or container
-  job split is planned.
+- Keep the existing CI jobs after [three comparable full runs](technical-acceptance.md#ci-timing-after-prs-633-635).
+  Revisit container parallelism if the gap to Browser Smoke grows consistently.
 - Before a bot trial decide how to handle bot-only and mixed rosters. The
   [producer checks](round-ended-producer-engine-acceptance.md) document the
   existing behavior. Keep the trial separate from human activity evidence.
