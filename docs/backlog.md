@@ -42,7 +42,7 @@ retains the previous backlog by revision. See the [release index](release-index.
 | Item | Trigger | Completion |
 | --- | --- | --- |
 | SUPPORT-1 | Owner decision on [supported versions](../.github/SECURITY.md) | Explicitly name the maintained lines and preserve private reporting. A release tag alone does not grant support. |
-| CI-1 | One more ordinary full push to `main` comparable with [#638](technical-acceptance.md#ci-timing-after-prs-633-635) | Compare critical paths across three runs. Profile API build, startup and checks if it repeatedly dominates. Keep the existing graph until a measurable benefit justifies a split. |
+| CI-1 | Completed on 2026-12-12 after [three comparable runs](technical-acceptance.md#ci-timing-after-prs-633-635) | Keep the current jobs. The maximum possible savings with unchanged browser timings were 24, 45 and 79 s. Revisit on a sustained slowdown. |
 | OPS-1 | A new warning or missed receipt | Use the [warning runbook](game-host-warning-triage.md) or [Archive checks](v2.117-archive-reliability.md#first-checks-for-the-external-timer). Preserve prior claims and distinguish export gaps from missing source data. |
 | LAB-1 | A client change or interrupted updater operation | Run the affected [client scenario](../tools/client-lab/README.md) or [offline reconciliation](client-updater-recovery.md#offline-reconciliation-after-interruption). Keep the signed package and previous evidence. |
 
