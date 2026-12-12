@@ -244,21 +244,24 @@ class ResultTests(unittest.TestCase):
                         with self.assertRaises(ValueError):
                             engine.validate_evidence(evidence, [case])
 
-    def test_respawn_rules_result_is_required(self):
+    def test_player_menu_results_are_required(self):
         case = next(case for case in json.loads(engine.LOCK.read_bytes())['cases']
                     if case['command'] == 'goldsrcops_player_menu_smoke')
-        self.assertIn('PLAYER_RESPAWN_RULES_SMOKE', case['markers'])
-        with tempfile.TemporaryDirectory(prefix='respawn-result-test-') as folder:
+        required = ('PLAYER_RESPAWN_RULES_SMOKE', 'PLAYER_SOLO_WELCOME_SMOKE')
+        for marker in required:
+            self.assertIn(marker, case['markers'])
+        with tempfile.TemporaryDirectory(prefix='menu-result-test-') as folder:
             evidence = Path(folder)
             log = evidence / (case['command'] + '.log')
             valid = ''.join(marker + '=passed failures=0\n' for marker in case['markers'])
             log.write_text(valid)
             engine.validate_evidence(evidence, [case])
-            for replacement in ('', 'PLAYER_RESPAWN_RULES_SMOKE=failed failures=1\n',
-                                'PLAYER_RESPAWN_RULES_SMOKE=passed failures=0\n' * 2):
-                log.write_text(valid.replace('PLAYER_RESPAWN_RULES_SMOKE=passed failures=0\n', replacement))
-                with self.assertRaises(ValueError):
-                    engine.validate_evidence(evidence, [case])
+            for marker in required:
+                passed = f'{marker}=passed failures=0\n'
+                for replacement in ('', f'{marker}=failed failures=1\n', passed * 2):
+                    with self.subTest(marker=marker, replacement=replacement), self.assertRaises(ValueError):
+                        log.write_text(valid.replace(passed, replacement))
+                        engine.validate_evidence(evidence, [case])
 
     def test_missing_fixture_log_is_fatal(self):
         with tempfile.TemporaryDirectory(prefix='gameplay-missing-test-') as folder, self.assertRaises(FileNotFoundError):

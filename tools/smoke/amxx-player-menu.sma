@@ -33,6 +33,7 @@ new g_last_menu;
 new g_last_text[512];
 new g_previous_text[512];
 new g_prints;
+new g_solo_hints;
 new g_motd_count;
 new g_motd_text[1536];
 new g_motd_title[64];
@@ -186,6 +187,11 @@ FixturePrint(id, type, const message[], any:...)
     g_prints++;
     copy(g_previous_text, charsmax(g_previous_text), g_last_text);
     vformat(g_last_text, charsmax(g_last_text), message, 4);
+    if (contain(g_last_text, "goldsrcops.com/play") >= 0)
+    {
+        CheckMenu(id == g_client && type == print_chat, "solo hint remains private");
+        g_solo_hints++;
+    }
     if (g_collect_help)
     {
         CheckMenu(id == g_client && type == print_chat, "help remains private chat");
@@ -387,6 +393,7 @@ public RunPlayerMenuSmoke()
     RunRankGuideChecks(id);
     RunGameplayRulesChecks(id);
     RunHudChecks(id);
+    RunSoloWelcomeChecks(id);
     g_hud_disabled[id] = true;
     client_disconnected(id, false, rejected, charsmax(rejected));
     client_putinserver(id);
@@ -717,6 +724,63 @@ RunHelpChecks(id)
     ShowWelcome(WELCOME_TASK_BASE + id);
     CheckMenu(g_prints == prints, "welcome hint remains once-only");
     remove_task(WELCOME_TASK_BASE + id);
+}
+
+RunSoloWelcomeChecks(id)
+{
+    FixtureCloseMenu(id);
+    g_solo_hints = 0;
+    new task = WELCOME_TASK_BASE + id;
+    for (new language = 0; language < 2; language++)
+    {
+        client_putinserver(id);
+        g_language_override[id] = language + 1;
+        rg_round_respawn(id);
+        CheckMenu(bool:task_exists(task), "first spawn schedules welcome");
+        remove_task(task);
+        ShowWelcome(task);
+        CheckMenu(g_solo_hints == language + 1, "one solo hint on first spawn");
+        CheckMenu(SameUtf8Bytes(g_last_text, language == 0
+            ? "[GoldSrcOps] Пока ты один. Осмотрись или позови друга через goldsrcops.com/play"
+            : "[GoldSrcOps] You're here first. Explore the map or invite a friend via goldsrcops.com/play"), "complete localized solo invitation");
+        FixtureCloseMenu(id);
+        rg_round_respawn(id);
+        ShowWelcome(task);
+        CheckMenu(!task_exists(task) && g_solo_hints == language + 1, "respawn never repeats the invitation");
+    }
+
+    client_putinserver(id);
+    rg_round_respawn(id);
+    remove_task(task);
+    show_menu(id, MENU_KEY_1, "HUD fixture external", -1, "HUD fixture external");
+    ShowWelcome(task);
+    CheckMenu(g_welcomed[id] && g_solo_hints == 2, "active menu suppresses solo hint");
+    FixtureCloseMenu(id);
+
+    client_putinserver(id);
+    rg_round_respawn(id);
+    new other = engfunc(EngFunc_CreateFakeClient, "Pending visitor"), rejected[128];
+    if (!other) { set_fail_state("Missing second client slot."); return; }
+    dllfunc(DLLFunc_ClientConnect, other, "Pending visitor", "127.0.0.1", rejected);
+    CheckMenu(get_playersnum(1) == 2, "pending visitor counted before entering play");
+    remove_task(task);
+    ShowWelcome(task);
+    CheckMenu(g_welcomed[id] && g_solo_hints == 2, "second connection during delay suppresses invitation");
+    FixtureCloseMenu(id);
+
+    dllfunc(DLLFunc_ClientPutInServer, other);
+    rg_set_user_team(other, TEAM_SPECTATOR);
+    client_putinserver(id);
+    rg_round_respawn(id);
+    remove_task(task);
+    server_cmd("kick #%d", get_user_userid(other));
+    server_exec();
+    CheckMenu(get_playersnum(1) == 1, "observer left before welcome");
+    ShowWelcome(task);
+    CheckMenu(g_welcomed[id] && g_solo_hints == 2, "joining a nonempty server is not a solo entry");
+    FixtureCloseMenu(id);
+    server_print("PLAYER_SOLO_WELCOME_SMOKE=%s failures=%d languages=2 hints=%d",
+        g_failures ? "failed" : "passed", g_failures, g_solo_hints);
 }
 
 RunHudChecks(id)
