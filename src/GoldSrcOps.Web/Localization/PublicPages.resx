@@ -52,10 +52,12 @@
   <data name="ChatCommands" xml:space="preserve"><value>Команды в игровом чате</value></data>
   <data name="CommandsHint" xml:space="preserve"><value>Введи команду в обычном или командном чате. Меню и личные результаты видишь только ты.</value></data>
   <data name="MenuCommand" xml:space="preserve"><value>Главное меню: оружие, профиль, статистика, карты и настройки.</value></data>
+  <data name="RulesCommand" xml:space="preserve"><value>Правила сервера, возрождение и защита после появления.</value></data>
   <data name="GunsCommand" xml:space="preserve"><value>Основное оружие и пистолет для следующего возрождения.</value></data>
   <data name="ProfileCommand" xml:space="preserve"><value>Твои сохраненные результаты, ранг, место в рейтинге и серии.</value></data>
   <data name="SettingsCommand" xml:space="preserve"><value>Язык RU/EN, выбор оружия, HUD и статус сохранения настроек.</value></data>
   <data name="MapsCommand" xml:space="preserve"><value>Меню голосования за карту. Смена зависит от голосов игроков.</value></data>
+  <data name="TimeLeftCommand" xml:space="preserve"><value>Сколько времени осталось до смены карты, если задан лимит.</value></data>
   <data name="HelpCommand" xml:space="preserve"><value>Краткая справка, включая статистику, рейтинг и время до смены карты.</value></data>
   <data name="ViewTop" xml:space="preserve"><value>Посмотреть топ-10 игроков</value></data>
   <data name="StartWith" xml:space="preserve"><value>Начни с</value></data>

@@ -52,10 +52,12 @@
   <data name="ChatCommands" xml:space="preserve"><value>In-game chat commands</value></data>
   <data name="CommandsHint" xml:space="preserve"><value>Enter a command in public or team chat. Only you can see your menus and personal results.</value></data>
   <data name="MenuCommand" xml:space="preserve"><value>Main menu: weapons, profile, stats, maps and preferences.</value></data>
+  <data name="RulesCommand" xml:space="preserve"><value>Server rules, respawns and spawn protection.</value></data>
   <data name="GunsCommand" xml:space="preserve"><value>Primary weapon and pistol for your next respawn.</value></data>
   <data name="ProfileCommand" xml:space="preserve"><value>Your saved results, rank, leaderboard position and streaks.</value></data>
   <data name="SettingsCommand" xml:space="preserve"><value>RU/EN language, weapon selection, HUD and preference save status.</value></data>
   <data name="MapsCommand" xml:space="preserve"><value>Map voting menu. Map changes depend on player votes.</value></data>
+  <data name="TimeLeftCommand" xml:space="preserve"><value>Time remaining on the current map if a time limit is set.</value></data>
   <data name="HelpCommand" xml:space="preserve"><value>Quick help, including stats, rankings and time until the next map.</value></data>
   <data name="ViewTop" xml:space="preserve"><value>View the top 10 players</value></data>
   <data name="StartWith" xml:space="preserve"><value>Start with</value></data>
