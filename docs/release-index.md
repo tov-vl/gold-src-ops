@@ -20,7 +20,7 @@ document of that type in this index.
 
 ## Find a milestone
 
-[100-131](#monitoring-and-operator-reports) |
+[100-132](#monitoring-and-operator-reports) |
 [80-99](#player-guidance-and-service-health) |
 [61-79](#backup-and-public-pages) |
 [40-60](#player-experience-and-persistence) |
@@ -32,6 +32,7 @@ document of that type in this index.
 
 | Milestone | Scope and evidence | Readiness | Notes |
 | --- | --- | --- | --- |
+| v2.132 | [Archive trigger source in Operator health](v2.132-archive-trigger-source.md) | - | [Notes](release-notes-v2.132.md) |
 | v2.131 | [Operator command dispatcher health](v2.131-operator-command-dispatch-health.md) | - | [Notes](release-notes-v2.131.md) |
 | v2.130 | [Command dispatcher liveness](v2.130-command-dispatch-liveness.md) | - | [Notes](release-notes-v2.130.md) |
 | v2.129 | [Retention in the Operator health report](v2.129-retention-health-report.md) | - | [Notes](release-notes-v2.129.md) |

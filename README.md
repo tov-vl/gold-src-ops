@@ -25,15 +25,14 @@ player storage have separate release histories.
 
 | Component | Stable publication | Evidence |
 | --- | --- | --- |
-| Application | [v2.131.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.131.0) | [Operator command dispatcher health](docs/v2.131-operator-command-dispatch-health.md) |
+| Application | [v2.132.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.132.0) | [Archive trigger source in Operator health](docs/v2.132-archive-trigger-source.md) |
 | Archive trigger | [archive-trigger-v2.132.1](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1) | [Accepted package and promotion](docs/archive-trigger-publication.md#stable-release-on-2026-12-08) |
 | Player storage | [player-storage-v0.40.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.40.0) | [Paired addon and nVault](docs/player-storage-0.40.0-release.md) |
 
-The [November rollout](docs/archive-trigger-progress.md#rc4-candidate-and-r3-acceptance)
-used API and Web images from application candidate `v2.132.0-rc.1` at `0608e996`.
-The trigger's stable tag promotes only the trigger. Verify the installed image
-digests separately before a release decision. See the [release process](docs/release-process.md)
-and [milestone history](docs/milestone-history.md).
+The stable application reuses the images accepted in the
+[November rollout](docs/archive-trigger-progress.md#rc4-candidate-and-r3-acceptance).
+Their OCI version labels retain `2.132.0-rc.1`. See the
+[release process](docs/release-process.md) and [milestone history](docs/milestone-history.md).
 
 ## How it works
 
