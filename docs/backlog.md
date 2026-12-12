@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-12 at [main ca6b75f](https://github.com/tov-vl/gold-src-ops/tree/ca6b75fbaf9f501f06729a7e9783ec32f38dd4b9).
+Reviewed on 2026-12-12 at [main 43822ce](https://github.com/tov-vl/gold-src-ops/tree/43822ce1d04e516143eab61444cb4ecf34634a5d).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -47,6 +47,10 @@ retains the previous backlog by revision. See the [release index](release-index.
 | LAB-1 | A client change or interrupted updater operation | Run the affected [client scenario](../tools/client-lab/README.md) or [offline reconciliation](client-updater-recovery.md#offline-reconciliation-after-interruption). Keep the signed package and previous evidence. |
 
 ## Current Status
+
+- **JOIN-3 completed on 2026-12-12.** [Web v2.134.0](v2.134-play-invite.md)
+  brings connection options forward and offers a localized page link.
+  Check whether both players can find and use it during PLAY-1.
 
 - **JOIN-2 completed on 2026-12-12.** Both public [guide pages](v2.133-play-guide.md)
   passed the layout and connection checks. The human pilot remains open.

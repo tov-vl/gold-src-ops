@@ -25,7 +25,7 @@ player storage have separate release histories.
 
 | Component | Stable publication | Evidence |
 | --- | --- | --- |
-| Application | [v2.133.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.133.0) | [Public player guide](docs/v2.133-play-guide.md) |
+| Application | [v2.134.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.134.0) | [First visit and sharing](docs/v2.134-play-invite.md) |
 | Archive trigger | [archive-trigger-v2.132.1](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1) | [Accepted package and promotion](docs/archive-trigger-publication.md#stable-release-on-2026-12-08) |
 | Player storage | [player-storage-v0.40.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.40.0) | [Paired addon and nVault](docs/player-storage-0.40.0-release.md) |
 
