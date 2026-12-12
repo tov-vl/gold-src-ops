@@ -32,12 +32,12 @@ def read_plan(path, expected, server=base.SERVER, config=base.CONFIG,
     return validate_plan(plan, server, config, guard_path, backup_guard_path)
 
 
-def persistent_files(plan, config, guard_path, backup_guard_path, new):
+def persistent_files(plan, config, guard_path, backup_guard_path, new, previous=None):
     files = plan['persistent']
     require(set(files) == {'previousGuard', 'previousMarker', 'previousBackupGuard', 'candidateGuard'})
     old_guard, old_marker, old_backup_guard, new_guard = (pair.reference(files[name]) for name in
         ('previousGuard', 'previousMarker', 'previousBackupGuard', 'candidateGuard'))
-    require(new_guard == pair.read(DIRECTORY / 'game-event-persistent.sh') and old_guard != new_guard,
+    require(new_guard == pair.read(DIRECTORY / 'game-event-persistent.sh'),
             'Candidate guard must be the reviewed persistent workflow.')
     require(old_marker.endswith(b'\n'))
     keys = {}
@@ -46,8 +46,19 @@ def persistent_files(plan, config, guard_path, backup_guard_path, new):
         require(match and match[1] not in keys, 'Invalid predecessor persistent marker.')
         keys[match[1]] = match[2]
     require(keys.get('schema_version') in ('1', '2') and keys.get('policy_id') == 'persistent-gameplay-v1'
-            and keys.get('guard_sha256') == pair.digest(old_guard)
-            and not {'storage_module_sha256', 'storage_plugin_sha256'} & keys.keys(),
+            and keys.get('guard_sha256') == pair.digest(old_guard), 'Unexpected predecessor guard.')
+    if plan.get('schema') == 3:
+        require(old_guard == old_backup_guard == new_guard
+                and keys.get('storage_module_sha256') == pair.digest(previous[pair.MODULE])
+                and keys.get('storage_plugin_sha256') == pair.digest(previous[pair.PLUGIN]),
+                'Both guards and the active storage bindings must match the stable pair.')
+        pin = f"storage_plugin_sha256={keys['storage_plugin_sha256']}\n".encode()
+        require(old_marker.count(pin) == 1)
+        updated = old_marker.replace(pin, f'storage_plugin_sha256={pair.digest(new[pair.PLUGIN])}\n'.encode())
+        return ((guard_path, old_guard, new_guard),
+                (config / 'game-event-persistent-active', old_marker, updated),
+                (backup_guard_path, old_backup_guard, new_guard))
+    require(old_guard != new_guard and not {'storage_module_sha256', 'storage_plugin_sha256'} & keys.keys(),
             'Unexpected predecessor guard or storage binding.')
     old_pin = f'guard_sha256={pair.digest(old_guard)}\n'.encode()
     require(old_marker.count(old_pin) == 1)
@@ -59,23 +70,39 @@ def persistent_files(plan, config, guard_path, backup_guard_path, new):
             (backup_guard_path, old_backup_guard, new_guard))
 
 
-def validate_plan(plan, server, config, guard_path=PERSISTENT_GUARD, backup_guard_path=BACKUP_GUARD):
-    require(set(plan) == {'schema', 'operationId', 'previous', 'previousModule', 'candidate',
-                          'baselines', 'hooks', 'persistent'} and type(plan['schema']) is int and plan['schema'] == 2)
-    require(re.fullmatch('[a-z0-9][a-z0-9-]{0,63}', plan['operationId']) is not None)
-    _, old = pair.package(plan['previous'], False)
-    new_manifest, new = pair.package(plan['candidate'], True)
-    old[pair.MODULE] = pair.reference(plan['previousModule'], 16 * 1024 * 1024)
+def packages(plan):
+    refresh = plan['schema'] == 3
+    if refresh:
+        require(plan['previous']['sha256'] == pair.STABLE_040, 'Expected signed 0.40.0 predecessor.')
+    previous_manifest, old = pair.package(plan['previous'], refresh)
+    new_manifest, new = pair.package(plan['candidate'], True, version='0.41.0' if refresh else '0.40.0')
+    if refresh:
+        pair.verify_refresh(previous_manifest, new_manifest, old, new)
+        # The immutable pilot overlay still pins the original stock binary.
+        stock_hash = previous_manifest['predecessor']['moduleSha256']
+    else:
+        old[pair.MODULE] = pair.reference(plan['previousModule'], 16 * 1024 * 1024)
+        stock_hash = pair.digest(old[pair.MODULE])
+        require(old[pair.PLUGIN] != new[pair.PLUGIN] and old[pair.MODULE] != new[pair.MODULE])
+        require(all(old[p] == new[p] for p in (pair.CONFIG, pair.LOADER, pair.DICTIONARY)),
+                'This transition preserves configuration, loader and dictionary.')
     require(new_manifest['predecessor'] == {'addonManifestSha256': plan['previous']['sha256'],
                                            'moduleSha256': pair.digest(old[pair.MODULE])})
-    require(old[pair.PLUGIN] != new[pair.PLUGIN] and old[pair.MODULE] != new[pair.MODULE])
-    require(all(old[p] == new[p] for p in (pair.CONFIG, pair.LOADER, pair.DICTIONARY)),
-            'This transition preserves configuration, loader and dictionary.')
+    return old, new, stock_hash
+
+
+def validate_plan(plan, server, config, guard_path=PERSISTENT_GUARD, backup_guard_path=BACKUP_GUARD):
+    require(type(plan['schema']) is int and plan['schema'] in (2, 3))
+    fields = {'schema', 'operationId', 'previous', 'candidate', 'baselines', 'hooks', 'persistent'}
+    refresh = plan['schema'] == 3
+    require(set(plan) == (fields if refresh else fields | {'previousModule'}))
+    require(re.fullmatch('[a-z0-9][a-z0-9-]{0,63}', plan['operationId']) is not None)
+    old, new, _ = packages(plan)
     require(set(plan['baselines']) == {'previous', 'candidate'})
     before, after = [pair.reference(plan['baselines'][key]) for key in ('previous', 'candidate')]
-    old_receipt = pair.receipt(plan['previous']['sha256'], {p: pair.digest(v) for p, v in old.items()})
+    old_receipt = pair.receipt(plan['previous']['sha256'], {p: pair.digest(v) for p, v in old.items()}, refresh)
     new_receipt = pair.receipt(plan['candidate']['sha256'], {p: pair.digest(v) for p, v in new.items()}, True)
-    guard, marker, _ = persistent_files(plan, config, guard_path, backup_guard_path, new)
+    guard, marker, _ = persistent_files(plan, config, guard_path, backup_guard_path, new, old)
     require(pair.transition(before, server, config, old, new, old_receipt, new_receipt, (guard, marker)) == after,
             'Candidate baseline is not the exact reviewed transition.')
     require(set(plan['hooks']) == set(HOOKS))
@@ -140,16 +167,16 @@ class Host(base.Host):
         self.initialize()
 
     def initialize(self):
-        _, self.previous = pair.package(self.plan['previous'], False)
-        _, self.candidate = pair.package(self.plan['candidate'], True)
-        self.previous[pair.MODULE] = pair.reference(self.plan['previousModule'], 16 * 1024 * 1024)
+        self.refresh = self.plan['schema'] == 3
+        self.previous, self.candidate, self.stock_hash = packages(self.plan)
         self.before, self.after = [pair.reference(self.plan['baselines'][key]) for key in ('previous', 'candidate')]
         self.receipt_path = self.config_root / 'weapon-selection-installed'
-        self.old_receipt = pair.receipt(self.plan['previous']['sha256'], {p: pair.digest(v) for p, v in self.previous.items()})
+        self.old_receipt = pair.receipt(self.plan['previous']['sha256'], {p: pair.digest(v) for p, v in self.previous.items()}, self.refresh)
         self.new_receipt = pair.receipt(self.plan['candidate']['sha256'], {p: pair.digest(v) for p, v in self.candidate.items()}, True)
-        self.changes = [(self.server / p, self.previous[p], self.candidate[p]) for p in (pair.MODULE, pair.PLUGIN)]
+        payload = (pair.PLUGIN, pair.DICTIONARY) if self.refresh else (pair.MODULE, pair.PLUGIN)
+        self.changes = [(self.server / p, self.previous[p], self.candidate[p]) for p in payload]
         guard, marker, backup_guard = persistent_files(self.plan, self.config_root, self.persistent_guard,
-                                                      self.installed_backup_guard, self.candidate)
+                                                      self.installed_backup_guard, self.candidate, self.previous)
         self.changes += [(self.receipt_path, self.old_receipt, self.new_receipt), backup_guard, guard,
                          (self.base, self.before, self.after), marker]
         self.metadata = {}
@@ -210,7 +237,7 @@ class Host(base.Host):
 
     def consumers(self):
         overlay = base.run(['bash', str(DIRECTORY / 'addon-upgrade-guard.sh'), 'storage-overlay']).strip()
-        require(overlay == self.plan['previousModule']['sha256'], 'Pilot overlay does not pin the frozen stock module.')
+        require(overlay == self.stock_hash, 'Pilot overlay does not pin the frozen stock module.')
         root = self.server / pair.AMXX
         plugins = sorted((root / 'plugins').rglob('*.amxx'))
         require(len(plugins) <= 200)
@@ -332,9 +359,11 @@ class Host(base.Host):
         base.run(['bash', str(installed_schedule), 'preflight'])
         item = self.plan['candidate' if which == 'candidate' else 'previous']
         result = self.hook('runtime', phase, self.journal.directory, item['sha256'])
+        previous, candidate = ('0.40.0', '0.41.0') if self.refresh else ('0.39.0', '0.40.0')
         require(result.get('manifestSha256') == item['sha256'] and result.get('storageHealthy') is True
-                and result.get('addonVersion') == ('0.40.0' if which == 'candidate' else '0.39.0')
-                and result.get('processContract') == (1 if which == 'candidate' else 0))
+                and result.get('addonVersion') == (candidate if which == 'candidate' else previous)
+                and type(result.get('processContract')) is int
+                and result['processContract'] == (1 if self.refresh or which == 'candidate' else 0))
         require(self.unit(GAME) == before)
 
 

@@ -14,6 +14,8 @@ MODULE = AMXX + 'modules/nvault_amxx_i386.so'
 CONFIG = AMXX + 'configs/plugins/goldsrcops-weapon-selection.cfg'
 LOADER = AMXX + 'configs/plugins-goldsrcops-weapons.ini'
 DICTIONARY = AMXX + 'data/lang/goldsrcops-player-menu.txt'
+DICTIONARY_SOURCE = 'samples/amxmodx-weapon-selection/goldsrcops-player-menu.txt'
+STABLE_040 = 'c0be1894d1a0f305fde06c6b30a90b0efe37a5b1859165712a167a9b4a3f5039'
 PATHS = (PLUGIN, CONFIG, LOADER, DICTIONARY, MODULE)
 FORBIDDEN = (b'NVAULT_FAIL', b'NVAULT_KILL', b'NVAULT_SLOW_IO',
              b'nvault_test_clock', b'nvault_test_failure')
@@ -69,7 +71,7 @@ def reference(item, maximum=65536):
     return data
 
 
-def native_names(raw):
+def native_names(raw, *, expected_version=None):
     require(24 <= len(raw) <= 8 * 1024 * 1024)
     magic, version, count = struct.unpack_from('<IHB', raw)
     require(magic == 0x414D5858 and version == 0x300 and 1 <= count <= 4
@@ -91,6 +93,10 @@ def native_names(raw):
     require(header[1] == 0xF1E0 and header[2] == 8 and header[5] == 8
             and 56 <= publics <= natives <= libraries <= pubvars <= tags <= names < code <= len(image)
             and (libraries - natives) % 8 == 0 and (libraries - natives) // 8 <= 2048)
+    if expected_version:
+        require(code <= data < header[0] <= len(image)
+                and (expected_version + '\0').encode('utf-32le') in image[data:header[0]],
+                'Missing addon version in AMX data.')
     result = set()
     for offset in range(natives, libraries, 8):
         _, name_at = struct.unpack_from('<II', image, offset)
@@ -125,7 +131,8 @@ def payload(directory, rows, paths):
     return result
 
 
-def package(item, paired):
+def package(item, paired, *, version='0.40.0'):
+    require(version == '0.40.0' or (paired and version == '0.41.0'))
     require(set(item) == {'directory', 'sha256'})
     directory = Path(item['directory'])
     raw = read(directory / 'manifest.json')
@@ -135,7 +142,7 @@ def package(item, paired):
         require(set(value) == {'schema', 'purpose', 'addonVersion', 'processContract', 'amxxVersion',
                               'reApiVersion', 'predecessor', 'payload', 'nativeManifest', 'fixtureManifest'})
         require(type(value['schema']) is int and value['schema'] == 1
-                and value['purpose'] == 'paired-player-storage' and value['addonVersion'] == '0.40.0'
+                and value['purpose'] == 'paired-player-storage' and value['addonVersion'] == version
                 and type(value['processContract']) is int and value['processContract'] == 1)
         require(set(value['predecessor']) == {'addonManifestSha256', 'moduleSha256'})
         for h in value['predecessor'].values():
@@ -154,7 +161,12 @@ def package(item, paired):
                 == hash_value(native['correspondingSourceSha256']))
         require(fixture['schema'] == 1 and fixture['toolchain'] == {'amxx': '1.10.0.5481', 'reapi': '5.24.0.300'}
                 and fixture['payload']['goldsrcops_weapon_selection.amxx'] == digest(files[PLUGIN]))
-        require({'nvault_process_commit', 'nvault_process_version'} <= native_names(files[PLUGIN]))
+        if version == '0.41.0':
+            require(value['predecessor'] == dict(addonManifestSha256=STABLE_040, moduleSha256=digest(files[MODULE]))
+                    and fixture['sources'][DICTIONARY_SOURCE] == digest(files[DICTIONARY]),
+                    'Expected the stable pair, unchanged module and tested dictionary.')
+        require({'nvault_process_commit', 'nvault_process_version'} <= native_names(
+            files[PLUGIN], expected_version=version if version == '0.41.0' else None))
         module = files[MODULE]
         require(module[:7] == b'\x7fELF\x01\x01\x01' and module[18:20] == b'\x03\x00'
                 and all(marker not in module for marker in FORBIDDEN), 'Non-production nVault binary.')
@@ -169,6 +181,23 @@ def package(item, paired):
             b'goldsrcops_weapons_enabled "1"\ngoldsrcops_player_lookup_enabled "1"\n'))
     require(files[LOADER] == b'goldsrcops_weapon_selection.amxx\n')
     return value, files
+
+
+def verify_refresh(previous_manifest, candidate_manifest, old, new):
+    require(previous_manifest['nativeManifest'] == candidate_manifest['nativeManifest']
+            and all(old[key] == new[key] for key in (CONFIG, LOADER, MODULE))
+            and old[PLUGIN] != new[PLUGIN], 'Refresh must preserve nVault, its proof, config and loader.')
+    retained, languages, section = [], [], None
+    for line in new[DICTIONARY].splitlines(keepends=True):
+        if line.startswith(b'['):
+            section = line.strip()
+        if line.startswith(b'GS_WELCOME_SOLO = '):
+            require(line.partition(b'=')[2].strip(), 'Empty first-player message.')
+            languages.append(section)
+        else:
+            retained.append(line)
+    require(languages == [b'[en]', b'[ru]'] and b''.join(retained) == old[DICTIONARY],
+            'Expected only the two localized first-player messages.')
 
 
 def baseline_rows(raw):

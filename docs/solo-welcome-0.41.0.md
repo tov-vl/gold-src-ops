@@ -26,9 +26,9 @@ accepted main CI run with its matching dictionary. Retain the accepted
 [0.40.0 pair](player-storage-0.40.0-release.md) for rollback. Keep the
 nVault module, loader, configuration and vault format unchanged.
 
-The [original installer](paired-player-storage-installer.md) handles the
-stock-to-paired transition. It cannot install this update. Before rollout,
-rehearse a paired-to-paired R3 transition and rollback on an isolated host.
+Use the [paired installer](paired-player-storage-installer.md) with operation
+plan schema 3. Before rollout, rehearse the R3 transition and rollback with
+the exact release files on an isolated host.
 Bind both changed files, the installed receipt, persistent marker and
 [backup baseline](game-player-data-schedule.md) to their old and new hashes.
 Require an empty server immediately before stop, verified backup and

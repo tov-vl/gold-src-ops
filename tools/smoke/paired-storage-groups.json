@@ -1,5 +1,7 @@
 [
   [
+    "RefreshTests.test_refresh_and_reopen",
+    "RefreshTests.test_refresh_refuses_wrong_predecessor_and_marker",
     "PairTests.test_completed_failure_after_each_replace_rolls_back",
     "PairTests.test_identical_repeated_invariants_keep_inventory_shape",
     "PairTests.test_capture_and_transition_locks_stay_held_without_reacquiring",
@@ -18,6 +20,8 @@
     "PairTests.test_packages_and_frozen_baseline_reject_corruption"
   ],
   [
+    "RefreshTests.test_refresh_rollback_both_payloads",
+    "RefreshTests.test_refresh_refuses_drift_and_mislabelled_version",
     "PairTests.test_installed_guard_rejects_mixed_pair_and_partial_marker",
     "PairTests.test_new_progress_survives_rollback",
     "PairTests.test_finished_rollback_preserves_static_metadata",
