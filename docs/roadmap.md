@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 8679d36](https://github.com/tov-vl/gold-src-ops/tree/8679d368b84a8ab34e39c7ff748916202cfbd7a5), reviewed on 2026-12-12.
+Planning baseline - [main at ca6b75f](https://github.com/tov-vl/gold-src-ops/tree/ca6b75fbaf9f501f06729a7e9783ec32f38dd4b9), reviewed on 2026-12-12.
 The immediate goal is to make it easy to join the existing CS 1.6 server and
 find out whether people choose to come back. Keep the control plane reliable
 while testing that proposition.
@@ -13,20 +13,18 @@ while testing that proposition.
 Completed on 2026-12-12. The installed API and Web matched the accepted
 candidate. [Application v2.132.0](v2.132-archive-trigger-source.md) promoted
 the same images without a new deployment. The [Archive trigger](archive-trigger-publication.md)
-remains a separate component. First entry is the next product priority.
+remains a separate component.
 
 ## 2. Make the first visit easy
 
-Walk through finding the public server, joining via Steam, copying the command
-when the handoff fails, reaching the first controllable spawn and understanding
-the next action. Review `/play` in Russian and English on a small screen and
-with a keyboard. A visitor should be able to share the public entry point
-with a friend and find `/rules`, `/menu`, `/guns`, `/profile` and `/timeleft`
-without operator help.
+The [public guide](v2.133-play-guide.md) was updated on 2026-12-12.
+Russian and English pages now explain `/rules` and `/timeleft`. The public
+layout and connection targets passed their checks. During the pilot, note
+whether each player can join, find the next action and use the copy fallback
+if the Steam handoff fails. Measure time to first movement separately from
+the earlier single-client connection timing.
 
-Record where the journey breaks and the smallest correction worth testing.
-Use existing server settings and the public projection for guidance. Check
-the [first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
+Run the [first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
 when entry changes and the [map-cycle regression](../tools/client-lab/README.md#isolated-map-cycle)
 when re-entry changes. The [December map-cycle result](client-lab.md#map-cycle-steam-acceptance-on-2026-12-09)
 is a single-client technical baseline.

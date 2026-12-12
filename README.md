@@ -25,14 +25,13 @@ player storage have separate release histories.
 
 | Component | Stable publication | Evidence |
 | --- | --- | --- |
-| Application | [v2.132.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.132.0) | [Archive trigger source in Operator health](docs/v2.132-archive-trigger-source.md) |
+| Application | [v2.133.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.133.0) | [Public player guide](docs/v2.133-play-guide.md) |
 | Archive trigger | [archive-trigger-v2.132.1](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1) | [Accepted package and promotion](docs/archive-trigger-publication.md#stable-release-on-2026-12-08) |
 | Player storage | [player-storage-v0.40.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.40.0) | [Paired addon and nVault](docs/player-storage-0.40.0-release.md) |
 
-The stable application reuses the images accepted in the
-[November rollout](docs/archive-trigger-progress.md#rc4-candidate-and-r3-acceptance).
-Their OCI version labels retain `2.132.0-rc.1`. See the
-[release process](docs/release-process.md) and [milestone history](docs/milestone-history.md).
+Only Web changed in this rollout. The API retains its
+[v2.132.0 image](docs/v2.132-archive-trigger-source.md). The published
+images retain their candidate version labels. See the [release process](docs/release-process.md) and [milestone history](docs/milestone-history.md).
 
 ## How it works
 
