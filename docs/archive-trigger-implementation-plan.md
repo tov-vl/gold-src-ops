@@ -1,5 +1,9 @@
 # Archive External Trigger Implementation Plan
 
+**Historical plan.** The status below describes preparation on 2026-11-14.
+See [accepted cutover](archive-trigger-rollout.md#accepted-candidate-and-stable-publication)
+and [stable 2.132.1](archive-trigger-publication.md#stable-release-on-2026-12-08).
+
 Prepared on 2026-11-14 from the [reliability decision](archive-trigger-decision.md).
 Status: R3 integration plan; the [offline state core](archive-trigger-progress.md)
 is locally implemented. Runtime integration and rollout remain pending. Freeze

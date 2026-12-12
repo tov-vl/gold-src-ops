@@ -5,14 +5,12 @@ evidence closure, use the [Release Process Runbook](release-process.md). This
 document remains the technical contract for image publication, rollout,
 migrations, and rollback.
 
-This document defines the current container deployment contract. It is
-platform-neutral: release tags publish production images to GitHub Container
-Registry (GHCR), and `ops/production` now supplies the provider-independent first
-sub-slice of the v2.3 reference Compose contract. The repository does not ship a
-provider-specific control-panel integration, systemd unit, or Kubernetes
-manifest. GoldSrcOps v2.3.0 is the latest public release. It retains the v2.2
-application contracts while adding the verified reference-deployment,
-recovery, identity, and observability surface described below.
+Release tags publish images to GitHub Container Registry (GHCR). The
+[reference Compose deployment](../ops/production/README.md) runs application
+containers. [Host services and timers](../ops/production/systemd/) have
+separate installation and rollback procedures. Consult the
+[release overview](../README.md#release-status) for published versions and
+the accepted deployment record for the exact images on a host.
 
 The accepted v2.3 reference-deployment direction is documented in
 `docs/v2.3-production-deployment.md`. Immutable image publication is its first

@@ -1,5 +1,9 @@
 # Player Data Process-Crash Acceptance
 
+**Historical checkpoint.** The subsequent [paired 0.40.0 release](player-storage-0.40.0-release.md)
+records the accepted fix, rollout and recovery checks. Keep the original
+result below for its tested revision.
+
 Local status on 2026-11-17: the strict preservation check failed and reproduced
 loss of acknowledged post-checkpoint updates. This is a discovered durability
 limitation, not completed crash-recovery acceptance. Product code is unchanged.

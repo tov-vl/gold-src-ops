@@ -4,8 +4,9 @@ This guide is a three-to-five-minute, read-only walkthrough of the published
 GoldSrcOps MVP. It uses the production Reader surface and does not require a
 deployment, a game-server action, an alert-delivery change, or test data.
 
-The older `docs/demo.md` remains the local v1 command-line demo. This guide is
-the current portfolio presentation path for the v2.18 product.
+This walkthrough records the v2.18 presentation. Before a new recording,
+verify the visible routes and use the [release overview](../README.md#release-status)
+for publication context. The [local v1 demo](demo.md) uses a separate environment.
 
 ## Safety Boundary
 
@@ -84,8 +85,8 @@ Open `/operator/alert-delivery`, then follow the Reader link to
 
 Show the aggregate status first and the bounded pending list second. Explain
 that the list follows durable claim order and contains only safe event, retry,
-server-display, and linked-incident metadata. Delivery remains disabled until a
-permanent receiver can ingest historical work idempotently and in order. The UI
+server-display, and linked-incident metadata. Describe only the delivery state
+visible during the recording. The UI
 cannot enable delivery, delete, replay, or reclassify a pending row.
 
 ### 6. Close - 30 Seconds
@@ -104,7 +105,7 @@ Say:
 
 - `docs/architecture.md` for component and runtime flows.
 - `docs/postmortem-controlled-recovery.md` for the controlled exercise.
-- `docs/v2.18-readiness.md` for the latest release boundary.
+- `docs/v2.18-readiness.md` for the original v2.18 release boundary.
 - `docs/service-level-objectives.md` for SLI definitions and claim limits.
 - `docs/release-process.md` for build-once candidate promotion.
 

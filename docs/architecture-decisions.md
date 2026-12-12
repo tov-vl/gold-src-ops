@@ -2043,7 +2043,9 @@ retain the operator review gate described in [the client lab runbook](client-lab
 
 ## Decision 51: Separate Archive Triggering From Its Existing Writer
 
-Design selected on 2026-11-14; implementation and runtime cutover remain pending.
+Design selected on 2026-11-14. See the subsequent
+[cutover](archive-trigger-rollout.md#accepted-candidate-and-stable-publication)
+and [2.132.1 acceptance](archive-trigger-progress.md#21321-r3-acceptance-on-2026-12-08).
 Use one bounded external timer on the control plane to dispatch the existing
 GitHub Archive workflow. Retain hosted runner execution, current exporter and
 Grafana/B2 credential placement. The seven-day assessment found prompt execution

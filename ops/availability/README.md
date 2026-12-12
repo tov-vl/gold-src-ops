@@ -1,36 +1,18 @@
 # Availability Evidence Scheduler
 
-The [external trigger R3 preparation](../../docs/archive-trigger-rollout.md)
-adds a reviewed alternative automatic owner. Until its accepted cutover, the
-existing workflow schedule remains active. The optional timestamp-bound origin
-fields distinguish GitHub schedule from the external timer in the new Operator
-API/Web; old observations without those fields keep Unknown origin. Ordinary
-manual jobs, no-write probes and reruns cannot refresh automatic Archive age.
-The wire name `HasScheduledSuccess` remains for compatibility. See
-[implementation progress](../../docs/archive-trigger-progress.md) for evidence
-and pending release gates.
+The [accepted control-plane timer](../../docs/archive-trigger-rollout.md#accepted-candidate-and-stable-publication)
+is the only automatic owner. At minute 53 it requests one GitHub-hosted export
+via `workflow_dispatch`. The pinned writer reads a rolling 24-hour window
+ending five minutes before the slot and uploads a content-addressed segment
+to B2. Grafana Cloud Synthetic Monitoring produces the one-minute samples.
+Overlapping exports cannot recreate missing source measurements.
 
-This directory contains the external scheduling wrapper for the v2.4
-availability evidence exporter. It runs on a GitHub-hosted runner, outside the
-production control-plane and game-server failure domains.
-
-The scheduler is not the `API-01` probe. Grafana Cloud Synthetic Monitoring
-continues to produce the one-minute primary population. The workflow exports a
-24-hour rolling window once per hour at minute 53, then writes one
-content-addressed primary segment to the independent B2 archive. The overlap
-allows later runs to recover from ordinary GitHub scheduling delays without
-changing the canonical slot rules.
-
-GitHub documents that scheduled workflows may be delayed or dropped and that
-inactive public repositories have scheduled workflows disabled after 60 days.
-Missing scheduler runs therefore require operational review; they do not create
-or erase primary probe samples. A later overlapping export may fill an archive
-gap while the provider still retains the source metrics.
-
-The scheduled 24-hour window and independent ten-minute observer are described
-in [v2.117 Archive reliability](../../docs/v2.117-archive-reliability.md).
-Manual exports retain their six-hour default. The independent observer reports
-workflow execution freshness, not complete B2 coverage or guaranteed cron delivery.
+The independent observer validates the projection of a verified claim and
+its matching GitHub evidence. The wire name `HasScheduledSuccess` is retained
+for compatibility. Ordinary manual runs, probes and reruns cannot establish
+automatic freshness. Check [warnings and reconciliation](../../docs/v2.117-archive-reliability.md#first-checks-for-the-external-timer)
+before considering any intervention. Keep [historical coverage limits](../../docs/archive-trigger-rollout.md#forward-archive-resumption-on-2026-12-05)
+separate from [2.132.1 acceptance](../../docs/archive-trigger-progress.md#21321-r3-acceptance-on-2026-12-08).
 
 ## GitHub Environment
 
@@ -41,10 +23,10 @@ Do not rely on **Protected branches only** when branch protection is implemented
 solely by a ruleset. Do not add a required reviewer because scheduled runs are
 unattended.
 
-Leave the repository variable
-`GOLDSRCOPS_AVAILABILITY_SCHEDULER_ENABLED` absent or set to `false` during
-setup. Scheduled jobs remain skipped until this variable is explicitly set to
-`true` after the manual archive/recovery proof succeeds.
+In external mode keep `GOLDSRCOPS_AVAILABILITY_SCHEDULER_ENABLED` explicitly
+`false`. A skipped legacy schedule event is expected. The
+[admission checks](archive_trigger_workflow.py) require a matching external
+request and the disabled legacy flag. Paused mode admits no writer.
 
 Set this environment variable:
 
@@ -125,8 +107,11 @@ with cancellation disabled. It performs exactly one `archive` attempt and never
 uploads raw JSONL as a GitHub artifact. The runner removes its temporary segment
 whether the cycle succeeds or fails.
 
-Use `workflow_dispatch` only for a reviewed catch-up window and set
-`confirm_archive` to acknowledge its single remote write. `window_end_utc` must
+For a separately reviewed manual catch-up, first follow the
+[handoff procedure](../../docs/archive-trigger-rollout.md#stop-reconciliation-and-rollback)
+and confirm no unresolved write remains. Use maintenance mode for a manual
+write while the automatic owner is paused. Set `confirm_archive` to acknowledge
+the single write. `window_end_utc` must
 be an exact UTC minute no newer than the five-minute ingestion boundary;
 `lookback_minutes` is limited to 60 through 1,440 minutes. A blank end time uses
 the latest eligible minute.
@@ -163,12 +148,7 @@ bounded window. An integrity or target failure emits the same bounded aggregate
 counts and validated diagnostics before failing closed. Neither result activates `API-01` or establishes
 that an SLO was achieved.
 
-Before starting a 24-hour shadow:
-
-1. review the pinned exporter revision and effective monitor revision;
-2. execute one manual cycle and confirm the off-host object by read-only
-   recovery;
-3. set `GOLDSRCOPS_AVAILABILITY_SCHEDULER_ENABLED` to `true` and verify the next
-   scheduled cycle;
-4. verify that a failed workflow reaches the intended notification path;
-5. record the shadow start only after transport and alert-route tests pass.
+Before starting a 24-hour shadow, review the exporter and observer revisions,
+verify an ordinary automatic slot and independently recover its object.
+Confirm the notification route using the approved evidence, then record the
+start. Keep the existing automatic owner throughout the observation.
