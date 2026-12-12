@@ -19,6 +19,7 @@
         <p class="eyebrow">@Text["FleetEyebrow"]</p>
         <h1 id="page-title">GoldSrcOps</h1>
         <p class="lede">@Text["StatusLede"]</p>
+        <a class="intro__play" href="@Text.Link("/play")">@Text["HomePlay"] <span aria-hidden="true">→</span></a>
     </section>
 
     <div class="status-refresh">
@@ -140,7 +141,7 @@
                     <div class="public-server__heading">
                         <div>
                             <p class="eyebrow">@Text["PublicServer"]</p>
-                            <h2 id="public-server-title">@_publicServer.Name</h2>
+                            <h2 id="public-server-title">@PublicServerDisplay.Name(_publicServer.Name)</h2>
                         </div>
                         <p class="public-server__state">
                             <span class="public-server__signal" aria-hidden="true"></span>

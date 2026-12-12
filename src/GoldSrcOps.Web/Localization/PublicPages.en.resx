@@ -5,11 +5,17 @@
   <data name="PlayTitle" xml:space="preserve"><value>Play CS 1.6 - GoldSrcOps</value></data>
   <data name="PlayDescription" xml:space="preserve"><value>CS 1.6 with fast respawns, weapon selection and persistent ranks. Join the server, check the current map and learn the essential commands.</value></data>
   <data name="PilotServer" xml:space="preserve"><value>Pilot server</value></data>
-  <data name="MorePlay" xml:space="preserve"><value>More action.</value></data>
-  <data name="LessWaiting" xml:space="preserve"><value>Less waiting.</value></data>
-  <data name="PlayLede" xml:space="preserve"><value>Team-based CS 1.6 with fast respawns, weapon selection and persistent ranks.</value></data>
-  <data name="IntroBefore" xml:space="preserve"><value>Get back into the action after each death. Start with</value></data>
-  <data name="IntroAfter" xml:space="preserve"><value>in the game chat.</value></data>
+  <data name="PlayHeading" xml:space="preserve"><value>CS 1.6 with friends</value></data>
+  <data name="InviteFriend" xml:space="preserve"><value>No players yet. Invite a friend.</value></data>
+  <data name="OpenOnPc" xml:space="preserve"><value>Open this page on a PC with Steam.</value></data>
+  <data name="CopyLink" xml:space="preserve"><value>Copy page link</value></data>
+  <data name="InviteCopied" xml:space="preserve"><value>Play page link copied.</value></data>
+  <data name="InviteFallback" xml:space="preserve"><value>Copy the link manually.</value></data>
+  <data name="FullServer" xml:space="preserve"><value>The server is full. Check again later.</value></data>
+  <data name="HomePlay" xml:space="preserve"><value>Play CS 1.6 with friends</value></data>
+  <data name="PlayLede" xml:space="preserve"><value>Play 1v1 or 2v2 with fast respawns. Keep your rank when you play through Steam.</value></data>
+  <data name="IntroBefore" xml:space="preserve"><value>Choose a side after joining. Type</value></data>
+  <data name="IntroAfter" xml:space="preserve"><value>in chat to open the menu.</value></data>
   <data name="HowToStart" xml:space="preserve"><value>How to start</value></data>
   <data name="JoinServer" xml:space="preserve"><value>Join the server</value></data>
   <data name="RefreshStatus" xml:space="preserve"><value>Refresh status</value></data>
@@ -184,7 +190,7 @@
   <data name="HomeLabel" xml:space="preserve"><value>GoldSrcOps home</value></data>
   <data name="PrimaryNavigation" xml:space="preserve"><value>Primary navigation</value></data>
   <data name="StatusNav" xml:space="preserve"><value>Status</value></data>
-  <data name="SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="SignIn" xml:space="preserve"><value>Staff sign-in</value></data>
   <data name="SignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="SignedIn" xml:space="preserve"><value>Signed in</value></data>
   <data name="PublicStatus" xml:space="preserve"><value>Public status</value></data>

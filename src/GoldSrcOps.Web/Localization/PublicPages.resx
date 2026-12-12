@@ -5,11 +5,17 @@
   <data name="PlayTitle" xml:space="preserve"><value>Играть в CS 1.6 - GoldSrcOps</value></data>
   <data name="PlayDescription" xml:space="preserve"><value>CS 1.6 с быстрым возрождением, выбором оружия и сохраненными рангами. Подключение к серверу, текущая карта и команды для первых шагов.</value></data>
   <data name="PilotServer" xml:space="preserve"><value>Пилотный сервер</value></data>
-  <data name="MorePlay" xml:space="preserve"><value>Больше игры.</value></data>
-  <data name="LessWaiting" xml:space="preserve"><value>Меньше ожидания.</value></data>
-  <data name="PlayLede" xml:space="preserve"><value>Командный CS 1.6 с быстрым возрождением, оружием на выбор и сохраненными рангами.</value></data>
-  <data name="IntroBefore" xml:space="preserve"><value>После смерти быстро возвращайся в бой. Для первых шагов достаточно команды</value></data>
-  <data name="IntroAfter" xml:space="preserve"><value>в игровом чате.</value></data>
+  <data name="PlayHeading" xml:space="preserve"><value>CS 1.6 с друзьями</value></data>
+  <data name="InviteFriend" xml:space="preserve"><value>Пока пусто. Позови друга.</value></data>
+  <data name="OpenOnPc" xml:space="preserve"><value>Открой эту страницу на ПК со Steam.</value></data>
+  <data name="CopyLink" xml:space="preserve"><value>Скопировать ссылку</value></data>
+  <data name="InviteCopied" xml:space="preserve"><value>Ссылка на страницу игры скопирована.</value></data>
+  <data name="InviteFallback" xml:space="preserve"><value>Скопируй ссылку вручную.</value></data>
+  <data name="FullServer" xml:space="preserve"><value>Все места заняты. Проверь статус позже.</value></data>
+  <data name="HomePlay" xml:space="preserve"><value>Играть в CS 1.6 с друзьями</value></data>
+  <data name="PlayLede" xml:space="preserve"><value>Играй 1 на 1 или 2 на 2 с быстрым возрождением. Ранг сохраняется при входе через Steam.</value></data>
+  <data name="IntroBefore" xml:space="preserve"><value>После подключения выбери сторону. Введи</value></data>
+  <data name="IntroAfter" xml:space="preserve"><value>в чате, чтобы открыть меню.</value></data>
   <data name="HowToStart" xml:space="preserve"><value>Как начать игру</value></data>
   <data name="JoinServer" xml:space="preserve"><value>Подключение к серверу</value></data>
   <data name="RefreshStatus" xml:space="preserve"><value>Обновить статус</value></data>
@@ -184,7 +190,7 @@
   <data name="HomeLabel" xml:space="preserve"><value>Главная GoldSrcOps</value></data>
   <data name="PrimaryNavigation" xml:space="preserve"><value>Основная навигация</value></data>
   <data name="StatusNav" xml:space="preserve"><value>Статус</value></data>
-  <data name="SignIn" xml:space="preserve"><value>Войти</value></data>
+  <data name="SignIn" xml:space="preserve"><value>Вход для персонала</value></data>
   <data name="SignOut" xml:space="preserve"><value>Выйти</value></data>
   <data name="SignedIn" xml:space="preserve"><value>Вход выполнен</value></data>
   <data name="PublicStatus" xml:space="preserve"><value>Публичный статус</value></data>
