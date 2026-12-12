@@ -31,7 +31,7 @@ def put(path, data, mode=0o600):
     path.chmod(mode)
 
 
-def amxx(names):
+def amxx(names, version=None):
     table_end = 56 + len(names) * 8
     strings = b'\x7f\0'
     table = b''
@@ -39,8 +39,9 @@ def amxx(names):
         table += struct.pack('<II', 0, table_end + len(strings))
         strings += name.encode() + b'\0'
     code = table_end + len(strings)
-    image = struct.pack('<IHBBhh11i', code + 4, 0xF1E0, 8, 8, 0, 8,
-        code, code + 4, code + 4, code + 64, 0, 56, 56, table_end, table_end, table_end, table_end) + table + strings + b'\0' * 4
+    data = (version + '\0').encode('utf-32le') if version else b''
+    image = struct.pack('<IHBBhh11i', code + 4 + len(data), 0xF1E0, 8, 8, 0, 8,
+        code, code + 4, code + 4, code + 64, 0, 56, 56, table_end, table_end, table_end, table_end) + table + strings + b'\0' * 4 + data
     compressed = zlib.compress(image)
     return struct.pack('<IHB', 0x414D5858, 0x300, 1) + struct.pack('<BIIII', 4, len(compressed), len(image), len(image) + 64, 24) + compressed
 
@@ -114,8 +115,10 @@ def fixture_hook():
             result['state'] = 'refused'
             print(json.dumps(result))
             return
-        result.update(manifestSha256=manifest, addonVersion='0.40.0' if candidate else '0.39.0',
-                      storageHealthy=True, processContract=1 if candidate else 0)
+        refresh = (root / 'paired-refresh').exists()
+        versions = ('0.40.0', '0.41.0') if refresh else ('0.39.0', '0.40.0')
+        result.update(manifestSha256=manifest, addonVersion=versions[int(candidate)],
+                      storageHealthy=True, processContract=1 if refresh or candidate else 0)
     print(json.dumps(result))
 
 
@@ -166,7 +169,9 @@ class FixtureHost(u.Host):
         p.require(self.active)
 
 
-class PairTests(unittest.TestCase):
+class InstallationFixture(unittest.TestCase):
+    paired = False
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='paired-storage-')
         self.addCleanup(self.temp.cleanup)
@@ -192,7 +197,7 @@ class PairTests(unittest.TestCase):
         self.old_module = b'\x7fELF\x01\x01\x01' + bytes(11) + b'\x03\0old-GetVaultMngr'
         self.new_module = b'\x7fELF\x01\x01\x01' + bytes(11) + b'\x03\0new-GetVaultMngr'
         self.old = {p.PLUGIN: amxx(['nvault_set']), p.CONFIG: b'goldsrcops_weapons_enabled "1"\n',
-                    p.LOADER: b'goldsrcops_weapon_selection.amxx\n', p.DICTIONARY: b'[en]\nKEY = value\n'}
+                    p.LOADER: b'goldsrcops_weapon_selection.amxx\n', p.DICTIONARY: b'[en]\nKEY = value\n' + (b'[ru]\nKEY = value\n' if self.paired else b'')}
         self.new = {**self.old, p.PLUGIN: amxx(['nvault_set', 'nvault_process_commit', 'nvault_process_version']),
                     p.MODULE: self.new_module}
         olddir, newdir = self.root / 'previous', self.root / 'candidate'
@@ -222,8 +227,12 @@ class PairTests(unittest.TestCase):
         put(newdir / 'manifest.json', json.dumps(self.new_manifest))
         self.candidate = dict(directory=str(newdir), sha256=p.digest(p.read(newdir / 'manifest.json')))
         self.old[p.MODULE] = self.old_module
+        self.overlay_hash = p.digest(self.old_module)
+        if self.paired:
+            self.prepare_refresh()
+            put(self.root / 'paired-refresh', 'yes')
         self.receipt = self.config / 'weapon-selection-installed'
-        self.old_receipt = p.receipt(self.previous['sha256'], {k:p.digest(v) for k,v in self.old.items()})
+        self.old_receipt = p.receipt(self.previous['sha256'], {k:p.digest(v) for k,v in self.old.items()}, self.paired)
         self.new_receipt = p.receipt(self.candidate['sha256'], {k:p.digest(v) for k,v in self.new.items()}, True)
         for k, v in self.old.items():
             put(self.server / k, v, 0o640)
@@ -247,6 +256,9 @@ class PairTests(unittest.TestCase):
             previousModule=ref(self.root / 'stock.so'),
             baselines=dict(previous=ref(self.root / 'baseline-before'), candidate=ref(self.root / 'baseline-after')),
             hooks={key: ref(self.hook) for key in u.HOOKS}, persistent=persistent)
+        if self.paired:
+            self.plan['schema'] = 3
+            del self.plan['previousModule']
         put(self.root / 'candidate-hash', self.candidate['sha256'])
         commands = self.root / 'bin'
         commands.mkdir(mode=0o700)
@@ -279,15 +291,17 @@ class PairTests(unittest.TestCase):
         self.installed_backup_guard = root / 'backup/ops/gameserver/game-event-persistent.sh'
         guard_source = u.DIRECTORY / 'game-event-persistent.sh'
         old_guard = guard_source.read_bytes() + b'\n# Legacy fixture identity.\n'
+        if self.paired:
+            old_guard = guard_source.read_bytes()
         put(self.persistent_guard, old_guard, 0o755)
-        put(self.installed_backup_guard, old_guard + b'# Backup source identity.\n', 0o644)
+        put(self.installed_backup_guard, old_guard if self.paired else old_guard + b'# Backup source identity.\n', 0o644)
         for name in ('player-data-schedule-guard.sh', 'addon-upgrade-guard.sh'):
             put(self.installed_backup_guard.with_name(name), (SOURCE / name).read_bytes())
         producer = self.server / p.AMXX / 'configs/amxx.cfg'
         put(producer, 'goldsrcops_events_enabled 1\ngoldsrcops_spool_max_pending 1000\n', 0o640)
         put(self.server / 'cstrike/liblist.gam', 'fixture')
         self.overlay = release / 'manifest.json'
-        payload = [{'path': 'gameserver/' + p.MODULE, 'sha256': p.digest(self.old_module), 'mode': '0640'},
+        payload = [{'path': 'gameserver/' + p.MODULE, 'sha256': self.overlay_hash, 'mode': '0640'},
                    {'path': 'gameserver/' + str(producer.relative_to(self.server)),
                     'sha256': p.digest(b'disabled producer'), 'mode': '0640'}]
         put(self.overlay, json.dumps({'payload': payload}), 0o640)
@@ -340,9 +354,11 @@ class PairTests(unittest.TestCase):
                       ''.join(f'{name}_sha256={p.digest(p.read(path))}\n' for name, path in profile_pins.items()), 0o640)
         pins.update(profile_pins, active_profile=selected)
         marker = config / 'game-event-persistent-active'
+        if self.paired:
+            pins.update(storage_module=self.server / p.MODULE, storage_plugin=self.server / p.PLUGIN)
         put(marker, 'schema_version=2\npolicy_id=persistent-gameplay-v1\nprofile_id=fast-reentry-v1\n'
                     'backup_name=persistent-gameplay-20261118T000000Z-000001\n' +
-                    ''.join(f'{name}_sha256={p.digest(p.read(path))}\n' for name, path in pins.items()), 0o640)
+                    ''.join(f'{name}_sha256={p.digest(p.read(path, 16 * 1024 * 1024))}\n' for name, path in pins.items()), 0o640)
         for path in (self.server / p.MODULE, producer, pilot, gate, environment, marker, selected,
                      public, runtime, profile, rotation):
             os.chown(path, 0, gid)
@@ -352,7 +368,8 @@ class PairTests(unittest.TestCase):
                       previousBackupGuard=root / 'backup-guard-before', candidateGuard=guard_source)
         put(inputs['previousBackupGuard'], p.read(self.installed_backup_guard))
         plan = {'persistent': {k: dict(path=str(v), sha256=p.digest(p.read(v))) for k, v in inputs.items()}}
-        files = u.persistent_files(plan, config, self.persistent_guard, self.installed_backup_guard, self.new)
+        plan['schema'] = 3 if self.paired else 2
+        files = u.persistent_files(plan, config, self.persistent_guard, self.installed_backup_guard, self.new, self.old)
         return plan['persistent'], files[:2]
 
     def refresh(self):
@@ -382,6 +399,93 @@ class PairTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.execute()
 
+
+class RefreshTests(InstallationFixture):
+    paired = True
+
+    def prepare_refresh(self):
+        self.previous, self.old = self.candidate, self.new
+        stable = patch.object(p, 'STABLE_040', self.previous['sha256'])
+        stable.start()
+        self.addCleanup(stable.stop)
+        plugin = amxx(['nvault_set', 'nvault_process_commit', 'nvault_process_version'], '0.41.0')
+        self.new = {**self.old, p.PLUGIN: plugin,
+                    p.DICTIONARY: self.old[p.DICTIONARY].replace(b'[ru]', b'GS_WELCOME_SOLO = first\n[ru]')
+                                  + b'GS_WELCOME_SOLO = solo\n'}
+        directory = self.root / 'refresh'
+        for name, raw in self.new.items():
+            put(directory / name, raw)
+        proof = Path(self.previous['directory']) / 'proof'
+        for name in ('native-manifest.json', 'corresponding-source.zip'):
+            put(directory / 'proof' / name, p.read(proof / name))
+        fixture = p.decode(p.read(proof / 'fixture-manifest.json'))
+        fixture['sources'] = {p.DICTIONARY_SOURCE: p.digest(self.new[p.DICTIONARY])}
+        fixture['payload']['goldsrcops_weapon_selection.amxx'] = p.digest(plugin)
+        raw = json.dumps(fixture).encode()
+        put(directory / 'proof/fixture-manifest.json', raw)
+        self.new_manifest.update(addonVersion='0.41.0',
+            predecessor=dict(addonManifestSha256=self.previous['sha256'], moduleSha256=p.digest(self.old[p.MODULE])),
+            payload=[dict(path=k, sha256=p.digest(self.new[k])) for k in p.PATHS],
+            fixtureManifest=dict(path='proof/fixture-manifest.json', sha256=p.digest(raw)))
+        raw = json.dumps(self.new_manifest).encode()
+        put(directory / 'manifest.json', raw)
+        self.candidate = dict(directory=str(directory), sha256=p.digest(raw))
+
+    def verify_install(self, rollback):
+        paths = (self.server / p.MODULE, self.server / p.CONFIG, self.server / p.LOADER,
+                 self.overlay, self.persistent_guard, self.installed_backup_guard)
+        def unchanged():
+            return [(path.stat().st_ino, path.stat().st_mtime_ns, p.read(path, 16 * 1024 * 1024)) for path in paths]
+        before = unchanged()
+        self.assertEqual(4, sum(a != b for a, b in zip(self.before.splitlines(), self.after.splitlines())))
+        if rollback:
+            put(self.root / 'reject-candidate', 'yes')
+            self.terminal('rolled-back', 'previous')
+        else:
+            self.terminal('accepted', 'candidate')
+        self.assertEqual(before, unchanged())
+        self.assertEqual(['stop', 'start', 'stop', 'start'], self.host.calls)
+        self.assertEqual(self.old_receipt if rollback else self.new_receipt, p.read(self.receipt))
+        self.assertEqual(self.before if rollback else self.after, p.read(self.base))
+        u.base.run(['bash', str(self.installed_backup_guard.with_name('addon-upgrade-guard.sh')), 'baseline'])
+
+    def test_refresh_and_reopen(self):
+        self.verify_install(False)
+
+    def test_refresh_rollback_both_payloads(self):
+        self.verify_install(True)
+
+    def test_refresh_refuses_wrong_predecessor_and_marker(self):
+        with patch.object(p, 'STABLE_040', '0' * 64), self.assertRaises(ValueError):
+            self.execute()
+        marker = self.plan['persistent']['previousMarker']
+        original = p.read(Path(marker['path']))
+        for key in (p.PLUGIN, p.MODULE):
+            raw = original.replace(p.digest(self.old[key]).encode(), b'0' * 64)
+            put(Path(marker['path']), raw)
+            marker['sha256'] = p.digest(raw)
+            put(self.root / 'plan.json', json.dumps(self.plan))
+            self.identity = p.digest(p.read(self.root / 'plan.json'))
+            with self.assertRaisesRegex(ValueError, 'storage bindings'):
+                self.execute()
+        self.assertFalse(self.journal.pending.exists())
+        self.assertFalse(self.host.calls)
+
+    def test_refresh_refuses_drift_and_mislabelled_version(self):
+        for key in (p.CONFIG, p.LOADER, p.MODULE, p.DICTIONARY):
+            with self.assertRaises(ValueError):
+                p.verify_refresh(self.new_manifest, self.new_manifest, self.old, {**self.new, key: self.new[key] + b'x'})
+        same_section = self.new[p.DICTIONARY].replace(b'[ru]\n', b'') + b'[ru]\n'
+        with self.assertRaises(ValueError):
+            p.verify_refresh(self.new_manifest, self.new_manifest, self.old, {**self.new, p.DICTIONARY: same_section})
+        with self.assertRaises(ValueError):
+            p.native_names(self.old[p.PLUGIN], expected_version='0.41.0')
+        put(self.installed_backup_guard, p.read(self.installed_backup_guard) + b'\n')
+        self.assertEqual('refused', self.execute())
+        self.assertFalse(self.host.calls)
+
+
+class PairTests(InstallationFixture):
     def test_forward_pair_baseline_receipt_and_no_replay(self):
         overlay = self.overlay.read_bytes()
         self.terminal('accepted', 'candidate')

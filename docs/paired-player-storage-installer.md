@@ -13,7 +13,29 @@ and same-byte promotion of rc.2.
 bytes. It does not compile the addon or replace a published manifest. It checks
 the native and fixture source identities against the checkout, retains native
 source/licenses, and selects the fixture's exact compiled addon. Its output has
-purpose `paired-player-storage`, schema 1, addon 0.40.0 and process contract 1.
+purpose `paired-player-storage`, package schema 1 and process contract 1.
+
+### Refresh the accepted pair to 0.41.0
+
+Use `--from-paired-040 --previous <stable-pair> --fixtures <verified-fixtures>
+--output <fresh-directory>` with the `pair/` directory of the signed 0.40.0
+ZIP and the accepted main build. This mode rejects external module inputs.
+It pins the predecessor manifest and copies its exact nVault and source proof.
+The new AMXX and dictionary must match the fixture manifest. The only new
+dictionary entries are the two translations of `GS_WELCOME_SOLO`.
+
+Freeze **operation plan schema 3** with the fields below except `previousModule`.
+Keep both receipt schemas at 3. Use identical reviewed bytes for both installed
+guards and `candidateGuard`. The stable manifest supplies the original stock
+module hash for the pilot overlay check. The active storage pins must already
+match the stable plugin and module. Only the plugin pin changes in the marker.
+The baseline changes the plugin, dictionary, receipt and marker bindings.
+The coordinator checks the guards without rewriting them. Runtime hooks must
+confirm 0.40.0 before installation and after rollback, and 0.41.0 on both
+candidate starts, always with process contract 1. Rollback restores both
+payloads, receipt, baseline and marker while retaining live player progress.
+
+### Original stock migration to 0.40.0
 
 The five payloads are the weapon addon, production nVault module and the three
 unchanged configuration/loader/dictionary files. Proof manifests bind both
@@ -29,7 +51,7 @@ The independent release checker accepts schema 3 only when its five payload
 hashes match the frozen baseline and its process contract is 1; existing schema-2
 acceptance remains supported.
 
-The operation plan has schema 2 and these fields:
+The original operation plan has schema 2 and these fields:
 
 | Field | Required meaning |
 | --- | --- |
@@ -128,7 +150,7 @@ an unchecked dependency at another path.
   `offHost` and `independentRecovery` evidence. The hook must implement the
   existing approved owner transport and independent copy/reopen checks.
 - Runtime success binds `manifestSha256`, `addonVersion`, `storageHealthy`
-  and `processContract`, checking the selected 0.39.0/stock or 0.40.0/contract-1
+  and `processContract`, checking the selected 0.39.0/stock, 0.40.0/contract-1 or 0.41.0/contract-1
   runtime without writing game state.
 
 No permissive production hook or provider credential is shipped. The exact

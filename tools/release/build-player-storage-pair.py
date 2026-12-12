@@ -13,24 +13,39 @@ import player_storage_pair as pair
 def build(previous, previous_module, native, fixtures, output):
     old_manifest = pair.read(previous / 'manifest.json')
     old_item = dict(directory=str(previous), sha256=pair.digest(old_manifest))
-    _, old = pair.package(old_item, False)
-    stock = pair.read(previous_module, 16 * 1024 * 1024)
-    native_raw = pair.read(native / 'manifest.json')
+    refresh = previous_module is None
+    pair.require(refresh == (native is None), 'Stock migration requires both module inputs.')
+    previous_manifest, old = pair.package(old_item, refresh)
+    if refresh:
+        pair.require(old_item['sha256'] == pair.STABLE_040, 'Expected signed 0.40.0 predecessor.')
+        stock = old[pair.MODULE]
+        native = previous / 'proof'
+        native_raw = pair.read(native / 'native-manifest.json')
+    else:
+        stock = pair.read(previous_module, 16 * 1024 * 1024)
+        native_raw = pair.read(native / 'manifest.json')
     fixture_raw = pair.read(fixtures / 'manifest.json')
     n, f = pair.decode(native_raw), pair.decode(fixture_raw)
-    for name, expected in {**n['sources'], **f['sources']}.items():
+    for name, expected in (*n['sources'].items(), *f['sources'].items()):
         path = REPO / name
         pair.require(path.resolve().is_relative_to(REPO.resolve())
                      and pair.digest(pair.read(path, 16 * 1024 * 1024)) == expected, 'Source input drift.')
     files = dict(old)
     files[pair.PLUGIN] = pair.read(fixtures / 'goldsrcops_weapon_selection.amxx', 8 * 1024 * 1024)
-    files[pair.MODULE] = pair.read(native / 'production/nvault_amxx_i386.so', 16 * 1024 * 1024)
-    manifest = dict(schema=1, purpose='paired-player-storage', addonVersion='0.40.0', processContract=1,
+    if refresh:
+        files[pair.DICTIONARY] = pair.read(REPO / pair.DICTIONARY_SOURCE)
+    else:
+        files[pair.MODULE] = pair.read(native / 'production/nvault_amxx_i386.so', 16 * 1024 * 1024)
+    version = '0.41.0' if refresh else '0.40.0'
+    pair.native_names(files[pair.PLUGIN], expected_version=version)
+    manifest = dict(schema=1, purpose='paired-player-storage', addonVersion=version, processContract=1,
         amxxVersion='1.10.0.5481', reApiVersion='5.24.0.300',
         predecessor=dict(addonManifestSha256=old_item['sha256'], moduleSha256=pair.digest(stock)),
         payload=[dict(path=p, sha256=pair.digest(files[p])) for p in pair.PATHS],
         nativeManifest=dict(path='proof/native-manifest.json', sha256=pair.digest(native_raw)),
         fixtureManifest=dict(path='proof/fixture-manifest.json', sha256=pair.digest(fixture_raw)))
+    if refresh:
+        pair.verify_refresh(previous_manifest, manifest, old, files)
     source = pair.read(native / 'corresponding-source.zip', 32 * 1024 * 1024)
     pair.require(not output.exists() and not any(p.is_symlink() for p in (output, *output.parents)))
     output.mkdir(mode=0o700)
@@ -44,20 +59,27 @@ def build(previous, previous_module, native, fixtures, output):
             target.chmod(0o600)
             stream.write(raw)
     item = dict(directory=str(output), sha256=pair.digest(files['manifest.json']))
-    pair.package(item, True)
+    pair.package(item, True, version=version)
     return item
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--previous', type=Path, required=True)
-    parser.add_argument('--previous-module', type=Path, required=True)
-    parser.add_argument('--native-package', type=Path, required=True)
+    parser.add_argument('--from-paired-040', action='store_true',
+                        help='Reuse the signed 0.40.0 module and native proof for 0.41.0.')
+    parser.add_argument('--previous-module', type=Path)
+    parser.add_argument('--native-package', type=Path)
     parser.add_argument('--fixtures', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    item = build(*(p.absolute() for p in (args.previous, args.previous_module, args.native_package,
-                                         args.fixtures, args.output)))
+    if args.from_paired_040:
+        if args.previous_module or args.native_package:
+            parser.error('Paired refresh does not accept replacement module inputs.')
+    elif not args.previous_module or not args.native_package:
+        parser.error('Stock migration requires --previous-module and --native-package.')
+    item = build(*(p.absolute() if p else None for p in (
+        args.previous, args.previous_module, args.native_package, args.fixtures, args.output)))
     print(json.dumps(dict(state='assembled-and-verified', manifestSha256=item['sha256'], published=False)))
 
 
