@@ -9,19 +9,12 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ### Ready without a second player
 
-1. **REL-1 - Reconcile API and Web.** Read the installed image identities
-   and compare each digest, source revision and release tag with the
-   [November acceptance](archive-trigger-progress.md#rc4-candidate-and-r3-acceptance)
-   and [published application](../README.md#release-status). Record each
-   match or unexplained difference privately. Check rollback availability
-   and document one recommendation for the application. Stop before any
-   publication or runtime change.
-2. **JOIN-1 - Audit first entry.** Check how a new player discovers `/play`,
+1. **JOIN-1 - Audit first entry.** Check how a new player discovers `/play`,
    shares the public link and joins in RU and EN. Cover Steam handoff,
    copied command, unavailable or stale status, small screens and keyboard
    operation. Record tested paths, failures and any skipped live checks.
    Compare the guidance with the [last public run](technical-acceptance.md#single-client-public-acceptance-on-2026-12-07).
-3. **JOIN-2 - Remove one observed obstacle.** Depends on JOIN-1 finding a
+2. **JOIN-2 - Remove one observed obstacle.** Depends on JOIN-1 finding a
    reproducible issue. Define expected behavior, test the affected locale
    and input method, then verify both languages. Use [Client Lab](client-lab.md)
    for a changed in-game boundary. Close without implementation when there
@@ -68,6 +61,9 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ## Current Status
 
+- **REL-1 completed on 2026-12-12.** [Application v2.132.0](v2.132-archive-trigger-source.md)
+  matches the accepted API and Web digests. Both rollback images were available.
+  Stable publication left the deployment unchanged.
 - [Technical checks](technical-acceptance.md) cover first spawn, map change,
   telemetry isolation, queue recovery and player storage. Human acceptance
   remains open. The [November preflight](gameplay-pilot.md#server-preflight-evidence-on-2026-11-22)

@@ -10,15 +10,10 @@ while testing that proposition.
 
 ## 1. Reconcile the release baseline
 
-Compare installed API and Web digests with the accepted application
-candidate, its source and the last stable [publication](../README.md#release-status).
-Check the Archive trigger separately. Record the match or explain any drift
-and decide whether to promote the candidate, prepare a replacement or leave
-the deployment unchanged. Use the [release process](release-process.md)
-for any subsequent delivery.
-
-This read-only comparison and the entry review can proceed while waiting
-for a second player. A release decision alone authorizes no deployment.
+Completed on 2026-12-12. The installed API and Web matched the accepted
+candidate. [Application v2.132.0](v2.132-archive-trigger-source.md) promoted
+the same images without a new deployment. The [Archive trigger](archive-trigger-publication.md)
+remains a separate component. First entry is the next product priority.
 
 ## 2. Make the first visit easy
 
