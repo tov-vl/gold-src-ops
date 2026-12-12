@@ -45,9 +45,15 @@ took 12m 18s. After the Node.js 24 action updates, the
 took 10m 24s. Both were full first attempts with 12 jobs. The documentation
 path after #636 did not execute this workload.
 
-Use #638 as sample one for the revised actions. On the next two comparable
-full pushes, record the same job boundaries and action versions. Compare
-elapsed time on the chain of dependencies that determines completion.
+The [#641 run](https://github.com/tov-vl/gold-src-ops/actions/runs/48984240185)
+is the second comparable full push using the actions introduced by #638.
+With 12 jobs on the first attempt, full CI took 12m 34s and required
+Container Smoke took 12m 31s. Container and engine checks took 643 s,
+including 157 s for the API step. The critical path in both runs passed
+through nVault and container checks. Collect one more comparable full push
+before deciding on a split.
+
+Compare elapsed time on the chain of dependencies that determines completion.
 Do not add parallel job durations. Exclude documentation-only runs and
 record retries separately. See [CI-1](backlog.md#decisions-and-maintenance).
 
@@ -106,6 +112,9 @@ fixed column split command names. With the updated layout, all three step
 numbers and all eight command names stayed on one line each in all 16 cases.
 The focused browser suite also exercised keyboard navigation, clipboard
 failure, stale data and unavailable states.
+
+The [public Web check](v2.133-play-guide.md) later confirmed both new
+descriptions and all 16 layouts after delivery.
 
 The review did not launch Steam or measure the time from the site to a
 controllable spawn. The [earlier game result](#single-client-public-acceptance-on-2026-12-07)

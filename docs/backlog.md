@@ -1,20 +1,11 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-12 at [main 8679d36](https://github.com/tov-vl/gold-src-ops/tree/8679d368b84a8ab34e39c7ff748916202cfbd7a5).
+Reviewed on 2026-12-12 at [main ca6b75f](https://github.com/tov-vl/gold-src-ops/tree/ca6b75fbaf9f501f06729a7e9783ec32f38dd4b9).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
 
 ## Next Priorities
-
-### Ready without a second player
-
-- **JOIN-2 - Verify the updated guide after Web delivery.** On the public
-  `/play` page check `/rules` and `/timeleft` in RU and EN. Confirm that
-  step numbers and commands remain intact at narrow widths with enlarged
-  text. Verify the Steam link and copy fallback still agree. Keep the
-  [local checks](technical-acceptance.md#first-entry-review-on-2026-12-12)
-  separate from live game acceptance.
 
 ### First priority when a second player is available
 
@@ -51,16 +42,20 @@ retains the previous backlog by revision. See the [release index](release-index.
 | Item | Trigger | Completion |
 | --- | --- | --- |
 | SUPPORT-1 | Owner decision on [supported versions](../.github/SECURITY.md) | Explicitly name the maintained lines and preserve private reporting. A release tag alone does not grant support. |
-| CI-1 | Two more ordinary full pushes to `main` comparable with [#638](technical-acceptance.md#ci-timing-after-prs-633-635) | Compare critical paths across three runs. Profile API build, startup and checks if it repeatedly dominates. Keep the existing graph until a measurable benefit justifies a split. |
+| CI-1 | One more ordinary full push to `main` comparable with [#638](technical-acceptance.md#ci-timing-after-prs-633-635) | Compare critical paths across three runs. Profile API build, startup and checks if it repeatedly dominates. Keep the existing graph until a measurable benefit justifies a split. |
 | OPS-1 | A new warning or missed receipt | Use the [warning runbook](game-host-warning-triage.md) or [Archive checks](v2.117-archive-reliability.md#first-checks-for-the-external-timer). Preserve prior claims and distinguish export gaps from missing source data. |
 | LAB-1 | A client change or interrupted updater operation | Run the affected [client scenario](../tools/client-lab/README.md) or [offline reconciliation](client-updater-recovery.md#offline-reconciliation-after-interruption). Keep the signed package and previous evidence. |
 
 ## Current Status
 
+- **JOIN-2 completed on 2026-12-12.** Both public [guide pages](v2.133-play-guide.md)
+  passed the layout and connection checks. The human pilot remains open.
+- **REL-2 completed on 2026-12-12.** [Application v2.133.0](v2.133-play-guide.md)
+  reused the accepted digests after recovery of the skipped publication jobs.
 - **JOIN-1 completed on 2026-12-12.** The [entry review](technical-acceptance.md#first-entry-review-on-2026-12-12)
   identified missing command guidance and line breaks inside short labels.
 - **REL-1 completed on 2026-12-12.** [Application v2.132.0](v2.132-archive-trigger-source.md)
-  matches the accepted API and Web digests. Both rollback images were available.
+  matched the accepted API and Web digests. Both rollback images were available.
   Stable publication left the deployment unchanged.
 - [Technical checks](technical-acceptance.md) cover first spawn, map change,
   telemetry isolation, queue recovery and player storage. Human acceptance
