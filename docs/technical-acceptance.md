@@ -92,6 +92,25 @@ runs, and the first-attempt PR and main CI for
 [PR #605](https://github.com/tov-vl/gold-src-ops/pull/605). A recurring failure
 would warrant investigation on its exact revision and runner.
 
+### First entry review on 2026-12-12
+
+The public site linked to `/play` from the status page and leaderboard in
+both languages. The Steam target, visible command and copy value agreed.
+Neither guide listed `/rules` or `/timeleft`. Step numbers wrapped in 12 of
+16 Chromium cases across RU and EN, widths 320, 390, 720 and 1440 CSS pixels,
+and text sizes 100% and 200%.
+
+On local fixtures, both command descriptions remained available after a
+503 from the server projection. At 720 pixels and double text, the original
+fixed column split command names. With the updated layout, all three step
+numbers and all eight command names stayed on one line each in all 16 cases.
+The focused browser suite also exercised keyboard navigation, clipboard
+failure, stale data and unavailable states.
+
+The review did not launch Steam or measure the time from the site to a
+controllable spawn. The [earlier game result](#single-client-public-acceptance-on-2026-12-07)
+starts at the client log entry. The human pilot remains open.
+
 ### Single-client public acceptance on 2026-12-07
 
 One run from `7256b4a` after [PR #616](https://github.com/tov-vl/gold-src-ops/pull/616)
