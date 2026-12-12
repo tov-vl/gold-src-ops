@@ -9,16 +9,12 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ### Ready without a second player
 
-1. **JOIN-1 - Audit first entry.** Check how a new player discovers `/play`,
-   shares the public link and joins in RU and EN. Cover Steam handoff,
-   copied command, unavailable or stale status, small screens and keyboard
-   operation. Record tested paths, failures and any skipped live checks.
-   Compare the guidance with the [last public run](technical-acceptance.md#single-client-public-acceptance-on-2026-12-07).
-2. **JOIN-2 - Remove one observed obstacle.** Depends on JOIN-1 finding a
-   reproducible issue. Define expected behavior, test the affected locale
-   and input method, then verify both languages. Use [Client Lab](client-lab.md)
-   for a changed in-game boundary. Close without implementation when there
-   is no evidence for a change.
+- **JOIN-2 - Verify the updated guide after Web delivery.** On the public
+  `/play` page check `/rules` and `/timeleft` in RU and EN. Confirm that
+  step numbers and commands remain intact at narrow widths with enlarged
+  text. Verify the Steam link and copy fallback still agree. Keep the
+  [local checks](technical-acceptance.md#first-entry-review-on-2026-12-12)
+  separate from live game acceptance.
 
 ### First priority when a second player is available
 
@@ -61,6 +57,8 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ## Current Status
 
+- **JOIN-1 completed on 2026-12-12.** The [entry review](technical-acceptance.md#first-entry-review-on-2026-12-12)
+  identified missing command guidance and line breaks inside short labels.
 - **REL-1 completed on 2026-12-12.** [Application v2.132.0](v2.132-archive-trigger-source.md)
   matches the accepted API and Web digests. Both rollback images were available.
   Stable publication left the deployment unchanged.

@@ -261,7 +261,7 @@
 
 .command-guide > div {
     display: grid;
-    grid-template-columns: 110px minmax(0, 1fr);
+    grid-template-columns: max(110px, 6rem) minmax(0, 1fr);
     gap: 20px;
     padding: 22px 0;
     border-top: 1px solid var(--line);
@@ -316,7 +316,9 @@
     }
 
     .step-number {
+        flex-shrink: 0;
         margin: 0;
+        white-space: nowrap;
     }
 
     .progress-guide__body,

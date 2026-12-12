@@ -30,6 +30,24 @@ public sealed class PlayerGuideIntegrationTests
     }
 
     [Theory]
+    [InlineData("ru", "Правила сервера", "Сколько времени осталось")]
+    [InlineData("en", "Server rules", "Time remaining")]
+    public async Task Player_guide_explains_rules_and_map_time_even_when_server_is_unavailable(
+        string language,
+        string rulesHint,
+        string timeHint)
+    {
+        await using var factory = new PublicDashboardWebApplicationFactory(
+            serverJoinFailureStatus: HttpStatusCode.ServiceUnavailable);
+        using var client = factory.CreateClient();
+
+        var body = WebUtility.HtmlDecode(await client.GetStringAsync($"/play?lang={language}"));
+
+        body.Should().Contain("/rules").And.Contain(rulesHint);
+        body.Should().Contain("/timeleft").And.Contain(timeHint);
+    }
+
+    [Theory]
     [InlineData("offline", "Сервер не отвечает")]
     [InlineData("unknown", "Свежий статус не подтвержден")]
     [InlineData("unexpected", "Свежий статус не подтвержден")]

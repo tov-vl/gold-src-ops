@@ -97,6 +97,37 @@ public sealed partial class BrowserTokenBoundaryTests
     }
 
     [BrowserFact]
+    public async Task Player_guide_step_numbers_and_commands_stay_on_one_line_at_both_text_sizes()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
+        factory.StartServer();
+        foreach (var language in new[] { "ru", "en" })
+        {
+            await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/play?lang=" + language).AbsoluteUri);
+            var labels = Page.Locator(".first-steps .step-number, .command-guide dt code");
+            (await labels.AllTextContentsAsync()).Should().Contain(["01", "02", "03", "/rules", "/timeleft"]);
+            foreach (var width in new[] { 320, 390, 720, 1440 })
+            {
+                await Page.SetViewportSizeAsync(width, 900);
+                foreach (var size in new[] { "100%", "200%" })
+                {
+                    await Page.EvaluateAsync("size => document.documentElement.style.fontSize = size", size);
+                    var wrapped = await labels.EvaluateAllAsync<string[]>("""
+                        labels => labels.filter(label => {
+                            const range = document.createRange();
+                            range.selectNodeContents(label);
+                            return new Set([...range.getClientRects()].map(rect => rect.top)).size !== 1;
+                        }).map(label => label.textContent)
+                        """);
+                    wrapped.Should().BeEmpty("numbers and commands must stay intact in {0} at {1}px and {2} text", language, width, size);
+                    var overflow = await Page.EvaluateAsync<int>("document.documentElement.scrollWidth - document.documentElement.clientWidth");
+                    overflow.Should().BeLessThanOrEqualTo(1, "the guide must fit in {0} at {1}px and {2} text", language, width, size);
+                }
+            }
+        }
+    }
+
+    [BrowserFact]
     public async Task Public_refresh_announces_manual_results_and_state_changes_without_routine_timer_noise()
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
