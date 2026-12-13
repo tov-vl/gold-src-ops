@@ -8,4 +8,4 @@ keeps its own address. Open the guide to see the latest map and player count.
 The sitemap lists both languages for each page. Search engines and messaging
 apps decide when to fetch and display updates.
 
-[Web verification](v2.135-public-links.md)
+[GitHub Release](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.135.0) | [Web verification](v2.135-public-links.md)
