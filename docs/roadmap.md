@@ -21,7 +21,9 @@ The [guide](v2.133-play-guide.md) explains `/rules` and `/timeleft`.
 [Web v2.134.0](v2.134-play-invite.md) added a direct home link, a compact
 connection panel and a way to invite a friend. [Addon 0.41.0](solo-welcome-0.41.0.md)
 added a private Russian or English hint for the first player on an empty
-server. During the pilot, note
+server. [Web v2.135.0](v2.135-public-links.md) added localized link
+previews and a sitemap for the three public pages in both languages.
+During the pilot, note
 whether each player can share the page, join, find the next action and use
 the console fallback if the Steam handoff fails. Measure time to first movement
 separately from the earlier single-client connection timing.

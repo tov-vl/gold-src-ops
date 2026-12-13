@@ -50,6 +50,10 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ## Current Status
 
+- **Public links verified on 2026-12-13.** [Web v2.135.0](v2.135-public-links.md)
+  serves localized previews and a six-URL sitemap. The two-player pilot
+  remains open.
+
 - **JOIN-3 completed on 2026-12-12.** [Web v2.134.0](v2.134-play-invite.md)
   brings connection options forward and offers a localized page link.
   Check whether both players can find and use it during PLAY-1.
