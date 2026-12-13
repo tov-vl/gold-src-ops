@@ -166,7 +166,7 @@ def validate_isolation(result, records):
         raise ValueError('Server binding, denial or independent progress changed')
     if recovered['firstFinal']['source'] == recovered['secondFinal']['source']:
         raise ValueError('Servers share a queue source')
-    native = [json.loads(raw)['event'] for raw in records.values()]
+    native = [json.loads(records[name])['event'] for name in SCENARIOS]
     all_ids = set()
     for prefix, server in (('first', first), ('second', second)):
         final, initial = recovered[prefix + 'Final'], parallel[prefix + 'Initial']
@@ -176,7 +176,7 @@ def validate_isolation(result, records):
                 or len(observations) != 3 or sorted(item['receipt']['sequenceNumber'] for item in observations) != [1, 2, 3]
                 or parallel[prefix + 'Accepted'] != observations[:1]):
             raise ValueError('Missing independent queue identity, sequence or drain')
-        occurrences = set()
+        offset = 0 if prefix == 'first' else 1
         for item in observations:
             request, receipt = item['request'], item['receipt']
             if (item['status'] != 202 or receipt['duplicate'] is not False or receipt['serverId'] != server
@@ -184,11 +184,13 @@ def validate_isolation(result, records):
                     or any(receipt[key] != request[key] for key in ('eventId', 'sourceInstanceId', 'sequenceNumber'))):
                 raise ValueError('Cross-server or duplicate accepted event')
             occurrence = datetime.fromisoformat(request['occurredAtUtc'].replace('Z', '+00:00'))
-            if occurrence in occurrences or not any(
-                    all(request[key] == event[key] for key in ('type', 'map', 'players', 'bots')) and
-                    occurrence == datetime.fromisoformat(event['occurredAtUtc'].replace('Z', '+00:00')) for event in native):
+            sequence = request['sequenceNumber']
+            if type(sequence) is not int or not 1 <= sequence <= len(native):
+                raise ValueError('Invalid native input sequence')
+            event = native[(offset + sequence - 1) % len(native)]
+            if (any(request[key] != event[key] for key in ('type', 'map', 'players', 'bots'))
+                    or occurrence != datetime.fromisoformat(event['occurredAtUtc'].replace('Z', '+00:00'))):
                 raise ValueError('Two-server delivery differs from native input')
-            occurrences.add(occurrence)
             all_ids.add(request['eventId'])
         cycles, previous = recovered[prefix + 'Cycles'], parallel[prefix + 'Cycles']
         started = datetime.fromisoformat(cycles['startedAtUtc'].replace('Z', '+00:00'))

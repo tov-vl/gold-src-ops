@@ -28,9 +28,8 @@ internal sealed class PostgresRecoveryAcceptance
         var baseline = AcceptanceFiles.ReadInput(_inputs, "ordinary");
         var acknowledged = AcceptanceFiles.ReadInput(_inputs, "lost-ack");
         var pending = AcceptanceFiles.ReadInput(_inputs, "unavailable-restart");
-        EntryPoint.Require(baseline.OccurredAtUtc != acknowledged.OccurredAtUtc && baseline.OccurredAtUtc != pending.OccurredAtUtc &&
-            acknowledged.OccurredAtUtc != pending.OccurredAtUtc,
-            "Reader verification requires three distinct native occurrence times.");
+        EntryPoint.Require(baseline.RecordId != acknowledged.RecordId && baseline.RecordId != pending.RecordId &&
+            acknowledged.RecordId != pending.RecordId, "Recovery requires three distinct native record IDs.");
         var directory = Path.Combine(_scratch, "snapshot-recovery");
         await AcceptanceFiles.PrepareAsync(_agent, directory, serverId, proxy, secret, []).ConfigureAwait(false);
 

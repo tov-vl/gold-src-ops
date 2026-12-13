@@ -26,7 +26,7 @@ internal sealed class ServerIsolationAcceptance
         _inputs = [AcceptanceFiles.ReadInput(inputs, "ordinary"), AcceptanceFiles.ReadInput(inputs, "lost-ack"),
             AcceptanceFiles.ReadInput(inputs, "unavailable-restart"),];
         EntryPoint.Require(_inputs.Select(static input => input.RecordId).Distinct().Take(4).Count() == 3 &&
-            _inputs.Select(static input => input.OccurredAtUtc).Distinct().Take(4).Count() == 3, "Native identities and times must be distinct.");
+            _inputs[0].OccurredAtUtc != _inputs[1].OccurredAtUtc, "Expected distinct record IDs and distinguishable initial server histories.");
     }
 
     public async Task<object> RunAsync(Guid firstId, FaultProxy firstProxy, string firstSecret, string firstToken)
@@ -65,8 +65,8 @@ internal sealed class ServerIsolationAcceptance
         var secondInitial = AgentProcess.ReadSnapshot(secondDirectory);
         firstProxy.Mode = secondProxy.Mode = DeliveryMode.Healthy;
         await WaitBothAsync(() => Drained(firstDirectory, firstProxy, 1) && Drained(secondDirectory, secondProxy, 1), first, second).ConfigureAwait(false);
-        await VerifyDeliveredAsync(firstId, firstState.Source, firstProxy, 1).ConfigureAwait(false);
-        await VerifyDeliveredAsync(secondId, secondState.Source, secondProxy, 1).ConfigureAwait(false);
+        await VerifyDeliveredAsync(firstId, firstState.Source, firstProxy, offset: 0, count: 1).ConfigureAwait(false);
+        await VerifyDeliveredAsync(secondId, secondState.Source, secondProxy, offset: 1, count: 1).ConfigureAwait(false);
         var parallel = new
         {
             scenario = "parallel-delivery",
@@ -90,8 +90,8 @@ internal sealed class ServerIsolationAcceptance
         await WaitBothAsync(() => HasQueued(firstDirectory, 1) && Drained(secondDirectory, secondProxy, 2) &&
             firstProxy.Observations.Skip(failureStart).Any(static item => item.Status == 503), first, second).ConfigureAwait(false);
         EntryPoint.Require(firstProxy.Mode == DeliveryMode.Unavailable, "Recovery was released before the healthy server progressed.");
-        await VerifyDeliveredAsync(firstId, firstState.Source, firstProxy, 1).ConfigureAwait(false);
-        await VerifyDeliveredAsync(secondId, secondState.Source, secondProxy, 2).ConfigureAwait(false);
+        await VerifyDeliveredAsync(firstId, firstState.Source, firstProxy, offset: 0, count: 1).ConfigureAwait(false);
+        await VerifyDeliveredAsync(secondId, secondState.Source, secondProxy, offset: 1, count: 2).ConfigureAwait(false);
         var failedSnapshot = AgentProcess.ReadSnapshot(firstDirectory);
         var failedRequest = firstProxy.Observations.Skip(failureStart).First(static item => item.Status == 503);
         var outage = new
@@ -120,7 +120,7 @@ internal sealed class ServerIsolationAcceptance
         await WriteInputAsync(firstDirectory, _inputs[2]).ConfigureAwait(false);
         await WriteInputAsync(secondDirectory, _inputs[0]).ConfigureAwait(false);
         await WaitBothAsync(() => HasQueued(firstDirectory, 2) && Drained(secondDirectory, secondProxy, 3), first, second).ConfigureAwait(false);
-        await VerifyDeliveredAsync(secondId, secondState.Source, secondProxy, 3).ConfigureAwait(false);
+        await VerifyDeliveredAsync(secondId, secondState.Source, secondProxy, offset: 1, count: 3).ConfigureAwait(false);
         EntryPoint.Require(firstProxy.Mode == DeliveryMode.Unavailable && await CountRowsAsync().ConfigureAwait(false) == 4,
             "The failed server recovered before the post-denial progress checkpoint.");
         var beforeRecovery = AgentProcess.ReadSnapshot(firstDirectory);
@@ -143,8 +143,8 @@ internal sealed class ServerIsolationAcceptance
 
         firstProxy.Mode = DeliveryMode.Healthy;
         await WaitBothAsync(() => Drained(firstDirectory, firstProxy, 3) && Drained(secondDirectory, secondProxy, 3), first, second).ConfigureAwait(false);
-        await VerifyDeliveredAsync(firstId, firstState.Source, firstProxy, 3).ConfigureAwait(false);
-        await VerifyDeliveredAsync(secondId, secondState.Source, secondProxy, 3).ConfigureAwait(false);
+        await VerifyDeliveredAsync(firstId, firstState.Source, firstProxy, offset: 0, count: 3).ConfigureAwait(false);
+        await VerifyDeliveredAsync(secondId, secondState.Source, secondProxy, offset: 1, count: 3).ConfigureAwait(false);
         var firstFinal = AgentProcess.ReadSnapshot(firstDirectory);
         var secondFinal = AgentProcess.ReadSnapshot(secondDirectory);
         EntryPoint.Require(firstFinal.NextSequence == 4 && secondFinal.NextSequence == 4 &&
@@ -190,7 +190,7 @@ internal sealed class ServerIsolationAcceptance
 
     private Task<int> CountRowsAsync() => _factory.DatabaseAsync(context => context.GameEventInbox.CountAsync());
 
-    private async Task VerifyDeliveredAsync(Guid serverId, string source, FaultProxy proxy, int count)
+    private async Task VerifyDeliveredAsync(Guid serverId, string source, FaultProxy proxy, int offset, int count)
     {
         var observations = Accepted(proxy);
         EntryPoint.Require(observations.Length == count && observations.All(item => item is { Status: 202, Receipt.Duplicate: false } &&
@@ -199,7 +199,10 @@ internal sealed class ServerIsolationAcceptance
             "Server identity, independent sequence or fresh receipt is invalid.");
         foreach (var observation in observations)
         {
-            var input = _inputs.Single(input => input.OccurredAtUtc == observation.Request!.OccurredAtUtc);
+            // Each server imports one input per sequence, starting at its own offset.
+            var index = (offset + (int)observation.Receipt!.SequenceNumber - 1) % _inputs.Length;
+            var input = _inputs[index];
+            EntryPoint.Require(input.OccurredAtUtc == observation.Request!.OccurredAtUtc, "Wrong native occurrence for server sequence.");
             await EntryPoint.VerifyPersistenceAsync(_factory, _api, _reader, serverId, observation.Receipt!, input.Event, count).ConfigureAwait(false);
         }
     }
