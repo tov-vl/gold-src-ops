@@ -12,6 +12,8 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **PLAY-1 - Complete the [pilot](gameplay-pilot.md).** Two humans, two
   independent Steam accounts, 30-45 minutes and a fresh
   [preflight](gameplay-pilot.md#freeze-immediately-before-playing).
+  If the first player joins alone, note whether the [welcome hint](solo-welcome-0.41.0.md)
+  is readable and suggests a clear next action.
   Record P01-P17, including failed repeats and untested reasons. Check the
   [private report](templates/gameplay-pilot-result.md) with the
   [offline verifier](../tools/release/check-gameplay-pilot-report.py).
