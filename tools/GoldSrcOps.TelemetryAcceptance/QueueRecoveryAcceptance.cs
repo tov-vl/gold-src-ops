@@ -24,8 +24,7 @@ internal sealed class QueueRecoveryAcceptance
         _scratch = scratch;
         _secret = secret;
         _native = [AcceptanceFiles.ReadInput(inputs, "ordinary"), AcceptanceFiles.ReadInput(inputs, "lost-ack"), AcceptanceFiles.ReadInput(inputs, "unavailable-restart")];
-        EntryPoint.Require(_native.Select(static item => item.RecordId).Distinct().Take(4).Count() == 3 &&
-            _native.Select(static item => item.OccurredAtUtc).Distinct().Take(4).Count() == 3, "Native objective identities or times are not distinct.");
+        EntryPoint.Require(_native.Select(static item => item.RecordId).Distinct().Take(4).Count() == 3, "Duplicate native objective identity.");
     }
 
     public async Task<object> RunAsync(Guid serverId, FaultProxy proxy)
@@ -154,8 +153,10 @@ internal sealed class QueueRecoveryAcceptance
             context.Servers.Add(server);
             return await context.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
         }).ConfigureAwait(false);
+        // The proxy rejects by occurrence. Select a timestamp that targets exactly one record.
+        var reject = _native.First(input => _native.Where(other => input.OccurredAtUtc == other.OccurredAtUtc).Take(2).Count() == 1);
         var proxy = await FaultProxy.StartAsync(_api, server.Id, _factory.Token(server.Id, reader: false), _secret,
-            rejectedOccurrence: _native[0].OccurredAtUtc).ConfigureAwait(false);
+            rejectedOccurrence: reject.OccurredAtUtc).ConfigureAwait(false);
         await using var proxyLifetime = proxy.ConfigureAwait(false);
         var directory = Path.Combine(_scratch, "dead-letter");
         await AcceptanceFiles.PrepareAsync(_agent, directory, server.Id, proxy, _secret, _native).ConfigureAwait(false);
@@ -192,7 +193,7 @@ internal sealed class QueueRecoveryAcceptance
             final.Entries.SequenceEqual(retained.Entries) && proxy.Observations.Length == attempts,
             "Restart changed or automatically replayed a dead letter.");
         var accepted = proxy.Observations.Where(static item => item.Receipt is not null).ToArray();
-        await VerifyDeliveredAsync(server.Id, retained.Source, accepted, expectedCount: 2).ConfigureAwait(false);
+        await VerifyDeliveredAsync(server.Id, retained.Source, accepted, expectedCount: 2, rejected: reject).ConfigureAwait(false);
         var rejectedId = rejected.Request!.EventId;
         var rejectedPersisted = await _factory.DatabaseAsync(context => context.GameEventInbox.AnyAsync(row => row.Id == rejectedId,
             CancellationToken.None)).ConfigureAwait(false);
@@ -216,7 +217,7 @@ internal sealed class QueueRecoveryAcceptance
         };
     }
 
-    private async Task VerifyDeliveredAsync(Guid serverId, string source, DeliveryObservation[] observations, int expectedCount)
+    private async Task VerifyDeliveredAsync(Guid serverId, string source, DeliveryObservation[] observations, int expectedCount, NativeInput? rejected = null)
     {
         EntryPoint.Require(observations.Length == expectedCount && observations.All(static item => item is { Status: 202, Receipt.Duplicate: false }),
             "Expected exactly one fresh acceptance for every deliverable native record.");
@@ -224,14 +225,18 @@ internal sealed class QueueRecoveryAcceptance
             "Duplicate inbox identity in delivery evidence.");
         EntryPoint.Require(observations.All(item => string.Equals(item.Receipt!.SourceInstanceId.ToString("D"), source, StringComparison.Ordinal)),
             "Delivery replaced the retained source identity.");
+        var remaining = _native.Where(input => input.RecordId != rejected?.RecordId).ToList();
+        EntryPoint.Require(remaining.Count == expectedCount, "Unexpected deliverable native input count.");
         foreach (var observation in observations)
         {
             var request = observation.Request!;
-            var native = _native.Single(item => item.OccurredAtUtc == request.OccurredAtUtc);
-            EntryPoint.Require(string.Equals(request.Type, native.Event.GetProperty("type").GetString(), StringComparison.Ordinal) &&
-                string.Equals(request.Map, native.Event.GetProperty("map").GetString(), StringComparison.Ordinal) &&
-                request.Players == native.Event.GetProperty("players").GetInt32() && request.Bots == native.Event.GetProperty("bots").GetInt32(),
-                "Delivered HTTP fields differ from native input.");
+            var index = remaining.FindIndex(item => item.OccurredAtUtc == request.OccurredAtUtc &&
+                string.Equals(request.Type, item.Event.GetProperty("type").GetString(), StringComparison.Ordinal) &&
+                string.Equals(request.Map, item.Event.GetProperty("map").GetString(), StringComparison.Ordinal) &&
+                request.Players == item.Event.GetProperty("players").GetInt32() && request.Bots == item.Event.GetProperty("bots").GetInt32());
+            EntryPoint.Require(index >= 0, "Delivered HTTP fields differ from remaining native inputs.");
+            var native = remaining[index];
+            remaining.RemoveAt(index);
             await EntryPoint.VerifyPersistenceAsync(_factory, _api, _readerToken, serverId, observation.Receipt!, native.Event, expectedCount).ConfigureAwait(false);
         }
     }

@@ -84,12 +84,12 @@ class TelemetryAdmissionTests(unittest.TestCase):
 
 
 class QueueReceiptTests(unittest.TestCase):
-    def prepare(self):
+    def prepare(self, same_second=False):
         def identity(number):
             return str(uuid.UUID(int=number, version=4))
 
         records = {name: json.dumps(dict(spoolVersion=1, recordId=identity(index + 1), event=dict(
-            type='round.ended', occurredAtUtc=f'2026-11-16T09:0{index}:00Z', map='de_dust2', players=3, bots=3))).encode()
+            type='round.ended', occurredAtUtc=f'2026-11-16T09:0{0 if same_second and index == 2 else index}:00Z', map='de_dust2', players=3, bots=3))).encode()
                    for index, name in enumerate(acceptance.SCENARIOS)}
         source, other = identity(11), identity(12)
         server, second_server = identity(21), identity(22)
@@ -174,8 +174,8 @@ class QueueReceiptTests(unittest.TestCase):
 
 
 class ServerIsolationReceiptTests(unittest.TestCase):
-    def prepare(self):
-        records, queue = QueueReceiptTests().prepare()
+    def prepare(self, same_second=False):
+        records, queue = QueueReceiptTests().prepare(same_second)
         original = queue['scenarios']
         first = copy.deepcopy(original[1]['accepted'])
         second = [copy.deepcopy(original[2]['rejected']), *copy.deepcopy(original[2]['accepted'])]
@@ -222,6 +222,15 @@ class ServerIsolationReceiptTests(unittest.TestCase):
         for kwargs in ({}, {'queue_recovery': True}, {'queue_recovery': True, 'server_isolation': True}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 acceptance.validate_result(receipt, records, **kwargs)
+
+    def test_parallel_rounds_can_share_a_second_but_not_swap_sequences(self):
+        records, receipt = self.prepare(same_second=True)
+        acceptance.validate_result(receipt, records, server_isolation=True)
+        final = receipt['scenarios'][3]['firstAccepted']
+        a, b = final[1]['request'], final[2]['request']
+        a['occurredAtUtc'], b['occurredAtUtc'] = b['occurredAtUtc'], a['occurredAtUtc']
+        with self.assertRaisesRegex(ValueError, 'differs from native input'):
+            acceptance.validate_result(receipt, records, server_isolation=True)
 
     def test_corrupted_isolation_receipts_fail_closed(self):
         controls = [

@@ -27,6 +27,7 @@ internal static class EntryPoint
         var resultPath = Path.GetFullPath(args[4]);
         Require(!Directory.Exists(scratch) && !File.Exists(resultPath), "Acceptance output must be fresh.");
         Directory.CreateDirectory(scratch);
+        VerifyHistoryComparison();
         var database = AcceptancePostgres.Build(archiveWal: string.Equals(mode, "postgres-pitr", StringComparison.Ordinal));
         await using var databaseLifetime = database.ConfigureAwait(false);
         using var startupDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
@@ -255,9 +256,29 @@ internal static class EntryPoint
         Require(response.StatusCode == HttpStatusCode.OK, "Reader projection failed.");
         var history = await response.Content.ReadFromJsonAsync<GameEventHistoryResponse>().ConfigureAwait(false)
             ?? throw new InvalidOperationException("Reader response is empty.");
-        Require(history.ServerId == serverId && history.Limit == 10 && history.Items.Count == expectedCount &&
-            history.Items.Where(item => item.OccurredAtUtc == row.OccurredAtUtc && string.Equals(item.Type, "round.ended", StringComparison.Ordinal) &&
-                string.Equals(item.Map, row.Map, StringComparison.Ordinal) && item.Players == row.Players && item.Bots == row.Bots).Take(2).Count() == 1,
-            "Reader projection lost native event fields or duplicated an event.");
+        Require(history.ServerId == serverId && history.Limit == 10 && history.Items.Count == expectedCount,
+            "Reader returned an unexpected server, limit or event count.");
+        Require(rows.TrueForAll(static entry => entry is { Type: GameEventType.RoundEnded, ContractVersion: 1 }),
+            "Unexpected inbox event contract.");
+        var expected = rows.Select(static entry => new GameEventHistoryItemResponse(
+            "round.ended", entry.OccurredAtUtc, entry.Map, entry.Players, entry.Bots));
+        Require(MatchesHistory(expected, history.Items), "Reader projection lost native event fields or duplicated an event.");
+    }
+
+    private static bool MatchesHistory(IEnumerable<GameEventHistoryItemResponse> expected, IReadOnlyList<GameEventHistoryItemResponse> actual)
+    {
+        // Separate engine runs can finish in the same second. Reader omits their event IDs.
+        var remaining = expected.ToList();
+        return actual.All(remaining.Remove) && remaining.Count == 0;
+    }
+
+    private static void VerifyHistoryComparison()
+    {
+        var round = new GameEventHistoryItemResponse("round.ended", DateTimeOffset.UnixEpoch, "de_dust2", 3, 3);
+        var other = round with { OccurredAtUtc = round.OccurredAtUtc.AddSeconds(1) };
+        GameEventHistoryItemResponse[] expected = [round, other, round];
+        Require(MatchesHistory(expected, [other, round, round]), "Equal Reader events must retain their multiplicity.");
+        Require(!MatchesHistory(expected, [round, other]) && !MatchesHistory(expected, [round, other, other]) &&
+            !MatchesHistory(expected, [round, other, round with { Bots = 2 }]), "Reader comparison accepted missing, duplicated or changed data.");
     }
 }
