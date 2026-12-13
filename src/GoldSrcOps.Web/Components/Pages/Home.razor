@@ -2,10 +2,7 @@
 @inject PublicStatusClient StatusClient
 @inject ILogger<Home> Logger
 
-<PageTitle>@Text["StatusTitle"]</PageTitle>
-<HeadContent>
-    <meta name="description" content="@Text["StatusDescription"]" />
-</HeadContent>
+<PublicPageHead Path="/" Text="Text" Title="@Text["StatusTitle"]" Description="@Text["StatusDescription"]" />
 
 <div class="status-page" lang="@Text.Code" data-window="@SelectedWindow"
      data-refresh-active="@Text["RefreshActive"]" data-refresh-paused="@Text["RefreshPaused"]"

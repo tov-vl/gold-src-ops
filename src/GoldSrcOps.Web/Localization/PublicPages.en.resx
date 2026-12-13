@@ -2,8 +2,8 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PlayTitle" xml:space="preserve"><value>Play CS 1.6 - GoldSrcOps</value></data>
-  <data name="PlayDescription" xml:space="preserve"><value>CS 1.6 with fast respawns, weapon selection and persistent ranks. Join the server, check the current map and learn the essential commands.</value></data>
+  <data name="PlayTitle" xml:space="preserve"><value>CS 1.6 with friends - 1v1 and 2v2 on GoldSrcOps</value></data>
+  <data name="PlayDescription" xml:space="preserve"><value>Bring a friend for fast respawns and saved ranks in CS 1.6. Check the current map and player count, then join through Steam.</value></data>
   <data name="PilotServer" xml:space="preserve"><value>Pilot server</value></data>
   <data name="PlayHeading" xml:space="preserve"><value>CS 1.6 with friends</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>No players yet. Invite a friend.</value></data>
@@ -126,8 +126,8 @@
   <data name="Language" xml:space="preserve"><value>Page language</value></data>
   <data name="PlayNav" xml:space="preserve"><value>Play</value></data>
   <data name="TopNav" xml:space="preserve"><value>Top 10</value></data>
-  <data name="StatusTitle" xml:space="preserve"><value>GoldSrcOps status</value></data>
-  <data name="StatusDescription" xml:space="preserve"><value>Live public status and A2S reachability history for the GoldSrcOps monitored game-server fleet.</value></data>
+  <data name="StatusTitle" xml:space="preserve"><value>GoldSrcOps CS 1.6 server - status, map and players</value></data>
+  <data name="StatusDescription" xml:space="preserve"><value>Check the status, current map and player count of our four-slot Counter-Strike 1.6 server and join through Steam.</value></data>
   <data name="FleetEyebrow" xml:space="preserve"><value>Fleet control plane</value></data>
   <data name="StatusLede" xml:space="preserve"><value>Live status for the monitored GoldSrc server fleet.</value></data>
   <data name="LoadingStatus" xml:space="preserve"><value>Loading current status</value></data>

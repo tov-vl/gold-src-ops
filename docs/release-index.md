@@ -33,6 +33,7 @@ document of that type in this index.
 
 | Milestone | Scope and evidence | Readiness | Notes |
 | --- | --- | --- | --- |
+| v2.135 | [Public link previews](v2.135-public-links.md) | Web pending | [Notes](release-notes-v2.135.md) |
 | v2.134 | [First visit and sharing](v2.134-play-invite.md) | Web verified | [Notes](release-notes-v2.134.md) |
 | v2.133 | [Public player guide](v2.133-play-guide.md) | Web verified | [Notes](release-notes-v2.133.md) |
 | v2.132 | [Archive trigger source in Operator health](v2.132-archive-trigger-source.md) | - | [Notes](release-notes-v2.132.md) |

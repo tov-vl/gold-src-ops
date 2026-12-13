@@ -19,7 +19,7 @@ public sealed partial class BrowserTokenBoundaryTests
                 await page.SetViewportSizeAsync(width, 900);
                 await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/?range=7d").AbsoluteUri);
                 await Expect(page.Locator(".site-shell")).ToHaveAttributeAsync("lang", "ru");
-                await Expect(page).ToHaveTitleAsync("Статус GoldSrcOps");
+                await Expect(page).ToHaveTitleAsync("Сервер CS 1.6 GoldSrcOps - статус, карта и игроки");
                 await page.Locator(".public-language a[lang='en']").ClickAsync();
                 await Expect(page).ToHaveURLAsync(new Uri(factory.ClientOptions.BaseAddress, "/?range=7d&lang=en").AbsoluteUri);
                 await Expect(page.Locator(".range-switch a[aria-current='page']")).ToHaveTextAsync("7 days");

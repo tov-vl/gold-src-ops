@@ -2,10 +2,7 @@
 @inject PublicStatusClient StatusClient
 @inject ILogger<Play> Logger
 
-<PageTitle>@Text["PlayTitle"]</PageTitle>
-<HeadContent>
-    <meta name="description" content="@Text["PlayDescription"]" />
-</HeadContent>
+<PublicPageHead Path="/play" Text="Text" Title="@Text["PlayTitle"]" Description="@Text["PlayDescription"]" />
 
 <div class="play-page" lang="@Text.Code"
      data-age="@Text["Age"]"

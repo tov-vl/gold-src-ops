@@ -2,8 +2,8 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PlayTitle" xml:space="preserve"><value>Играть в CS 1.6 - GoldSrcOps</value></data>
-  <data name="PlayDescription" xml:space="preserve"><value>CS 1.6 с быстрым возрождением, выбором оружия и сохраненными рангами. Подключение к серверу, текущая карта и команды для первых шагов.</value></data>
+  <data name="PlayTitle" xml:space="preserve"><value>CS 1.6 с друзьями - 1 на 1 и 2 на 2 на GoldSrcOps</value></data>
+  <data name="PlayDescription" xml:space="preserve"><value>Сыграйте вдвоем или вчетвером с быстрым возрождением и сохранением ранга через Steam. Проверьте карту и число игроков перед подключением.</value></data>
   <data name="PilotServer" xml:space="preserve"><value>Пилотный сервер</value></data>
   <data name="PlayHeading" xml:space="preserve"><value>CS 1.6 с друзьями</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>Пока пусто. Позови друга.</value></data>
@@ -126,8 +126,8 @@
   <data name="Language" xml:space="preserve"><value>Язык страницы</value></data>
   <data name="PlayNav" xml:space="preserve"><value>Играть</value></data>
   <data name="TopNav" xml:space="preserve"><value>Топ-10</value></data>
-  <data name="StatusTitle" xml:space="preserve"><value>Статус GoldSrcOps</value></data>
-  <data name="StatusDescription" xml:space="preserve"><value>Текущий статус игровых серверов GoldSrcOps и история доступности по проверкам A2S.</value></data>
+  <data name="StatusTitle" xml:space="preserve"><value>Сервер CS 1.6 GoldSrcOps - статус, карта и игроки</value></data>
+  <data name="StatusDescription" xml:space="preserve"><value>Проверьте доступность сервера CS 1.6 на четыре места, узнайте текущую карту и число игроков, подключитесь через Steam.</value></data>
   <data name="FleetEyebrow" xml:space="preserve"><value>Мониторинг серверов</value></data>
   <data name="StatusLede" xml:space="preserve"><value>Текущий статус игровых серверов GoldSrc.</value></data>
   <data name="LoadingStatus" xml:space="preserve"><value>Загружаем текущий статус</value></data>
