@@ -16,7 +16,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/play").AbsoluteUri);
             await Page.Locator(".public-language a[lang='en']").ClickAsync();
             await Expect(Page.Locator(".play-page")).ToHaveAttributeAsync("lang", "en");
-            await Expect(Page).ToHaveTitleAsync("Play CS 1.6 - GoldSrcOps");
+            await Expect(Page).ToHaveTitleAsync("CS 1.6 with friends - 1v1 and 2v2 on GoldSrcOps");
             (await Page.Locator(".play-page").InnerTextAsync()).Should().NotMatchRegex("[А-Яа-я]");
             await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async value => { window.__copiedCommand = value; }; }");
             await Page.Locator(".join-panel__copy").ClickAsync();
@@ -60,7 +60,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await Expect(page.Locator(".leaderboard-page")).ToHaveAttributeAsync("lang", "en");
         await Expect(page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync("Select \"Refresh\" to load a new snapshot.");
         await page.Locator(".leaderboard-join").ClickAsync();
-        await Expect(page).ToHaveTitleAsync("Play CS 1.6 - GoldSrcOps");
+        await Expect(page).ToHaveTitleAsync("CS 1.6 with friends - 1v1 and 2v2 on GoldSrcOps");
         await page.Locator(".public-language a[lang='ru']").ClickAsync();
         await Expect(page.Locator(".play-page")).ToHaveAttributeAsync("lang", "ru");
         (await context.CookiesAsync()).Should().BeEmpty();

@@ -1,0 +1,43 @@
+<PageTitle>@Title</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <link rel="canonical" href="@Canonical" />
+    <link rel="alternate" hreflang="ru" href="@RussianUrl" />
+    <link rel="alternate" hreflang="en" href="@EnglishUrl" />
+    <link rel="alternate" hreflang="x-default" href="@RussianUrl" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GoldSrcOps" />
+    <meta property="og:url" content="@Canonical" />
+    <meta property="og:title" content="@Title" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:locale" content="@(Text.Code == "en" ? "en_US" : "ru_RU")" />
+    <meta property="og:locale:alternate" content="@(Text.Code == "en" ? "ru_RU" : "en_US")" />
+    <meta property="og:image" content="@(Origin + "/server-card.png")" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GoldSrcOps - CS 1.6 | 1v1 / 2v2" />
+    <meta name="twitter:card" content="summary_large_image" />
+</HeadContent>
+
+@code {
+    // Public links must never inherit the request host or arbitrary query parameters.
+    private const string Origin = "https://goldsrcops.com";
+
+    [Parameter, EditorRequired]
+    public string Path { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public PublicPageText Text { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = string.Empty;
+
+    private string RussianUrl => Origin + Path;
+    private string EnglishUrl => Origin + PublicPageText.For("en").Link(Path);
+    private string Canonical => Origin + Text.Link(Path);
+}

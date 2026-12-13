@@ -2,10 +2,7 @@
 @inject PublicStatusClient StatusClient
 @inject ILogger<Leaderboard> Logger
 
-<PageTitle>@Text["LeaderboardTitle"]</PageTitle>
-<HeadContent>
-    <meta name="description" content="@Text["LeaderboardDescription"]" />
-</HeadContent>
+<PublicPageHead Path="/leaderboard" Text="Text" Title="@Text["LeaderboardTitle"]" Description="@Text["LeaderboardDescription"]" />
 
 <div class="leaderboard-page" lang="@Text.Code"
      data-age="@Text["Age"]"

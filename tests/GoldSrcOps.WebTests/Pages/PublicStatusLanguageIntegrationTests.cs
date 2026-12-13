@@ -6,11 +6,11 @@ namespace GoldSrcOps.WebTests.Pages;
 public sealed class PublicStatusLanguageIntegrationTests
 {
     [Theory]
-    [InlineData("", "ru", "24h", "Статус GoldSrcOps")]
-    [InlineData("lang=en&range=7d", "en", "7d", "GoldSrcOps status")]
-    [InlineData("lang=EN&range=24h", "en", "24h", "GoldSrcOps status")]
-    [InlineData("lang=unknown&range=invalid", "ru", "24h", "Статус GoldSrcOps")]
-    [InlineData("lang=en&lang=ru&range=7d", "en", "7d", "GoldSrcOps status")]
+    [InlineData("", "ru", "24h", "Сервер CS 1.6 GoldSrcOps - статус, карта и игроки")]
+    [InlineData("lang=en&range=7d", "en", "7d", "GoldSrcOps CS 1.6 server - status, map and players")]
+    [InlineData("lang=EN&range=24h", "en", "24h", "GoldSrcOps CS 1.6 server - status, map and players")]
+    [InlineData("lang=unknown&range=invalid", "ru", "24h", "Сервер CS 1.6 GoldSrcOps - статус, карта и игроки")]
+    [InlineData("lang=en&lang=ru&range=7d", "en", "7d", "GoldSrcOps CS 1.6 server - status, map and players")]
     public async Task Status_language_and_history_window_are_bounded_and_preserved(
         string query, string language, string window, string title)
     {
