@@ -1,0 +1,28 @@
+figure {
+    min-width: 0;
+    margin: 0;
+    background: #10251c;
+    color: #e4ede7;
+}
+
+img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+}
+
+span {
+    font-family: ui-monospace, monospace;
+    font-weight: 700;
+    color: #83e6b1;
+}

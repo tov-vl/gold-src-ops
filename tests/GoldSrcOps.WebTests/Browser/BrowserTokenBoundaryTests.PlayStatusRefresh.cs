@@ -47,8 +47,8 @@ public sealed partial class BrowserTokenBoundaryTests
         var responses = new Queue<string>([
             await PlayBodyAsync(PlayServer("offline")),
             await PlayBodyAsync(PlayServer("unknown")),
-            await PlayBodyAsync(null, HttpStatusCode.NotFound),
-            await PlayBodyAsync(PlayServer("online"))
+            await PlayBodyAsync(server: null, HttpStatusCode.NotFound),
+            await PlayBodyAsync(PlayServer("online") with { Players = 0, MaxPlayers = 4 }),
         ]);
         // Hold the response until the clock stops, independently of transport speed.
         var releaseFirstResponse = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -74,6 +74,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Сервер отвечает");
         await Expect(Page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("de_new");
         await Expect(Page.Locator(".join-panel__copy")).ToHaveCountAsync(1);
+        await Expect(Page.Locator("[data-copy-invite]")).ToBeVisibleAsync();
         responses.Should().BeEmpty();
     }
 

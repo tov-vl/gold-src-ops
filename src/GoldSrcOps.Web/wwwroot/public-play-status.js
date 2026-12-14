@@ -17,9 +17,8 @@
     let stopped = false;
     let tickId;
 
-    const share = card.querySelector(".play-share");
-
     function updateShare(previous) {
+        const share = card.querySelector(".play-share");
         if (!share) return;
         const enabled = panel.dataset.state === "online" && initialAge !== null && initialAge <= 180 &&
             ["empty", "partial"].includes(panel.dataset.occupancy);
@@ -124,7 +123,9 @@
             if (current.contains(document.activeElement)) button.focus({ preventScroll: true });
             current.remove();
         } else if (next) {
-            card.querySelector(".join-panel__help").before(document.importNode(next, true));
+            const restored = document.importNode(next, true);
+            restored.querySelector("[data-copy-invite]")?.removeAttribute("hidden");
+            card.querySelector(".join-panel__help").before(restored);
         }
     }
 

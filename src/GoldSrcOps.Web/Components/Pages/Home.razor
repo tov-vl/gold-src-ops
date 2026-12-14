@@ -13,10 +13,13 @@
      data-no-fresh-data="@Text["NoFreshData"]">
     <PublicLanguageSwitch Path="@HistoryPath" Language="@Text.Code" />
     <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">@Text["FleetEyebrow"]</p>
-        <h1 id="page-title">GoldSrcOps</h1>
-        <p class="lede">@Text["StatusLede"]</p>
-        <a class="intro__play" href="@Text.Link("/play")">@Text["HomePlay"] <span aria-hidden="true">→</span></a>
+        <div>
+            <p class="eyebrow">@Text["FleetEyebrow"]</p>
+            <h1 id="page-title">GoldSrcOps</h1>
+            <p class="lede">@Text["StatusLede"]</p>
+            <a class="intro__play" href="@Text.Link("/play")">@Text["HomePlay"] <span aria-hidden="true">→</span></a>
+        </div>
+        <GamePreview Text="Text" />
     </section>
 
     <div class="status-refresh">

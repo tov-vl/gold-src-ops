@@ -74,21 +74,21 @@
                     <p class="join-panel__warning" data-play-warning hidden="@(ServerState is "online" or "offline")">@Text["UnconfirmedWarning"]</p>
                 }
             </div>
-            <div class="play-share" hidden="@(Occupancy is not ("empty" or "partial"))">
-                <p class="play-share__invite">@Text["InviteFriend"]</p>
-                <p class="play-share__pc">@Text["OpenOnPc"]</p>
-                <button type="button" hidden data-copy-invite
-                        data-copy-success="@Text["InviteCopied"]"
-                        data-copy-failure="@Text["InviteFallback"]"
-                        aria-describedby="play-share-status">@Text["CopyLink"]</button>
-                <p id="play-share-status" aria-live="polite"></p>
-                <a hidden href="@Text.Link("/play")" data-share-url></a>
-                <noscript><a href="@Text.Link("/play")">@Text["InviteFallback"]</a></noscript>
-            </div>
             @if (_server is not null)
             {
                 <div data-play-connection>
                     <a class="join-panel__steam" href="@SteamConnectUri">@(IsOnline && Occupancy is not "full" ? Text["JoinSteam"] : Text["TryJoin"])</a>
+                    <div class="play-share" hidden="@(Occupancy is not ("empty" or "partial"))">
+                        <p class="play-share__invite">@Text["InviteFriend"]</p>
+                        <p class="play-share__pc">@Text["OpenOnPc"]</p>
+                        <button type="button" hidden data-copy-invite
+                                data-copy-success="@Text["InviteCopied"]"
+                                data-copy-failure="@Text["InviteFallback"]"
+                                aria-describedby="play-share-status">@Text["CopyLink"]</button>
+                        <p id="play-share-status" aria-live="polite"></p>
+                        <a hidden href="@Text.Link("/play")" data-share-url></a>
+                        <noscript><a href="@Text.Link("/play")">@Text["InviteFallback"]</a></noscript>
+                    </div>
                     <p class="join-panel__command-label">@Text["ConsoleHint"]</p>
                     <code class="join-panel__command">@ConnectCommand</code>
                     <button class="join-panel__copy" type="button"
@@ -104,6 +104,7 @@
             <p class="visually-hidden" role="status" aria-atomic="true" data-refresh-announcement></p>
         </section>
         <div class="play-intro__steps">
+            <GamePreview Text="Text" />
             <p class="play-intro__hint">@Text["IntroBefore"] <code>/menu</code> @Text["IntroAfter"]</p>
             <a class="play-intro__link" href="@(Text.Link("/play") + "#first-steps")">@Text["HowToStart"] <span aria-hidden="true">↓</span></a>
         </div>
