@@ -8,27 +8,50 @@ the victim's current life but does not advance addon totals, saved ranks,
 streaks or rewards. Scoring resumes when the engine clears the verdict.
 The native scoreboard, event producer and game settings stay unchanged.
 
-## Verification
+## Release and verification
 
-The [engine regression](round-objectives-engine-acceptance.md#scoring-after-a-verdict)
-checks a death after defuse and the next round. Isolated checks also cover
-both teams winning by elimination and a hostage rescue. The local 0.42.0
-build passed the three objective cases, map stats, persistent stats and
-saved streak checks. Synthetic players cannot confirm the human pilot.
+[0.42.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.42.0)
+was released on 2026-12-14. [PR #653](https://github.com/tov-vl/gold-src-ops/pull/653)
+passed [PR CI](https://github.com/tov-vl/gold-src-ops/actions/runs/49253319061)
+and [full main CI](https://github.com/tov-vl/gold-src-ops/actions/runs/49271085951).
+The six verified CI artifacts covered 26 engine scenarios and 47 paired
+installer tests. The [engine regression](round-objectives-engine-acceptance.md#scoring-after-a-verdict)
+checks a death after defuse and scoring in the next round. Isolated tests
+also covered both teams winning by elimination, hostage rescue, saved
+stats and streaks.
 
-## Release gates
+The signed [rc.1](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.42.0-rc.1)
+and stable tags point to [the same commit](https://github.com/tov-vl/gold-src-ops/commit/49bcb4b2826d2459b4c49a85d4a36b7cbf9155cb).
+Promotion reused the accepted files without rebuilding or deploying again.
 
-1. Require full PR and main CI. Download the main fixtures and engine
-   evidence, verify their digests, source identities and objective results.
-2. Assemble the [paired refresh](paired-player-storage-installer.md#refresh-the-accepted-pair-to-0420)
-   from the verified 0.41.0 package. Check that the plugin is the only
-   changed payload. Bind the ZIP and manifest digests to the signed
-   `player-storage-v0.42.0-rc.1` tag and independently verify the download.
-3. Before an R3 installation, check the exact host profile and empty server.
-   Freeze the rollback inputs. Require verified backup and independent
-   recovery, both candidate starts, unchanged storage and healthy runtime.
-   Preserve player progress on rollback. Reconcile any uncertain operation.
-4. Promote the accepted bytes unchanged to `player-storage-v0.42.0`.
-   Record the independent stable download check and production result here.
+| Artifact | Verified identity |
+| --- | --- |
+| ZIP | `player-storage-v0.42.0-rc.1.zip` (25,263,612 bytes) |
+| SHA-256 | `7fc2a0310e6e01ce710312f1b3508e6dc0a9b21cdc7a1ee8ec604c595208d6b6` |
+| Pair manifest SHA-256 | `a15b8f46ece441e39d0840667dd81ff67246825b6556c8a4c5e48c25c32d3946` |
 
-Publication and production acceptance are pending.
+Independent downloads of the ZIP and checksum matched byte for byte.
+All 29 entries passed path, mode and content checks against the manifest,
+source, CI outputs and signed predecessor. The filename and embedded
+manifest retain the candidate identity and pre-deployment status. GitHub
+reported release immutability disabled. Verify the ZIP digest against the
+signed stable tag.
+
+## Production acceptance
+
+The [R3 upgrade](paired-player-storage-installer.md#refresh-the-accepted-pair-to-0420)
+from [0.41.0](solo-welcome-0.41.0.md) ran on an empty server. It changed
+the plugin, installation receipt, backup baseline and persistent marker.
+The nVault module, process contract 1, vault format, dictionary, loader,
+configuration and both guards stayed unchanged.
+
+Independent restores of two distinct encrypted snapshots matched the SHA-256
+of their respective closed archives. Both readers confirmed that keys,
+values and timestamps were preserved across the first candidate start.
+Both 0.42.0 starts passed. The final check confirmed the loaded module,
+all 24 baseline files, server queries and an unchanged event agent.
+No pending operation remained and no rollback was needed.
+
+The two intervals from service stop to start totaled 5 min 8 s. The host
+showed high I/O pressure during the transition. These timings measure
+service state. The [two-player pilot](gameplay-pilot.md) remains open.
