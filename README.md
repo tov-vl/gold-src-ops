@@ -20,14 +20,14 @@ quick return to play with saved preferences and progression.
 
 ## Release Status
 
-Published versions checked on 2026-12-12. The application, Archive trigger and
+Published versions checked on 2026-12-14. The application, Archive trigger and
 player storage have separate release histories.
 
 | Component | Stable publication | Evidence |
 | --- | --- | --- |
-| Application | [v2.135.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.135.0) | [Public link previews](docs/v2.135-public-links.md) |
+| Application | [v2.136.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.136.0) | [Community pages](docs/v2.136-community-site.md) |
 | Archive trigger | [archive-trigger-v2.132.1](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1) | [Accepted package and promotion](docs/archive-trigger-publication.md#stable-release-on-2026-12-08) |
-| Player storage | [player-storage-v0.41.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.41.0) | [Solo welcome and paired upgrade](docs/solo-welcome-0.41.0.md) |
+| Player storage | [player-storage-v0.42.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.42.0) | [Round scoring](docs/round-scoring-0.42.0.md) |
 
 Only Web changed in this rollout. The API retains its
 [v2.132.0 image](docs/v2.132-archive-trigger-source.md). The published

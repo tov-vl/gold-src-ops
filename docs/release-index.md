@@ -22,7 +22,7 @@ document of that type in this index.
 
 ## Find a milestone
 
-[100-133](#monitoring-and-operator-reports) |
+[100-136](#monitoring-and-operator-reports) |
 [80-99](#player-guidance-and-service-health) |
 [61-79](#backup-and-public-pages) |
 [40-60](#player-experience-and-persistence) |
@@ -34,6 +34,7 @@ document of that type in this index.
 
 | Milestone | Scope and evidence | Readiness | Notes |
 | --- | --- | --- | --- |
+| v2.136 | [Community pages](v2.136-community-site.md) | Web verified | [Notes](release-notes-v2.136.md) |
 | v2.135 | [Public link previews](v2.135-public-links.md) | Web verified | [Notes](release-notes-v2.135.md) |
 | v2.134 | [First visit and sharing](v2.134-play-invite.md) | Web verified | [Notes](release-notes-v2.134.md) |
 | v2.133 | [Public player guide](v2.133-play-guide.md) | Web verified | [Notes](release-notes-v2.133.md) |

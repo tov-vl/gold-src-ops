@@ -52,9 +52,10 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 - **Player outreach prepared on 2026-12-14.** The [comparison](community-benchmark-ru.md)
   covers 18 server listings. The [invitation kit](community-outreach-ru.md)
-  starts with one volunteer for PLAY-1. The Web patch pairs a labeled
-  test-session frame with localized entry copy. No public campaign,
-  attendance or change in search visibility is claimed.
+  starts with one volunteer for PLAY-1. [Web v2.136.0](v2.136-community-site.md)
+  passed production checks for both languages, the labeled test frame
+  and the invitation link. No public campaign, attendance or change in
+  search visibility is claimed.
 - **Public links verified on 2026-12-13.** [Web v2.135.0](v2.135-public-links.md)
   serves localized previews and a six-URL sitemap. The two-player pilot
   remains open.
