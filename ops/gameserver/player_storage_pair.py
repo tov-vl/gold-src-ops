@@ -16,6 +16,10 @@ LOADER = AMXX + 'configs/plugins-goldsrcops-weapons.ini'
 DICTIONARY = AMXX + 'data/lang/goldsrcops-player-menu.txt'
 DICTIONARY_SOURCE = 'samples/amxmodx-weapon-selection/goldsrcops-player-menu.txt'
 STABLE_040 = 'c0be1894d1a0f305fde06c6b30a90b0efe37a5b1859165712a167a9b4a3f5039'
+STABLE_041 = '224a2ac196222fc8096833382b0c828cdfc3067cef11e88527f2d173448798b8'
+# Original pilot overlay pin from the signed 0.40.0 manifest. Later
+# predecessors identify the paired module, not the original stock binary.
+STOCK_MODULE = '94dd7affa4bb086196aa4f9250c09267ba7c014b711e356315ffaf613f238aac'
 PATHS = (PLUGIN, CONFIG, LOADER, DICTIONARY, MODULE)
 FORBIDDEN = (b'NVAULT_FAIL', b'NVAULT_KILL', b'NVAULT_SLOW_IO',
              b'nvault_test_clock', b'nvault_test_failure')
@@ -131,8 +135,15 @@ def payload(directory, rows, paths):
     return result
 
 
+def refresh_versions(previous_hash):
+    if previous_hash == STABLE_040:
+        return '0.40.0', '0.41.0'
+    require(previous_hash == STABLE_041, 'Unknown paired predecessor.')
+    return '0.41.0', '0.42.0'
+
+
 def package(item, paired, *, version='0.40.0'):
-    require(version == '0.40.0' or (paired and version == '0.41.0'))
+    require(version == '0.40.0' or (paired and version in ('0.41.0', '0.42.0')))
     require(set(item) == {'directory', 'sha256'})
     directory = Path(item['directory'])
     raw = read(directory / 'manifest.json')
@@ -161,12 +172,13 @@ def package(item, paired, *, version='0.40.0'):
                 == hash_value(native['correspondingSourceSha256']))
         require(fixture['schema'] == 1 and fixture['toolchain'] == {'amxx': '1.10.0.5481', 'reapi': '5.24.0.300'}
                 and fixture['payload']['goldsrcops_weapon_selection.amxx'] == digest(files[PLUGIN]))
-        if version == '0.41.0':
-            require(value['predecessor'] == dict(addonManifestSha256=STABLE_040, moduleSha256=digest(files[MODULE]))
+        if version != '0.40.0':
+            _, expected = refresh_versions(value['predecessor']['addonManifestSha256'])
+            require(version == expected and value['predecessor']['moduleSha256'] == digest(files[MODULE])
                     and fixture['sources'][DICTIONARY_SOURCE] == digest(files[DICTIONARY]),
                     'Expected the stable pair, unchanged module and tested dictionary.')
         require({'nvault_process_commit', 'nvault_process_version'} <= native_names(
-            files[PLUGIN], expected_version=version if version == '0.41.0' else None))
+            files[PLUGIN], expected_version=version if version != '0.40.0' else None))
         module = files[MODULE]
         require(module[:7] == b'\x7fELF\x01\x01\x01' and module[18:20] == b'\x03\x00'
                 and all(marker not in module for marker in FORBIDDEN), 'Non-production nVault binary.')
@@ -187,6 +199,10 @@ def verify_refresh(previous_manifest, candidate_manifest, old, new):
     require(previous_manifest['nativeManifest'] == candidate_manifest['nativeManifest']
             and all(old[key] == new[key] for key in (CONFIG, LOADER, MODULE))
             and old[PLUGIN] != new[PLUGIN], 'Refresh must preserve nVault, its proof, config and loader.')
+    if candidate_manifest['addonVersion'] == '0.42.0':
+        require(previous_manifest['addonVersion'] == '0.41.0' and old[DICTIONARY] == new[DICTIONARY],
+                'The scoring update must preserve the 0.41.0 dictionary.')
+        return
     retained, languages, section = [], [], None
     for line in new[DICTIONARY].splitlines(keepends=True):
         if line.startswith(b'['):

@@ -116,7 +116,10 @@ def fixture_hook():
             print(json.dumps(result))
             return
         refresh = (root / 'paired-refresh').exists()
-        versions = ('0.40.0', '0.41.0') if refresh else ('0.39.0', '0.40.0')
+        versions = ('0.39.0', '0.40.0')
+        if refresh:
+            versions = {'0.41.0': ('0.40.0', '0.41.0'), '0.42.0': ('0.41.0', '0.42.0')}[
+                (root / 'paired-refresh').read_text()]
         result.update(manifestSha256=manifest, addonVersion=versions[int(candidate)],
                       storageHealthy=True, processContract=1 if refresh or candidate else 0)
     print(json.dumps(result))
@@ -230,7 +233,7 @@ class InstallationFixture(unittest.TestCase):
         self.overlay_hash = p.digest(self.old_module)
         if self.paired:
             self.prepare_refresh()
-            put(self.root / 'paired-refresh', 'yes')
+            put(self.root / 'paired-refresh', self.new_manifest['addonVersion'])
         self.receipt = self.config / 'weapon-selection-installed'
         self.old_receipt = p.receipt(self.previous['sha256'], {k:p.digest(v) for k,v in self.old.items()}, self.paired)
         self.new_receipt = p.receipt(self.candidate['sha256'], {k:p.digest(v) for k,v in self.new.items()}, True)
@@ -400,19 +403,23 @@ class InstallationFixture(unittest.TestCase):
             self.execute()
 
 
-class RefreshTests(InstallationFixture):
+class RefreshFixture(InstallationFixture):
     paired = True
 
     def prepare_refresh(self):
+        self.add_refresh('STABLE_040', '0.41.0')
+
+    def add_refresh(self, stable_name, version):
         self.previous, self.old = self.candidate, self.new
-        stable = patch.object(p, 'STABLE_040', self.previous['sha256'])
+        stable = patch.object(p, stable_name, self.previous['sha256'])
         stable.start()
         self.addCleanup(stable.stop)
-        plugin = amxx(['nvault_set', 'nvault_process_commit', 'nvault_process_version'], '0.41.0')
-        self.new = {**self.old, p.PLUGIN: plugin,
-                    p.DICTIONARY: self.old[p.DICTIONARY].replace(b'[ru]', b'GS_WELCOME_SOLO = first\n[ru]')
-                                  + b'GS_WELCOME_SOLO = solo\n'}
-        directory = self.root / 'refresh'
+        plugin = amxx(['nvault_set', 'nvault_process_commit', 'nvault_process_version'], version)
+        self.new = {**self.old, p.PLUGIN: plugin}
+        if version == '0.41.0':
+            self.new[p.DICTIONARY] = (self.old[p.DICTIONARY].replace(b'[ru]', b'GS_WELCOME_SOLO = first\n[ru]')
+                                      + b'GS_WELCOME_SOLO = solo\n')
+        directory = self.root / ('refresh-' + version)
         for name, raw in self.new.items():
             put(directory / name, raw)
         proof = Path(self.previous['directory']) / 'proof'
@@ -423,7 +430,7 @@ class RefreshTests(InstallationFixture):
         fixture['payload']['goldsrcops_weapon_selection.amxx'] = p.digest(plugin)
         raw = json.dumps(fixture).encode()
         put(directory / 'proof/fixture-manifest.json', raw)
-        self.new_manifest.update(addonVersion='0.41.0',
+        self.new_manifest.update(addonVersion=version,
             predecessor=dict(addonManifestSha256=self.previous['sha256'], moduleSha256=p.digest(self.old[p.MODULE])),
             payload=[dict(path=k, sha256=p.digest(self.new[k])) for k in p.PATHS],
             fixtureManifest=dict(path='proof/fixture-manifest.json', sha256=p.digest(raw)))
@@ -434,10 +441,14 @@ class RefreshTests(InstallationFixture):
     def verify_install(self, rollback):
         paths = (self.server / p.MODULE, self.server / p.CONFIG, self.server / p.LOADER,
                  self.overlay, self.persistent_guard, self.installed_backup_guard)
+        scoring = self.new_manifest['addonVersion'] == '0.42.0'
+        if scoring:
+            paths += (self.server / p.DICTIONARY,)
+
         def unchanged():
             return [(path.stat().st_ino, path.stat().st_mtime_ns, p.read(path, 16 * 1024 * 1024)) for path in paths]
         before = unchanged()
-        self.assertEqual(4, sum(a != b for a, b in zip(self.before.splitlines(), self.after.splitlines())))
+        self.assertEqual(3 if scoring else 4, sum(a != b for a, b in zip(self.before.splitlines(), self.after.splitlines())))
         if rollback:
             put(self.root / 'reject-candidate', 'yes')
             self.terminal('rolled-back', 'previous')
@@ -449,6 +460,8 @@ class RefreshTests(InstallationFixture):
         self.assertEqual(self.before if rollback else self.after, p.read(self.base))
         u.base.run(['bash', str(self.installed_backup_guard.with_name('addon-upgrade-guard.sh')), 'baseline'])
 
+
+class RefreshTests(RefreshFixture):
     def test_refresh_and_reopen(self):
         self.verify_install(False)
 
@@ -482,6 +495,46 @@ class RefreshTests(InstallationFixture):
             p.native_names(self.old[p.PLUGIN], expected_version='0.41.0')
         put(self.installed_backup_guard, p.read(self.installed_backup_guard) + b'\n')
         self.assertEqual('refused', self.execute())
+        self.assertFalse(self.host.calls)
+
+
+class ScoringTests(RefreshFixture):
+    def prepare_refresh(self):
+        super().prepare_refresh()
+        self.add_refresh('STABLE_041', '0.42.0')
+        stock = patch.object(p, 'STOCK_MODULE', self.overlay_hash)
+        stock.start()
+        self.addCleanup(stock.stop)
+
+    def test_scoring_and_reopen(self):
+        self.verify_install(False)
+
+    def test_scoring_rollback(self):
+        self.verify_install(True)
+
+    def test_scoring_refuses_dictionary_drift_and_wrong_predecessor(self):
+        previous = p.decode(p.read(Path(self.previous['directory']) / 'manifest.json'))
+        with self.assertRaisesRegex(ValueError, 'dictionary'):
+            p.verify_refresh(previous, self.new_manifest, self.old, {**self.new, p.DICTIONARY: b'changed'})
+        with self.assertRaises(ValueError):
+            p.native_names(self.old[p.PLUGIN], expected_version='0.42.0')
+        with patch.object(p, 'STABLE_041', '0' * 64), self.assertRaises(ValueError):
+            self.execute()
+        self.assertFalse(self.journal.pending.exists())
+        self.assertFalse(self.host.calls)
+
+    def test_scoring_refuses_skipping_the_welcome_release(self):
+        manifest = self.new_manifest
+        manifest['predecessor']['addonManifestSha256'] = p.STABLE_040
+        raw = json.dumps(manifest).encode()
+        put(Path(self.candidate['directory']) / 'manifest.json', raw)
+        with self.assertRaisesRegex(ValueError, 'stable pair'):
+            p.package({**self.candidate, 'sha256': p.digest(raw)}, True, version='0.42.0')
+
+    def test_scoring_refuses_paired_module_as_original_overlay(self):
+        with patch.object(p, 'STOCK_MODULE', p.digest(self.old[p.MODULE])):
+            self.refresh()
+            self.assertEqual('refused', self.execute())
         self.assertFalse(self.host.calls)
 
 

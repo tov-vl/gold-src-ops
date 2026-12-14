@@ -15,7 +15,8 @@ document of that type in this index.
   [rollout](archive-trigger-rollout.md) and [publication](archive-trigger-publication.md).
 - Player storage - [installer](paired-player-storage-installer.md) and
   [0.40.0 acceptance and release](player-storage-0.40.0-release.md).
-- Game addon - [solo welcome 0.41.0 and production acceptance](solo-welcome-0.41.0.md).
+- Game addon - [solo welcome 0.41.0 and production acceptance](solo-welcome-0.41.0.md)
+  and [round scoring 0.42.0 preparation](round-scoring-0.42.0.md).
 - Client Lab - [readiness](client-lab-readiness.md), [controller](client-controller.md),
   [controller acceptance](client-controller-readiness.md) and [updater](client-updater-recovery.md).
 
