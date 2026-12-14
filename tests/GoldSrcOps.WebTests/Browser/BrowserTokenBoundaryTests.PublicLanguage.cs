@@ -13,10 +13,16 @@ public sealed partial class BrowserTokenBoundaryTests
         foreach (var width in new[] { 1440, 390, 320 })
         {
             await Page.SetViewportSizeAsync(width, 900);
-            await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/play").AbsoluteUri);
+            await Page.GotoAsync(factory.ClientOptions.BaseAddress.AbsoluteUri);
+            await Expect(Page.Locator(".intro figcaption")).ToContainTextAsync("Кадр из тестовой игры");
+            await AssertSettledLayoutFitsViewportAsync(Page);
+            await CaptureScreenshotIfRequestedAsync("home-ru", new ViewportSize { Width = width, Height = 900 });
+            await Page.Locator(".intro__play").ClickAsync();
             await Page.Locator(".public-language a[lang='en']").ClickAsync();
             await Expect(Page.Locator(".play-page")).ToHaveAttributeAsync("lang", "en");
-            await Expect(Page).ToHaveTitleAsync("CS 1.6 with friends - 1v1 and 2v2 on GoldSrcOps");
+            await Expect(Page).ToHaveTitleAsync("Play CS 1.6 on GoldSrcOps - fast respawns and ranks");
+            await Expect(Page.Locator(".play-hero figcaption")).ToContainTextAsync("Test session");
+            await Expect(Page.Locator(".play-hero img")).ToHaveJSPropertyAsync("naturalWidth", 1920);
             (await Page.Locator(".play-page").InnerTextAsync()).Should().NotMatchRegex("[А-Яа-я]");
             await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async value => { window.__copiedCommand = value; }; }");
             await Page.Locator(".join-panel__copy").ClickAsync();
@@ -60,7 +66,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await Expect(page.Locator(".leaderboard-page")).ToHaveAttributeAsync("lang", "en");
         await Expect(page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync("Select \"Refresh\" to load a new snapshot.");
         await page.Locator(".leaderboard-join").ClickAsync();
-        await Expect(page).ToHaveTitleAsync("CS 1.6 with friends - 1v1 and 2v2 on GoldSrcOps");
+        await Expect(page).ToHaveTitleAsync("Play CS 1.6 on GoldSrcOps - fast respawns and ranks");
         await page.Locator(".public-language a[lang='ru']").ClickAsync();
         await Expect(page.Locator(".play-page")).ToHaveAttributeAsync("lang", "ru");
         (await context.CookiesAsync()).Should().BeEmpty();

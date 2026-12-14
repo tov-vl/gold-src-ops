@@ -1,0 +1,9 @@
+<figure>
+    <img src="/dust2.webp" width="1920" height="1200" alt="@Text["DemoAlt"]" />
+    <figcaption><span>de_dust2</span> @Text["DemoLabel"]</figcaption>
+</figure>
+
+@code {
+    [Parameter, EditorRequired]
+    public PublicPageText Text { get; set; } = default!;
+}

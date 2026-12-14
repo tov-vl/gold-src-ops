@@ -2,18 +2,18 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PlayTitle" xml:space="preserve"><value>CS 1.6 с друзьями - 1 на 1 и 2 на 2 на GoldSrcOps</value></data>
-  <data name="PlayDescription" xml:space="preserve"><value>Сыграйте вдвоем или вчетвером с быстрым возрождением и сохранением ранга через Steam. Проверьте карту и число игроков перед подключением.</value></data>
-  <data name="PilotServer" xml:space="preserve"><value>Пилотный сервер</value></data>
-  <data name="PlayHeading" xml:space="preserve"><value>CS 1.6 с друзьями</value></data>
+  <data name="PlayTitle" xml:space="preserve"><value>Играть в CS 1.6 на GoldSrcOps - быстрый респавн и ранги</value></data>
+  <data name="PlayDescription" xml:space="preserve"><value>Играй с друзьями или против них. Быстрый респавн, знакомые карты, персональная статистика и ранги. Проверь свободные места и подключись через Steam.</value></data>
+  <data name="PilotServer" xml:space="preserve"><value>4 места</value></data>
+  <data name="PlayHeading" xml:space="preserve"><value>Динамичная CS 1.6</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>Пока пусто. Позови друга.</value></data>
   <data name="OpenOnPc" xml:space="preserve"><value>Открой эту страницу на ПК со Steam.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Скопировать ссылку</value></data>
   <data name="InviteCopied" xml:space="preserve"><value>Ссылка на страницу игры скопирована.</value></data>
   <data name="InviteFallback" xml:space="preserve"><value>Скопируй ссылку вручную.</value></data>
   <data name="FullServer" xml:space="preserve"><value>Все места заняты. Проверь статус позже.</value></data>
-  <data name="HomePlay" xml:space="preserve"><value>Играть в CS 1.6 с друзьями</value></data>
-  <data name="PlayLede" xml:space="preserve"><value>Играй 1 на 1 или 2 на 2 с быстрым возрождением. Ранг сохраняется при входе через Steam.</value></data>
+  <data name="HomePlay" xml:space="preserve"><value>Перейти к игре</value></data>
+  <data name="PlayLede" xml:space="preserve"><value>Играй с друзьями или против них. Быстрый респавн, знакомые карты, персональная статистика и ранги.</value></data>
   <data name="IntroBefore" xml:space="preserve"><value>После подключения выбери сторону. Введи</value></data>
   <data name="IntroAfter" xml:space="preserve"><value>в чате, чтобы открыть меню.</value></data>
   <data name="HowToStart" xml:space="preserve"><value>Как начать игру</value></data>
@@ -127,9 +127,9 @@
   <data name="PlayNav" xml:space="preserve"><value>Играть</value></data>
   <data name="TopNav" xml:space="preserve"><value>Топ-10</value></data>
   <data name="StatusTitle" xml:space="preserve"><value>Сервер CS 1.6 GoldSrcOps - статус, карта и игроки</value></data>
-  <data name="StatusDescription" xml:space="preserve"><value>Проверьте доступность сервера CS 1.6 на четыре места, узнайте текущую карту и число игроков, подключитесь через Steam.</value></data>
-  <data name="FleetEyebrow" xml:space="preserve"><value>Мониторинг серверов</value></data>
-  <data name="StatusLede" xml:space="preserve"><value>Текущий статус игровых серверов GoldSrc.</value></data>
+  <data name="StatusDescription" xml:space="preserve"><value>GoldSrcOps - динамичная CS 1.6 с быстрым респавном и рангами. Проверь статус сервера, карту и число игроков перед входом.</value></data>
+  <data name="FleetEyebrow" xml:space="preserve"><value>Динамичная CS 1.6</value></data>
+  <data name="StatusLede" xml:space="preserve"><value>Играй с друзьями или против них. Быстрый респавн, знакомые карты, персональная статистика и ранги. Меньше ожидания - больше игры.</value></data>
   <data name="LoadingStatus" xml:space="preserve"><value>Загружаем текущий статус</value></data>
   <data name="LoadingStatusDetail" xml:space="preserve"><value>Получаем последние результаты мониторинга.</value></data>
   <data name="StatusUnavailable" xml:space="preserve"><value>Статус недоступен</value></data>
@@ -249,4 +249,6 @@
   <data name="SearchInvalidContains" xml:space="preserve"><value>Введите часть ника от 3 символов и не более 31 байта UTF-8 без управляющих символов и SteamID. Для короткого ника выберите точный поиск.</value></data>
   <data name="SearchMoreContains" xml:space="preserve"><value>Показаны первые 10 записей. Совпадений больше: уточните часть ника.</value></data>
   <data name="SearchTryContains" xml:space="preserve"><value>Искать по части ника</value></data>
+  <data name="DemoLabel" xml:space="preserve"><value>Кадр из тестовой игры</value></data>
+  <data name="DemoAlt" xml:space="preserve"><value>Вид из арки на de_dust2. В углу экрана видны ранг и счет игрока.</value></data>
 </root>

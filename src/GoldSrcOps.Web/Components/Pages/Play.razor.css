@@ -30,25 +30,27 @@
 }
 
 .play-intro {
-    padding-top: 16px;
+    padding-top: 8px;
 }
 
 .play-intro h1 {
     margin-bottom: 12px;
-    font-size: clamp(2rem, 4.2vw, 4rem);
+    font-size: clamp(2rem, 3.8vw, 3.5rem);
+    letter-spacing: -0.035em;
     font-weight: 760;
     line-height: 1.03;
 }
 
 .play-lede {
     margin-bottom: 0;
-    max-width: 38ch;
+    max-width: 48ch;
     color: var(--ink-soft);
     font-size: 1.22rem;
     line-height: 1.6;
 }
 
 .play-intro__hint {
+    margin-top: 20px;
     max-width: 46ch;
     margin-bottom: 30px;
     color: var(--ink-muted);
@@ -142,14 +144,14 @@
 .join-panel--online .join-panel__detail,
 .play-share[hidden],
 .play-share__pc,
-[data-occupancy="partial"] + .play-share .play-share__invite,
-[data-occupancy="partial"] + .play-share {
+[data-occupancy="partial"] + [data-play-connection] .play-share .play-share__invite,
+[data-occupancy="partial"] + [data-play-connection] .play-share {
     display: none;
 }
 
 @media (max-width: 920px) {
-    [data-occupancy="partial"] + .play-share,
-    [data-occupancy="partial"] + .play-share .play-share__pc {
+    [data-occupancy="partial"] + [data-play-connection] .play-share,
+    [data-occupancy="partial"] + [data-play-connection] .play-share .play-share__pc {
         display: block;
     }
 }
@@ -170,16 +172,16 @@
     width: 100%;
     min-height: 44px;
     padding: 10px;
-    border: 0;
-    background: #05643d;
-    color: white;
+    background: transparent;
+    color: #075837;
+    border: 1px solid currentColor;
     font: inherit;
     font-weight: 720;
     cursor: pointer;
 }
 
 .play-share button:hover {
-    background: #03472b;
+    background: #d3ebdc;
 }
 
 #play-share-status:not(:empty) {
@@ -208,7 +210,8 @@
 }
 
 .join-panel__steam {
-    background: var(--ink);
+    background: #08603e;
+    border-color: #08603e;
     color: var(--surface);
 }
 
@@ -359,6 +362,10 @@
         grid-template-rows: auto;
         gap: 18px;
         padding-bottom: 50px;
+    }
+
+    .play-intro__steps {
+        max-width: 580px;
     }
 
     .play-intro {

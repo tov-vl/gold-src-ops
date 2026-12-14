@@ -2,18 +2,18 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PlayTitle" xml:space="preserve"><value>CS 1.6 with friends - 1v1 and 2v2 on GoldSrcOps</value></data>
-  <data name="PlayDescription" xml:space="preserve"><value>Bring a friend for fast respawns and saved ranks in CS 1.6. Check the current map and player count, then join through Steam.</value></data>
-  <data name="PilotServer" xml:space="preserve"><value>Pilot server</value></data>
-  <data name="PlayHeading" xml:space="preserve"><value>CS 1.6 with friends</value></data>
+  <data name="PlayTitle" xml:space="preserve"><value>Play CS 1.6 on GoldSrcOps - fast respawns and ranks</value></data>
+  <data name="PlayDescription" xml:space="preserve"><value>Play with friends or against them. Fast respawns, familiar maps, personal stats and ranks. Check open slots and join through Steam.</value></data>
+  <data name="PilotServer" xml:space="preserve"><value>4 slots</value></data>
+  <data name="PlayHeading" xml:space="preserve"><value>Fast-paced CS 1.6</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>No players yet. Invite a friend.</value></data>
   <data name="OpenOnPc" xml:space="preserve"><value>Open this page on a PC with Steam.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Copy page link</value></data>
   <data name="InviteCopied" xml:space="preserve"><value>Play page link copied.</value></data>
   <data name="InviteFallback" xml:space="preserve"><value>Copy the link manually.</value></data>
   <data name="FullServer" xml:space="preserve"><value>The server is full. Check again later.</value></data>
-  <data name="HomePlay" xml:space="preserve"><value>Play CS 1.6 with friends</value></data>
-  <data name="PlayLede" xml:space="preserve"><value>Play 1v1 or 2v2 with fast respawns. Keep your rank when you play through Steam.</value></data>
+  <data name="HomePlay" xml:space="preserve"><value>Join the game</value></data>
+  <data name="PlayLede" xml:space="preserve"><value>Play with friends or against them. Fast respawns, familiar maps, personal stats and ranks.</value></data>
   <data name="IntroBefore" xml:space="preserve"><value>Choose a side after joining. Type</value></data>
   <data name="IntroAfter" xml:space="preserve"><value>in chat to open the menu.</value></data>
   <data name="HowToStart" xml:space="preserve"><value>How to start</value></data>
@@ -127,9 +127,9 @@
   <data name="PlayNav" xml:space="preserve"><value>Play</value></data>
   <data name="TopNav" xml:space="preserve"><value>Top 10</value></data>
   <data name="StatusTitle" xml:space="preserve"><value>GoldSrcOps CS 1.6 server - status, map and players</value></data>
-  <data name="StatusDescription" xml:space="preserve"><value>Check the status, current map and player count of our four-slot Counter-Strike 1.6 server and join through Steam.</value></data>
-  <data name="FleetEyebrow" xml:space="preserve"><value>Fleet control plane</value></data>
-  <data name="StatusLede" xml:space="preserve"><value>Live status for the monitored GoldSrc server fleet.</value></data>
+  <data name="StatusDescription" xml:space="preserve"><value>GoldSrcOps is a fast-paced CS 1.6 server with quick respawns and ranks. Check server status, the current map and player count before joining.</value></data>
+  <data name="FleetEyebrow" xml:space="preserve"><value>Fast-paced CS 1.6</value></data>
+  <data name="StatusLede" xml:space="preserve"><value>Play with friends or against them. Fast respawns, familiar maps, personal stats and ranks. Less waiting, more playing.</value></data>
   <data name="LoadingStatus" xml:space="preserve"><value>Loading current status</value></data>
   <data name="LoadingStatusDetail" xml:space="preserve"><value>Reading the latest monitoring observations.</value></data>
   <data name="StatusUnavailable" xml:space="preserve"><value>Status unavailable</value></data>
@@ -249,4 +249,6 @@
   <data name="SearchInvalidContains" xml:space="preserve"><value>Enter at least 3 characters and at most 31 UTF-8 bytes, without control characters or SteamID. For a short nickname, select exact search.</value></data>
   <data name="SearchMoreContains" xml:space="preserve"><value>Showing the first 10 records. There are more matches: narrow your search.</value></data>
   <data name="SearchTryContains" xml:space="preserve"><value>Search by part of nickname</value></data>
+  <data name="DemoLabel" xml:space="preserve"><value>Test session</value></data>
+  <data name="DemoAlt" xml:space="preserve"><value>View through the arch on de_dust2 with the player’s rank and score in the corner.</value></data>
 </root>
