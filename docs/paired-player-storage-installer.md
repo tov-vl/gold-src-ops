@@ -15,6 +15,27 @@ the native and fixture source identities against the checkout, retains native
 source/licenses, and selects the fixture's exact compiled addon. Its output has
 purpose `paired-player-storage`, package schema 1 and process contract 1.
 
+### Refresh the accepted pair to 0.42.0
+
+Use `--from-paired-041 --previous <stable-pair> --fixtures <verified-fixtures>
+--output <fresh-directory>` with the signed 0.41.0 ZIP's `pair/` directory
+and the accepted main build. This [scoring fix](round-scoring-0.42.0.md)
+changes only the plugin in the five-file payload. The assembler verifies the
+embedded version and rejects a different dictionary, module, native proof,
+configuration or loader. The two paired options are mutually exclusive.
+
+Use operation plan schema 3 without `previousModule` and receipt schema 3.
+The 0.41.0 manifest points to an already paired module. The pilot overlay
+still has the original stock SHA-256 from the signed 0.40.0 manifest. Check
+these identities separately. Preserve both installed guards and update only
+the plugin pin in the persistent marker. Exactly three backup baseline rows
+change - the plugin, installation receipt and persistent marker.
+
+Require 0.41.0 before installation and after rollback, and 0.42.0 at both
+candidate starts. All starts use process contract 1. Rollback restores the
+plugin, receipt, marker and baseline while retaining live player progress.
+Keep all backup, independent recovery and refusal checks below.
+
 ### Refresh the accepted pair to 0.41.0
 
 Use `--from-paired-040 --previous <stable-pair> --fixtures <verified-fixtures>
@@ -150,7 +171,8 @@ an unchecked dependency at another path.
   `offHost` and `independentRecovery` evidence. The hook must implement the
   existing approved owner transport and independent copy/reopen checks.
 - Runtime success binds `manifestSha256`, `addonVersion`, `storageHealthy`
-  and `processContract`, checking the selected 0.39.0/stock, 0.40.0/contract-1 or 0.41.0/contract-1
+  and `processContract`, checking the selected 0.39.0/stock, 0.40.0/contract-1,
+  0.41.0/contract-1 or 0.42.0/contract-1
   runtime without writing game state.
 
 No permissive production hook or provider credential is shipped. The exact

@@ -7,6 +7,11 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ## Next Priorities
 
+- **Round scoring before the pilot.** Verify the [0.42.0 fix](round-scoring-0.42.0.md)
+  from the accepted main build and record the R3 result before relying on
+  post-round stats in the pilot. Keep the deciding event and exclude later
+  deaths during the round transition.
+
 ### First priority when a second player is available
 
 - **PLAY-1 - Complete the [pilot](gameplay-pilot.md).** Two humans, two

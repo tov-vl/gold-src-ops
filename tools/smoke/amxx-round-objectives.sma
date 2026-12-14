@@ -26,6 +26,7 @@ new g_killsBefore[3], g_deathsBefore[3];
 new g_ctWins, g_tWins;
 new Float:g_started, Float:g_active, Float:g_planted, Float:g_ended;
 new bool:g_blocked;
+new bool:g_checkedDelay;
 new g_spool[180];
 
 public plugin_init()
@@ -180,9 +181,34 @@ public AfterFreeze()
             ExecuteHamB(Ham_Player_PreThink, g_clients[i]);
             ObjectiveCheck(Float:get_member(g_clients[i], m_flSpawnProtectionEndTime) == 0.0 && !get_member(g_clients[i], m_bSpawnProtectionEffects), "fresh protection expires naturally during freeze");
         }
+        if (g_mode == 2)
+        {
+            ObjectiveCheck(g_checkedDelay, "observed the delay after defuse");
+            CheckRoundScoring(true);
+        }
         FinishObjective();
     }
     return HC_CONTINUE;
+}
+
+// The other CT stays alive so the next round cannot end with this check.
+CheckRoundScoring(bool:active)
+{
+    new attacker = g_clients[0], victim = g_clients[2];
+    ObjectiveCheck(is_user_alive(attacker) && is_user_alive(victim), "scoring check starts with both clients alive");
+    ObjectiveCheck((get_member_game(m_iRoundWinStatus) == WINSTATUS_NONE) == active, "expected scoring phase");
+    new kills = g_map_kills[attacker], deaths = g_map_deaths[victim], streak = g_kill_streak[attacker];
+    set_entvar(attacker, var_health, 60.0);
+    rg_set_user_bpammo(attacker, WEAPON_IDS[0], 1);
+    ExecuteHamB(Ham_TakeDamage, victim, attacker, attacker, 1000.0, DMG_BULLET);
+    ObjectiveCheck(!is_user_alive(victim), "scoring check caused a native death");
+    new delta = active ? 1 : 0;
+    ObjectiveCheck(g_map_kills[attacker] == kills + delta && g_map_deaths[victim] == deaths + delta,
+        "map counters advance only in the new round");
+    ObjectiveCheck(g_kill_streak[attacker] == streak + delta, "streak advances only in the new round");
+    ObjectiveCheck(Float:get_entvar(attacker, var_health) == (active ? 75.0 : 60.0)
+        && rg_get_user_bpammo(attacker, WEAPON_IDS[0]) == (active ? BACKPACK_AMMO[0] : 1),
+        "rewards apply only in the new round");
 }
 
 public AfterPlant(owner, const Float:origin[3], const Float:angles[3])
@@ -230,6 +256,11 @@ public PollObjective()
     // Fake clients have no client command stream. Pump the same native
     // PreThink path as the multiplayer fixture so GameDLL owns respawn timing.
     if (g_stage == 1) { ExecuteHamB(Ham_Player_PreThink, g_clients[1]); }
+    if (g_mode == 2 && g_stage == 3 && !g_checkedDelay && now - g_ended >= 1.0)
+    {
+        g_checkedDelay = true;
+        CheckRoundScoring(false);
+    }
     if (now - g_started > (g_mode == 3 ? 180.0 : 65.0))
     {
         ObjectiveCheck(false, "natural objective completion reached before deadline");

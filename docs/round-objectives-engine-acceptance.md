@@ -54,6 +54,38 @@ acceptance of client aiming, navigation, planting-zone detection or weapon
 arming inputs. The on-ground fixture flag permits native defuse use without
 simulating client movement.
 
+## Scoring after a verdict
+
+The 2026-12-14 follow-up changes the local addon and extends the defuse
+case. It is separate from the original PR #555 acceptance. The
+[addon](../samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
+uses the engine's `m_iRoundWinStatus` in `RecordMapDeath`. The decisive
+`DeathMsg` arrives before the win status changes. While a result is set,
+a death still ends the victim's current life streak and hides their HUD.
+It awards no map or saved kills or deaths, streak progress, healing or
+reserve refill. Normal scoring resumes when the engine clears the result.
+Native game scores, respawn settings and event production are unchanged.
+
+The [fixture](../tools/smoke/amxx-round-objectives.sma) triggers a native
+death one second into the delay after defuse and repeats the interaction
+after the next freeze. The other CT remains alive. It checks that death
+actually occurred, then compares map totals, attacker streak, health and
+reserve before and after each interaction. The previous addon failed all
+three scoring assertions. The patched addon passed with a single native
+round result and a single producer record.
+
+Separate local two-client checks used synthetic identities and real nVault
+readback. The values below are cumulative attacker kills and victim deaths.
+
+| Outcome | At verdict | After a later death | After next round's decisive event |
+| --- | --- | --- | --- |
+| Last CT eliminated on de_dust2 | 1/1 | 1/1 | 2/2 |
+| Last T eliminated on de_dust2 | 1/1 | 1/1 | 2/2 |
+| Four hostages rescued on cs_office | No score | No record written | 1/1 |
+
+In each case the producer emitted two records for two rounds. These probes
+did not use live Steam identities or establish production acceptance.
+
 ## Required Outcomes
 
 | Case | Native outcome | Required winning team |

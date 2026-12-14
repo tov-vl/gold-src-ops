@@ -71,16 +71,17 @@ def persistent_files(plan, config, guard_path, backup_guard_path, new, previous=
 
 
 def packages(plan):
-    refresh = plan['schema'] == 3
-    if refresh:
-        require(plan['previous']['sha256'] == pair.STABLE_040, 'Expected signed 0.40.0 predecessor.')
-    previous_manifest, old = pair.package(plan['previous'], refresh)
-    new_manifest, new = pair.package(plan['candidate'], True, version='0.41.0' if refresh else '0.40.0')
-    if refresh:
+    if plan['schema'] == 3:
+        previous, candidate = pair.refresh_versions(plan['previous']['sha256'])
+        previous_manifest, old = pair.package(plan['previous'], True, version=previous)
+        new_manifest, new = pair.package(plan['candidate'], True, version=candidate)
         pair.verify_refresh(previous_manifest, new_manifest, old, new)
         # The immutable pilot overlay still pins the original stock binary.
-        stock_hash = previous_manifest['predecessor']['moduleSha256']
+        stock_hash = (previous_manifest['predecessor']['moduleSha256']
+                      if previous == '0.40.0' else pair.STOCK_MODULE)
     else:
+        _, old = pair.package(plan['previous'], False)
+        new_manifest, new = pair.package(plan['candidate'], True)
         old[pair.MODULE] = pair.reference(plan['previousModule'], 16 * 1024 * 1024)
         stock_hash = pair.digest(old[pair.MODULE])
         require(old[pair.PLUGIN] != new[pair.PLUGIN] and old[pair.MODULE] != new[pair.MODULE])
@@ -359,7 +360,8 @@ class Host(base.Host):
         base.run(['bash', str(installed_schedule), 'preflight'])
         item = self.plan['candidate' if which == 'candidate' else 'previous']
         result = self.hook('runtime', phase, self.journal.directory, item['sha256'])
-        previous, candidate = ('0.40.0', '0.41.0') if self.refresh else ('0.39.0', '0.40.0')
+        previous, candidate = (pair.refresh_versions(self.plan['previous']['sha256'])
+                               if self.refresh else ('0.39.0', '0.40.0'))
         require(result.get('manifestSha256') == item['sha256'] and result.get('storageHealthy') is True
                 and result.get('addonVersion') == (candidate if which == 'candidate' else previous)
                 and type(result.get('processContract')) is int

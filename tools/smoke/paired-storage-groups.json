@@ -1,5 +1,8 @@
 [
   [
+    "ScoringTests.test_scoring_and_reopen",
+    "ScoringTests.test_scoring_refuses_skipping_the_welcome_release",
+    "ScoringTests.test_scoring_refuses_dictionary_drift_and_wrong_predecessor",
     "RefreshTests.test_refresh_and_reopen",
     "RefreshTests.test_refresh_refuses_wrong_predecessor_and_marker",
     "PairTests.test_completed_failure_after_each_replace_rolls_back",
@@ -20,6 +23,8 @@
     "PairTests.test_packages_and_frozen_baseline_reject_corruption"
   ],
   [
+    "ScoringTests.test_scoring_rollback",
+    "ScoringTests.test_scoring_refuses_paired_module_as_original_overlay",
     "RefreshTests.test_refresh_rollback_both_payloads",
     "RefreshTests.test_refresh_refuses_drift_and_mislabelled_version",
     "PairTests.test_installed_guard_rejects_mixed_pair_and_partial_marker",
