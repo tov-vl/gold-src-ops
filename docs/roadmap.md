@@ -44,7 +44,9 @@ additional CI samples are prerequisites. Reserve 30-45 minutes for the
 and a private copy of the [result form](templates/gameplay-pilot-result.md).
 
 Observe re-entry, protection, team interaction, round objectives, progression
-and reconnect. Cover the 13 core cases P01-P06 and P10-P16. Record the
+and reconnect. When reviewing progression, use the [0.42.0 scoring rule](round-scoring-0.42.0.md).
+The deciding event counts. Later deaths during the transition do not add
+credit. Cover the 13 core cases P01-P06 and P10-P16. Record the
 conditional P07-P09 and P17 separately, with reasons for all omissions.
 Review the report and choose at most one reproducible issue. If there is no
 such issue, record `No change selected`. Resolve a critical defect before
