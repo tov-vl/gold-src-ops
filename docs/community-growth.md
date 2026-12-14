@@ -4,6 +4,11 @@ This is a proposed small trial after the [two-player pilot](gameplay-pilot.md).
 The question is whether a small group can find the server, start playing
 together and choose to return. No attendance or retention result is claimed.
 
+The [server comparison](community-benchmark-ru.md) and
+[outreach kit](community-outreach-ru.md) cover the first private invitation,
+channel rules and a reporting template in Russian. The invitations include
+English versions. Public outreach follows the pilot review.
+
 ## Plan the series
 
 1. Review the pilot report. Resolve critical progress, access or stability
