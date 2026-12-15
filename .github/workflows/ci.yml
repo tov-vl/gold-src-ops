@@ -398,6 +398,19 @@ jobs:
         run: |
           ./tools/smoke/amxx-team-spawns.ps1 -CacheDirectory (Join-Path $env:RUNNER_TEMP 'map-menu-toolchain')
           python -B tools/smoke/test-team-spawn-cycle.py
+          if ($LASTEXITCODE -ne 0) { throw 'Team spawn rotation verifier failed.' }
+          python -I -B ops/gameserver/team_spawn_package.py `
+            "$env:RUNNER_TEMP/map-menu-toolchain/team-spawns/goldsrcops_team_spawns.amxx" `
+            "$env:RUNNER_TEMP/team-spawns.zip"
+
+      - name: Retain team spawn package
+        if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: team-spawns-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/team-spawns.zip
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Compile reproducible client lab helper
         if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
@@ -460,6 +473,7 @@ jobs:
           sudo env PYTHONDONTWRITEBYTECODE=1 python3 ./tools/smoke/player-data-uncertain.py
           sudo env PYTHONDONTWRITEBYTECODE=1 python3 ./tools/smoke/addon-upgrade.py
           PYTHONDONTWRITEBYTECODE=1 python3 ./tools/smoke/addon-runtime-probe.py
+          python3 -I -B ./tools/smoke/test-team-spawn-install.py
           PYTHONDONTWRITEBYTECODE=1 python3 ./tools/smoke/release-acceptance.py
           node --test ./tools/smoke/release-acceptance.test.cjs
           bash -n ./tools/smoke/game-addon-upgrade-runtime.sh
