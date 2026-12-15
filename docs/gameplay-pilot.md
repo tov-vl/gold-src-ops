@@ -53,8 +53,18 @@ the two local files. `--output` creates a fresh JSON file, with Markdown in
 
 The command checks protected receipts and installed hashes, then uses the
 existing control-plane RCON path with fixed read-only status, version and CVAR
-queries. A2S_INFO supplies the map and player/bot counts before and after those
-queries. Finish this check before the players join. The profile, service
+queries. Both A2S_INFO samples must show the same allowed map, 32 slots,
+zero players and zero bots. The accepted backup baseline must pin the
+[Team Spawns 0.1.0](team-spawns-0.1.0.md) plugin and loader, and both
+installed files must match the release. Use the post-install baseline
+digest in the private profile. Finish this check before the players join.
+
+The check reads at most 2,000 journal entries from the current service
+invocation. It requires one Team Spawns marker after the last ReGameDLL
+configuration start. Dust2 requires the native layout skip. The other
+maps require their exact original, final and added start counts. Missing
+or ambiguous markers leave the check unavailable. Investigate the current
+map load before proceeding. Keep raw logs private. The profile, service
 invocation and map must agree throughout the sample. The returned `ready`,
 `drift` or `unavailable` result identifies the observed differences and missing
 fields. Drift or unavailable evidence returns a nonzero exit status. The
@@ -109,6 +119,15 @@ any RCON request. The completed sample followed a transport check. The
 fixture suite passed 28 acceptance tests and eight transport tests, including
 drift, incomplete replies and a map change between snapshots. Player
 scenarios remain pending until the two participants are available.
+
+### Server Preflight Evidence On 2026-12-15
+
+The read-only sample at 13:34 UTC returned `ready` with 87 matching checks.
+Both samples showed `de_train`, 32 slots, zero players and zero bots.
+Team Spawns matched its two file pins and reported 12 original starts
+per team, 21 final starts per team and 18 additions in total. The check
+confirmed player storage 0.42.0 and map menu 0.2.0. Time left was
+`07:44`. Repeat the preflight immediately before the human pilot.
 
 ## Session Order
 

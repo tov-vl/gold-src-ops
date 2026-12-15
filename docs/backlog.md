@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-12 at [main 43822ce](https://github.com/tov-vl/gold-src-ops/tree/43822ce1d04e516143eab61444cb4ecf34634a5d).
+Reviewed on 2026-12-15 at [main 4df506e](https://github.com/tov-vl/gold-src-ops/tree/4df506eda67ee7f17c078057c5380a7640479794).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -24,6 +24,28 @@ retains the previous backlog by revision. See the [release index](release-index.
   more people. Select at most one follow-up, or record `No change selected`.
   Do not infer multiplayer balance from two participants.
 
+### Work that can start without a second player
+
+- **PLAY-0 - Verified locally and on the empty server.** Both A2S
+  packet formats, a four-slot regression, mid-check drift, stale and
+  missing activation signals and mismatched files have fixture coverage.
+  The [December observation](gameplay-pilot.md#server-preflight-evidence-on-2026-12-15)
+  confirmed the accepted 32-slot profile. Repeat just before PLAY-1.
+- **BOT-1 - Lab decision recorded.** [Five-map results](solo-practice-lab.md)
+  rule out adding a bot to the public round as tested. The bot can leave
+  before the objective verdict. Public occupancy also omits bot identity.
+- **BOT-2 - Optional isolated follow-up.** Measure time to a playable
+  encounter with a moving participant. Test a separate practice round
+  with no carry-over of objectives, votes or progression. A second
+  participant must keep their connection and team. Verify that practice
+  never counts as human pilot evidence. Require explicit human, bot and
+  free-slot counts and review directory rules before any public trial.
+  Keep the live profile unchanged.
+- **INDEX-1 - Review discovery on December 17-19.** Record the state of
+  each URL in both consoles, including unknowns. Investigate specific
+  access, canonical or indexing exclusions. Do not equate submission with
+  inclusion in search results.
+
 ### After the pilot
 
 - **GROUP-1 - Test a reason to return.** Depends on PLAY-2 and a usable
@@ -45,6 +67,7 @@ retains the previous backlog by revision. See the [release index](release-index.
 | --- | --- | --- |
 | SUPPORT-1 | Owner decision on [supported versions](../.github/SECURITY.md) | Explicitly name the maintained lines and preserve private reporting. A release tag alone does not grant support. |
 | CI-1 | Completed on 2026-12-12 after [three comparable runs](technical-acceptance.md#ci-timing-after-prs-633-635) | Keep the current jobs. The maximum possible savings with unchanged browser timings were 24, 45 and 79 s. Revisit on a sustained slowdown. |
+| CI-2 | Another unmarked HTTP 400 in [Browser Smoke](v2.137-play-capacity.md) | Capture the failing stage and sanitized header presence on the exact runner. Distinguish a missing fixture response from a missing browser header before changing tests. Keep timeouts and assertions intact. |
 | OPS-1 | A new warning or missed receipt | Use the [warning runbook](game-host-warning-triage.md) or [Archive checks](v2.117-archive-reliability.md#first-checks-for-the-external-timer). Preserve prior claims and distinguish export gaps from missing source data. |
 | LAB-1 | A client change or interrupted updater operation | Run the affected [client scenario](../tools/client-lab/README.md) or [offline reconciliation](client-updater-recovery.md#offline-reconciliation-after-interruption). Keep the signed package and previous evidence. |
 
