@@ -26,11 +26,11 @@
 
 **Telegram или VK в согласованном сообществе**
 
-> Кто хочет сыграть в CS 1.6 [дата] в [время] МСК? Собираемся на GoldSrcOps на полчаса. Знакомые карты, быстрый респавн и персональная статистика. Ранг сохраняется при входе через Steam. Всего четыре места с учетом ведущего. Напишите, кто придет. Карта, онлайн и вход в игру - https://goldsrcops.com/play
+> Кто хочет сыграть в CS 1.6 [дата] в [время] МСК? Собираемся на GoldSrcOps на полчаса. Знакомые карты, быстрый респавн и персональная статистика. Ранг сохраняется при входе через Steam. На эту встречу собираем до четырех человек, включая ведущего. Напишите, кто придет. Карта, онлайн и вход в игру - https://goldsrcops.com/play
 
 **English**
 
-> Join us for half an hour of CS 1.6 on [дата] at [время] Moscow time. GoldSrcOps has familiar maps, fast respawns and personal stats. Sign in through Steam to keep your rank. Four slots including the host. Let me know if you can make it. Check the map and join at https://goldsrcops.com/play?lang=en
+> Join us for half an hour of CS 1.6 on [дата] at [время] Moscow time. GoldSrcOps has familiar maps, fast respawns and personal stats. Sign in through Steam to keep your rank. We plan to play as a group of up to four people, including the host. Let me know if you can make it. Check the map and join at https://goldsrcops.com/play?lang=en
 
 **Запрос администратору**
 
@@ -38,7 +38,7 @@
 
 **Описание для каталога**
 
-> GoldSrcOps - динамичная CS 1.6. Играй с друзьями или против них. Четыре места, знакомые карты, быстрый респавн, личная статистика и ранги. Интерфейс на русском и английском.
+> GoldSrcOps - динамичная CS 1.6. Играй с друзьями или против них. Знакомые карты, быстрый респавн, личная статистика и ранги. Интерфейс на русском и английском.
 
 Предлагаемые теги для MonWave - быстрый респавн, ранги, статистика. Проверить доступные варианты в форме. В поле описания не включать URL или переносы строк.
 

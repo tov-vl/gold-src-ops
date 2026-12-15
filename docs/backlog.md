@@ -52,8 +52,9 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 - **32 slots verified on 2026-12-15.** [Team Spawns 0.1.0](team-spawns-0.1.0.md)
   passed the five-map rotation on an empty public server. The live counter
-  showed 32 slots. Remove the stale four-slot label from both languages
-  on `/play` and check that the heading and live status agree.
+  showed 32 slots. [Web v2.137.0](v2.137-play-capacity.md) removed the
+  duplicate four-slot label. Both versions of `/play` showed the live
+  32-slot limit. CS-Trackers, HSZN and FragFPS also showed 32 slots.
 
 - **Player outreach prepared on 2026-12-14.** The [comparison](community-benchmark-ru.md)
   covers 18 server listings. The [invitation kit](community-outreach-ru.md)
