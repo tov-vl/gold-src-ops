@@ -18,6 +18,19 @@ GAME_CONFIG = Path('/etc/goldsrcops/gameserver')
 AMXX = Path('/var/lib/goldsrc/server/cstrike/addons/amxmodx')
 BACKUP_STATE = Path('/var/lib/goldsrcops-player-backup')
 MAPS = ('de_dust2', 'de_inferno', 'de_nuke', 'de_train', 'cs_office')
+# Team Spawns 0.1.0, signed 32-slot release (docs/team-spawns-0.1.0.md).
+PILOT_CAPACITY = 32
+SPAWN_FILES = {
+    'plugin': ('plugins/goldsrcops_team_spawns.amxx', '76fbb9eeccde1fcb821b41922dee406d675462f8deb8a5e44614a7c0f4e6d580'),
+    'loader': ('configs/plugins-goldsrcops-team-spawns.ini', '3999030b1d5694b286485df623287c19fef16f9e8b07b99b3a00e8ce2fc7cc52'),
+}
+SPAWN_MARKERS = {
+    'de_dust2': 'skipped',
+    'de_inferno': 'map=de_inferno original=16 per_team=21 added=10',
+    'de_nuke': 'map=de_nuke original=10 per_team=24 added=28',
+    'de_train': 'map=de_train original=12 per_team=21 added=18',
+    'cs_office': 'map=cs_office original=10 per_team=21 added=22',
+}
 MAP_FILES = {
     'plugin': 'plugins/goldsrcops_map_menu.amxx',
     'config': 'configs/plugins/goldsrcops-map-menu.cfg',
@@ -105,11 +118,35 @@ def game_info(target, parse_info):
             packet = connection.recv(4097)
     name, folder, players, bots = parse_info(packet)
     require(name == target['expectedName'] and folder == 'cstrike')
-    # GoldSrc includes an address string where Source includes a protocol byte.
-    offset = 5 if packet[4] == 0x6D else 6
-    map_name = packet[offset:].split(b'\0', 3)[2 if packet[4] == 0x6D else 1].decode('ascii')
+    # parse_info has validated the whole packet, including the optional mod fields.
+    legacy = packet[4] == 0x6D
+    fields = packet[5 if legacy else 6:].split(b'\0', 5 if legacy else 4)
+    map_name = fields[-4].decode('ascii')
     require(re.fullmatch(r'[a-z0-9_]{1,32}', map_name))
-    return {'map': map_name, 'players': players, 'bots': bots}
+    maximum = fields[-1][1 if legacy else 3]  # Source has a two-byte app ID.
+    return {'map': map_name, 'players': players, 'bots': bots, 'maxPlayers': maximum}
+
+
+def current_activation(invocation, map_name):
+    require(invocation and map_name in SPAWN_MARKERS)
+    lines = run(['journalctl', '--no-pager', '-o', 'cat', '_SYSTEMD_INVOCATION_ID=' + invocation,
+                 '-n', '2000'], timeout=8).splitlines()
+    # Do not reuse a success from an earlier visit to the same map.
+    boundary = b'Executing ReGameDLL Configuration File'
+    require(boundary in lines)
+    current = lines[len(lines) - lines[::-1].index(boundary):]
+    signals = [line for line in current if line.startswith(b'TEAM_SPAWNS ')]
+    require(len(signals) == 1)
+    return signals[0] == ('TEAM_SPAWNS ' + SPAWN_MARKERS[map_name]).encode('ascii')
+
+
+def check_spawns(checks, entries, invocation, a2s):
+    for kind, (relative, expected) in SPAWN_FILES.items():
+        path = AMXX / relative
+        check(checks, 'teamSpawns.baseline.' + kind, expected, (entries or {}).get(str(path)))
+        check(checks, 'teamSpawns.file.' + kind, expected, observed(lambda: sha(trusted(path, 1024 * 1024))))
+    active = observed(lambda: current_activation(invocation, a2s['map'])) if a2s else None
+    check(checks, 'teamSpawns.currentMap', True, active)
 
 
 def game_host(profile):
@@ -162,6 +199,8 @@ def game_host(profile):
     check(checks, 'game.allowedMap', True, a2s['map'] in MAPS if a2s else None)
     check(checks, 'game.players', 0, a2s['players'] if a2s else None)
     check(checks, 'game.bots', 0, a2s['bots'] if a2s else None)
+    check(checks, 'game.maxPlayers', PILOT_CAPACITY, a2s['maxPlayers'] if a2s else None)
+    check_spawns(checks, entries, invocation, a2s)
     return {'checks': checks, 'a2s': a2s, 'invocation': invocation,
             'weaponReceiptSha256': weapon_digest, 'mapReceiptSha256': map_digest}
 

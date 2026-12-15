@@ -14,6 +14,7 @@ from gameplay_pilot_checks import check, require, validate_profile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+SAMPLE_FIELDS = ('game.maxPlayers', 'game.players', 'game.bots', 'teamSpawns.currentMap')
 RUNTIME_PROTOCOL = REPO / 'ops/gameserver/addon_runtime_protocol.py'
 
 
@@ -122,6 +123,7 @@ def make_header(report, expected_cvars):
         + ', build ' + text(engine.get('build')) + ', ' + text(value('mapchangecfgfile')),
         '- Map, time left, players and bots: ' + ', '.join(map(text, (game.get('map'), report.get('timeLeft'),
                                                                     game.get('players'), game.get('bots')))),
+        '- Capacity and Team Spawns: ' + listed(('game.maxPlayers', 'teamSpawns.file.plugin', 'teamSpawns.currentMap')),
         '- Effective gameplay values: ' + listed(expected_cvars),
         '- Healing and refill: ' + listed(('heal.enabled', 'heal.amount', 'ammo.enabled')),
         '- Storage: ' + listed(('preferences.storage', 'preferences.errors', 'stats.storage', 'stats.errors')),
@@ -138,7 +140,10 @@ def preflight(profile, *, first_spawn=False, collect=invoke):
 
     def read_snapshot(role, stage):
         try:
-            return collect(role, profile, expected)
+            snapshot = collect(role, profile, expected)
+            if role == 'game' and any(field not in snapshot['checks'] for field in SAMPLE_FIELDS):
+                raise CollectionUnavailable('invalid-server-response')
+            return snapshot
         except CollectionUnavailable as error:
             collection_errors[stage] = str(error)
             return None
@@ -162,6 +167,8 @@ def preflight(profile, *, first_spawn=False, collect=invoke):
                 stable = None
             else:
                 stable = before == after
+                for field in SAMPLE_FIELDS:
+                    checks[field + '.after'] = after['checks'][field]
             check(checks, 'game.stableDuringSample', True, stable)
     drift = {name: row for name, row in checks.items() if row['observed'] is not None and row['observed'] != row['expected']}
     unavailable = [name for name, row in checks.items() if row['observed'] is None]

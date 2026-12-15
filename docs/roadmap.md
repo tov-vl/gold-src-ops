@@ -1,35 +1,46 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 43822ce](https://github.com/tov-vl/gold-src-ops/tree/43822ce1d04e516143eab61444cb4ecf34634a5d), reviewed on 2026-12-12.
-The immediate goal is to make it easy to join the existing CS 1.6 server and
-find out whether people choose to come back. Keep the control plane reliable
-while testing that proposition.
+Planning baseline - [main at 4df506e](https://github.com/tov-vl/gold-src-ops/tree/4df506eda67ee7f17c078057c5380a7640479794), reviewed on 2026-12-15.
+The next question is what the first player can do while waiting for an
+opponent. Protect the human pilot and the accuracy of public status while
+testing a solo option.
 
 [Project boundaries](project-brief.md) | [Active tasks](backlog.md) |
 [Community sessions](community-growth.md) | [Technical evidence](technical-acceptance.md)
 
 ## 1. Reconcile the release baseline
 
-Completed on 2026-12-12. The installed API and Web matched the accepted
-candidate. [Application v2.132.0](v2.132-archive-trigger-source.md) promoted
-the same images without a new deployment. The [Archive trigger](archive-trigger-publication.md)
-remains a separate component.
+[Team Spawns 0.1.0](team-spawns-0.1.0.md) advertised 32 slots on all five
+maps on the empty public server. The 32-client exercise ran in isolation.
+Performance and balance with 32 people remain open questions.
+[Player storage 0.42.0](round-scoring-0.42.0.md) governs round scoring.
+[Web v2.137.0](v2.137-play-capacity.md) shows the live limit on both
+guides. All three monitored listings showed 32 slots on December 15.
 
 ## 2. Make the first visit easy
 
-The [guide](v2.133-play-guide.md) explains `/rules` and `/timeleft`.
-[Web v2.134.0](v2.134-play-invite.md) added a direct home link, a compact
-connection panel and a way to invite a friend. [Addon 0.41.0](solo-welcome-0.41.0.md)
-added a private Russian or English hint for the first player on an empty
-server. [Web v2.135.0](v2.135-public-links.md) added localized link
-previews and a sitemap for the three public pages in both languages.
-[Web v2.136.0](v2.136-community-site.md) added a labeled test frame and
-put the Steam button before the invitation. [Web v2.137.0](v2.137-play-capacity.md)
-shows capacity only in the live counter after the [32-slot rollout](team-spawns-0.1.0.md).
-During the pilot, note whether
-each player can share the page, join, find the next action and use
-the console fallback if the Steam handoff fails. Measure time to first movement
-separately from the earlier single-client connection timing.
+**While waiting for a second player**
+
+1. **PLAY-0 completed locally.** The updated [server preflight](gameplay-pilot.md#server-preflight-evidence-on-2026-12-15)
+   confirmed 32 slots, both Team Spawns files and the current map marker.
+   Take another fresh sample immediately before PLAY-1.
+2. **BOT-1 completed in isolation.** [The experiment](solo-practice-lab.md)
+   found two delayed objective wins after bot exit and no reliable
+   early encounter. Keep the public server bot-free. PLAY-1 takes
+   priority as soon as both people are available.
+3. **INDEX-1, December 17-19.** Check Google Search Console and Yandex
+   Webmaster for all six localized URLs. Separate sitemap processing,
+   crawling and indexing. This checkpoint is independent of play tests.
+
+**Optional follow-up.** Test an isolated practice round only if solo
+play remains a priority. The return to normal play must leave no active
+objective or score from practice. Separate humans and bots in public
+counts before considering any public trial.
+
+During the pilot, note whether each player can share the page, join,
+find the next action and use the console fallback if the Steam handoff
+fails. Measure time to first movement separately from the earlier
+single-client connection timing.
 
 Run the [first-spawn regression](../tools/client-lab/README.md#first-spawn-with-manual-team-selection)
 when entry changes and the [map-cycle regression](../tools/client-lab/README.md#isolated-map-cycle)
@@ -41,8 +52,8 @@ is a single-client technical baseline.
 ### 3. Observe two people playing
 
 Prioritize this session as soon as two people with independent Steam accounts
-are available and the fresh preflight passes. Neither a new addon release nor
-additional CI samples are prerequisites. Reserve 30-45 minutes for the
+are available and the fresh preflight passes. No new
+addon release or CI timing study is required. Reserve 30-45 minutes for the
 [pilot](gameplay-pilot.md). Use the [Russian participant brief](gameplay-pilot-participants-ru.md)
 and a private copy of the [result form](templates/gameplay-pilot-result.md).
 
@@ -88,9 +99,6 @@ handling and existing ranks unless a reviewed change explicitly revises them.
   failures under the relevant runbook. Preserve old `Unknown` claims and gaps.
 - Keep the existing CI jobs after [three comparable full runs](technical-acceptance.md#ci-timing-after-prs-633-635).
   Revisit container parallelism if the gap to Browser Smoke grows consistently.
-- Before a bot trial decide how to handle bot-only and mixed rosters. The
-  [producer checks](round-ended-producer-engine-acceptance.md) document the
-  existing behavior. Keep the trial separate from human activity evidence.
 - Defer plugin packs, extra modes, paid advantages, cosmetics, economies and
   payments. Review source, license, compatibility, hooks, assets and rollback
   before considering any external plugin.

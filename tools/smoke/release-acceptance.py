@@ -275,8 +275,9 @@ class GameplayPilotTests(unittest.TestCase):
             'engine': {'protocol': 48, 'rehlds': '3.15.0.896-dev', 'build': 4419},
         }
         self.game = {
-            'checks': {'game.players': {'expected': 0, 'observed': 0}},
-            'a2s': {'map': 'de_dust2', 'players': 0, 'bots': 0},
+            'checks': {key: {'expected': val, 'observed': val} for key, val in (
+                ('game.players', 0), ('game.bots', 0), ('game.maxPlayers', 32), ('teamSpawns.currentMap', True))},
+            'a2s': {'map': 'de_dust2', 'players': 0, 'bots': 0, 'maxPlayers': 32},
             'invocation': 'f' * 32,
             'weaponReceiptSha256': 'a' * 64, 'mapReceiptSha256': 'b' * 64,
         }
@@ -388,19 +389,69 @@ class GameplayPilotTests(unittest.TestCase):
                 self.assertNotIn('fixture-private', json.dumps(report))
                 transport.assert_called_once()
 
-    def test_a2s_challenge_projects_the_map_and_counts_only(self):
+    def test_a2s_challenge_projects_capacity_in_both_formats(self):
         fields = b'Fixture\0de_dust2\0cstrike\0Counter-Strike\0'
-        legacy = protocol.HEADER + b'm192.0.2.10:27015\0' + fields + bytes((0, 20, 48, 100, 108, 0, 0, 0, 0))
-        source = protocol.HEADER + b'I\x30' + fields + bytes((10, 0, 0, 20, 0))
         request = protocol.HEADER + b'TSource Engine Query\0'
-        for packet in (legacy, source):
-            with self.subTest(kind=packet[4]), patch.object(pilot_checks.socket, 'socket') as socket:
-                connection = socket.return_value.__enter__.return_value
-                connection.recv.side_effect = [protocol.HEADER + b'ABCD1', packet]
-                self.assertEqual(pilot_checks.game_info(self.profile['acceptance'], fixture.policy.parse_info),
-                                 {'map': 'de_dust2', 'players': 0, 'bots': 0})
-                self.assertEqual([call.args[0] for call in connection.send.call_args_list],
-                                 [request, request + b'BCD1'])
+        for capacity in (4, 32):
+            legacy = protocol.HEADER + b'm192.0.2.10:27015\0' + fields + bytes((0, capacity, 48, 100, 108, 0, 0, 0, 0))
+            source = protocol.HEADER + b'I\x30' + fields + bytes((10, 0, 0, capacity, 0))
+            for packet in (legacy, source):
+                with self.subTest(kind=packet[4], capacity=capacity), patch.object(pilot_checks.socket, 'socket') as sock:
+                    connection = sock.return_value.__enter__.return_value
+                    connection.recv.side_effect = [protocol.HEADER + b'ABCD1', packet]
+                    self.assertEqual(pilot_checks.game_info(self.profile['acceptance'], fixture.policy.parse_info),
+                                     {'map': 'de_dust2', 'players': 0, 'bots': 0, 'maxPlayers': capacity})
+                    self.assertEqual([call.args[0] for call in connection.send.call_args_list],
+                                     [request, request + b'BCD1'])
+
+    def test_block_before_runtime_and_detect_change_after_runtime(self):
+        for field, value in (('game.maxPlayers', 4), ('game.bots', 1), ('teamSpawns.currentMap', None)):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.game)
+                changed['checks'][field]['observed'] = value
+                report = self.collect(self.parse(), changed)
+                self.assertIn('game.stableDuringSample', report['drift'])
+                self.assertEqual(report['checks'][field + '.after']['observed'], value)
+                collect = Mock(return_value=changed)
+                report = pilot.preflight(self.profile, collect=collect)
+                self.assertEqual(report['result'], 'unavailable' if value is None else 'drift')
+                collect.assert_called_once()
+
+    def test_missing_capacity_row_is_unavailable_in_either_snapshot(self):
+        partial = copy.deepcopy(self.game)
+        del partial['checks']['game.maxPlayers']
+        before = Mock(return_value=partial)
+        report = pilot.preflight(self.profile, collect=before)
+        before.assert_called_once()
+        self.assertEqual(report['result'], 'unavailable')
+        self.assertEqual(report['collectionErrors'], {'game.before': 'invalid-server-response'})
+        report = self.collect(self.parse(), partial)
+        self.assertEqual(report['result'], 'unavailable')
+        self.assertEqual(report['collectionErrors'], {'game.after': 'invalid-server-response'})
+
+    def test_only_one_current_map_signal_for_current_invocation(self):
+        boundary = b'Executing ReGameDLL Configuration File\n'
+        skip = b'TEAM_SPAWNS skipped\n'
+        train = b'TEAM_SPAWNS map=de_train original=12 per_team=21 added=18\n'
+        for map_name, data, expected in (
+                ('de_train', boundary + train, True), ('de_dust2', boundary + skip, True),
+                ('de_train', boundary + skip, False), ('de_train', boundary + train.replace(b'18', b'16'), False),
+                ('de_train', train, None), ('de_train', boundary + train + boundary, None),
+                ('de_train', boundary + train + train, None), ('de_nuke', boundary + train, False)):
+            with self.subTest(data=data), patch.object(pilot_checks, 'run', return_value=data) as run:
+                result = pilot_checks.observed(lambda: pilot_checks.current_activation('a' * 32, map_name))
+                self.assertIs(result, expected)
+                self.assertIn('_SYSTEMD_INVOCATION_ID=' + 'a' * 32, run.call_args.args[0])
+
+    def test_team_spawns_needs_matching_baseline_and_files(self):
+        checks = {}
+        entries = {str(pilot_checks.AMXX / relative): pin for relative, pin in pilot_checks.SPAWN_FILES.values()}
+        with patch.object(pilot_checks, 'trusted', side_effect=[b'wrong', FileNotFoundError()]):
+            pilot_checks.check_spawns(checks, entries, None, self.game['a2s'])
+        self.assertNotEqual(checks['teamSpawns.file.plugin']['observed'], checks['teamSpawns.file.plugin']['expected'])
+        self.assertIsNone(checks['teamSpawns.file.loader']['observed'])
+        self.assertIsNone(checks['teamSpawns.currentMap']['observed'])
+        self.assertEqual(checks['teamSpawns.baseline.plugin']['observed'], checks['teamSpawns.file.plugin']['expected'])
 
     def test_profile_must_match_exact_reviewed_bytes(self):
         with tempfile.TemporaryDirectory() as item:
