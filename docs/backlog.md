@@ -50,6 +50,11 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ## Current Status
 
+- **32 slots verified on 2026-12-15.** [Team Spawns 0.1.0](team-spawns-0.1.0.md)
+  passed the five-map rotation on an empty public server. The live counter
+  showed 32 slots. Remove the stale four-slot label from both languages
+  on `/play` and check that the heading and live status agree.
+
 - **Player outreach prepared on 2026-12-14.** The [comparison](community-benchmark-ru.md)
   covers 18 server listings. The [invitation kit](community-outreach-ru.md)
   starts with one volunteer for PLAY-1. [Web v2.136.0](v2.136-community-site.md)
