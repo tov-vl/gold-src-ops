@@ -1,6 +1,6 @@
 # GoldSrcOps Team Spawns 0.1.0
 
-Local prototype for a 32-slot dedicated server. It adds standard team start
+Tested sample for a 32-slot dedicated server. It adds standard team start
 entities at map initialization. ReGameDLL retains team selection, round starts,
 balancing and respawns. The plugin does not change any cvars, player state or
 BSP files. Other slot counts and maps outside the four profiles are skipped.
@@ -42,8 +42,8 @@ use the supplied include paths, which can change the binary hash.
 
 ```sh
 python3 -B tools/smoke/test-team-spawn-cycle.py
-(cd samples/amxmodx-team-spawns && amxxpc goldsrcops_team_spawns.sma -i"$AMXX_INCLUDE" -i"$REAPI_INCLUDE" -o"$OUT/goldsrcops_team_spawns.amxx")
-(cd tools/smoke && amxxpc amxx-team-spawns.sma -i"$AMXX_INCLUDE" -i"$REAPI_INCLUDE" -o"$OUT/amxx-team-spawns.amxx")
+(cd samples/amxmodx-team-spawns && amxxpc goldsrcops_team_spawns.sma -E -d1 -i"$AMXX_INCLUDE" -i"$REAPI_INCLUDE" -o"$OUT/goldsrcops_team_spawns.amxx")
+(cd tools/smoke && amxxpc amxx-team-spawns.sma -E -d1 -i"$AMXX_INCLUDE" -i"$REAPI_INCLUDE" -o"$OUT/amxx-team-spawns.amxx")
 ```
 
 Use absolute paths for the variables and an existing empty output directory.
@@ -73,14 +73,54 @@ eight units per client. Success ends with TEAM_SPAWN_CYCLE_OK after a clean
 exit and unchanged map hashes. Fake clients are recreated after level changes.
 Live Steam session continuity and real network load remain untested.
 
-## Release boundary
+## Reproducible test package
 
-The Map Menu Compile job builds both binaries with the pinned compiler and
-runs the transcript tests. The full five-map rotation runs separately in the
-offline lab. This sample is outside the deployed profile. Package only
-goldsrcops_team_spawns.amxx with its version and checksums for a future
-reviewed rollout. Keep the fixture and its server command confined to the lab.
-Before raising the public slot limit, verify the expected BSPs, capacity,
-plugin order and registration markers on each map. Record the previous slot
-limit and plugin list. Rollback restores both and restarts the server so
-temporary entities cannot survive the change.
+On Windows with the pinned map menu toolchain cache already populated, use a
+new output path. The build compares two compilations of each binary with
+warnings as errors and runtime checks enabled. The packer pins the reviewed
+plugin digest and emits a fixed-order ZIP with the plugin, a dedicated
+loader and a manifest. The test fixture and its server command stay in the lab.
+
+```powershell
+./tools/smoke/amxx-team-spawns.ps1 -CacheDirectory $cache
+python -I -B ops/gameserver/team_spawn_package.py "$cache/team-spawns/goldsrcops_team_spawns.amxx" "$out/team-spawns.zip"
+```
+
+The Map Menu Compile job retains the unsigned test package for seven days.
+Compare the downloaded inner ZIP with a clean build. Review any binary or map
+hash change before updating the pins. The full five-map rotation runs separately
+in the offline lab. Run the file transition and journal tests on Linux with
+`python3 -I -B tools/smoke/test-team-spawn-install.py`. They exercise temporary
+roots and stub the host checks. With systemd-analyze present the tests also
+verify the unit syntax.
+
+## Host preparation and rollback
+
+This overlay requires a separate reviewed R3 rollout. The
+[installer](../../ops/gameserver/team-spawn-install.py) stages files only.
+It leaves the original four-slot unit, freeze time, game rules and vault
+contents intact. Use the reviewed root-owned operations bundle with its
+sibling guards and Python modules through the prepared SSH operator and sudo.
+
+1. Freeze the independently verified ZIP, original service unit and original
+   backup baseline SHA-256 values. Each action takes the same arguments
+   `--package <absolute-root-owned-zip> --package-sha256 <zip> --unit-sha256 <unit> --baseline-sha256 <original>`.
+   Use `python3 -I -B team-spawn-install.py plan` with these arguments while
+   the service is running. Inspect the effective unit and all drop-ins,
+   plugin order, map rotation and spare capacity. Confirm a recoverable backup.
+2. Confirm zero players, close admission and stop the service. Run `install`
+   with the frozen arguments. It records both baselines, adds the plugin,
+   loader and startup checksums, extends the backup baseline and writes the
+   32-slot override last. The startup condition checks both payload files,
+   the map cycle, profile and five BSPs before the engine starts.
+3. Reload systemd, verify the effective start command and existing guards,
+   start the service and check the slot limit independently via A2S. Check
+   plugin status, registration counts on the four extended maps, the expected
+   skip on de_dust2, player storage and telemetry before opening admission.
+4. For a completed install that fails acceptance, stop the service and run
+   `rollback` with the original arguments. It verifies all four added files,
+   removes the override first and restores the exact original baseline.
+   Reload systemd, start and confirm four slots and the original checksums.
+   If a transition was interrupted or files drifted, keep admission closed
+   and reconcile the pending record, journal and actual files before any
+   further action. Never rerun a partially completed transition blindly.

@@ -17,7 +17,7 @@ $reApi = '../reapi-5.24.0.300/addons/amxmodx/scripting/include'
 $output = Join-Path $cache 'team-spawns'
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 
-# Compile from the same layout on every runner so debug paths stay relative.
+# Use runtime checks without the non-deterministic debug section (-d1).
 $sample = Join-Path $PSScriptRoot '../../samples/amxmodx-team-spawns'
 Copy-Item -LiteralPath (Join-Path $sample 'team_spawn_points.inc') -Destination $output
 Copy-Item -LiteralPath (Join-Path $sample 'goldsrcops_team_spawns.sma') -Destination $output
@@ -27,11 +27,15 @@ function Build-SpawnPlugin([string]$Name) {
     $binary = Join-Path $output "$Name.amxx"
     Push-Location -LiteralPath $output
     try {
-        & "$tools/amxxpc.exe" "$Name.sma" '-i../amxx-1.10.0.5481/addons/amxmodx/scripting/include' "-i$reApi" "-o$binary" -E
-        if ($LASTEXITCODE -ne 0 -or (Get-Item -LiteralPath $binary).Length -eq 0) {
-            throw "Team spawn compilation failed for $Name."
+        $hashes = foreach ($target in @($binary, "$output/$Name.check.amxx")) {
+            & "$tools/amxxpc.exe" "$Name.sma" '-i../amxx-1.10.0.5481/addons/amxmodx/scripting/include' "-i$reApi" "-o$target" -E -d1 | Out-Host
+            if ($LASTEXITCODE -ne 0 -or (Get-Item -LiteralPath $target).Length -eq 0) {
+                throw "Team spawn compilation failed for $Name."
+            }
+            Get-FileHash -LiteralPath $target -Algorithm SHA256
         }
-        Get-FileHash -LiteralPath $binary -Algorithm SHA256
+        if ($hashes[0].Hash -cne $hashes[1].Hash) { throw "Non-reproducible build for $Name." }
+        $hashes[0]
     }
     finally {
         Pop-Location

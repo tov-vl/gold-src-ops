@@ -296,7 +296,7 @@ $addonSteps = @{
     quality = @('Checkout', 'Validate CI release fast path', 'Confirm addon-only fast path', 'Validate changed documentation')
     container = @('Confirm addon-only fast path', 'Checkout', 'Validate weapon-selection addon installation, upgrade and toggle', 'Validate gameplay runtime script syntax', 'Download gameplay fixtures', 'Download native storage module', 'Verify native storage source and binary identity', 'Cache verified gameplay archives', 'Verify real engine failure rejection', 'Validate player-data crash evidence contract', 'Accept player-data process crash and negative control', 'Accept addon commit failure handling and bounded wall time', 'Retain gameplay engine diagnostics', 'Validate map-menu addon installation, removal and rollback')
     browser = @('Confirm addon-only fast path')
-    compile = @('Checkout', 'Compile map menu and isolated fixture with pinned toolchain', 'Compile weapon addon and gameplay fixtures, verify package', 'Compile team spawns and test the rotation verifier', 'Package gameplay fixtures', 'Upload gameplay fixtures')
+    compile = @('Checkout', 'Compile map menu and isolated fixture with pinned toolchain', 'Compile weapon addon and gameplay fixtures, verify package', 'Compile team spawns and test the rotation verifier', 'Retain team spawn package', 'Package gameplay fixtures', 'Upload gameplay fixtures')
     native = @('Checkout', 'Build and verify isolated native storage', 'Identify module artifact', 'Verify both closed-vault backup compatibility directions', 'Retain verified module and corresponding source', 'Retain native diagnostics')
 }
 foreach ($mode in @('addon-only', 'docs-only', 'stable-promotion', 'full')) {
