@@ -9,7 +9,7 @@ public sealed partial class BrowserTokenBoundaryTests
     public async Task Empty_server_offers_only_the_localized_play_link_and_a_manual_fallback()
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory(
-            serverJoinResponse: PlayServer("online") with { Name = "GoldSrcOps Public CS 1.6", Players = 0, MaxPlayers = 4 });
+            serverJoinResponse: PlayServer("online") with { Name = "GoldSrcOps Public CS 1.6", Players = 0, MaxPlayers = 32 });
         factory.StartServer();
         var origin = factory.ClientOptions.BaseAddress;
         foreach (var language in new[] { "ru", "en" })
@@ -18,6 +18,8 @@ public sealed partial class BrowserTokenBoundaryTests
             var target = new Uri(origin, english ? "/play?lang=en" : "/play").AbsoluteUri;
             await Page.GotoAsync(new Uri(origin, $"/play?lang={language}&ref=ignored#unused").AbsoluteUri);
             await Expect(Page.Locator("#join-title")).ToHaveTextAsync("GoldSrcOps Fast Re-entry");
+            await Expect(Page.Locator(".play-intro .eyebrow")).ToHaveTextAsync("Counter-Strike 1.6");
+            await Expect(Page.Locator(".join-panel__facts")).ToContainTextAsync("0 / 32");
             var copy = Page.Locator("[data-copy-invite]");
             foreach (var width in new[] { 320, 390, 1440 })
             {

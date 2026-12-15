@@ -4,7 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="PlayTitle" xml:space="preserve"><value>Play CS 1.6 on GoldSrcOps - fast respawns and ranks</value></data>
   <data name="PlayDescription" xml:space="preserve"><value>Play with friends or against them. Fast respawns, familiar maps, personal stats and ranks. Check open slots and join through Steam.</value></data>
-  <data name="PilotServer" xml:space="preserve"><value>4 slots</value></data>
   <data name="PlayHeading" xml:space="preserve"><value>Fast-paced CS 1.6</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>No players yet. Invite a friend.</value></data>
   <data name="OpenOnPc" xml:space="preserve"><value>Open this page on a PC with Steam.</value></data>
