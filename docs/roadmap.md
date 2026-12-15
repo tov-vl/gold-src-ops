@@ -24,7 +24,9 @@ added a private Russian or English hint for the first player on an empty
 server. [Web v2.135.0](v2.135-public-links.md) added localized link
 previews and a sitemap for the three public pages in both languages.
 [Web v2.136.0](v2.136-community-site.md) added a labeled test frame and
-put the Steam button before the invitation. During the pilot, note whether
+put the Steam button before the invitation. [Web v2.137.0](v2.137-play-capacity.md)
+shows capacity only in the live counter after the [32-slot rollout](team-spawns-0.1.0.md).
+During the pilot, note whether
 each player can share the page, join, find the next action and use
 the console fallback if the Steam handoff fails. Measure time to first movement
 separately from the earlier single-client connection timing.
