@@ -392,6 +392,13 @@ jobs:
           ./tools/smoke/weapon-selection-package.ps1 -CacheDirectory $cache -OutputDirectory (Join-Path $env:RUNNER_TEMP 'weapon-addon') -Target game-host-addon
           ./tools/smoke/weapon-selection-package.ps1 -CacheDirectory $cache -OutputDirectory (Join-Path $env:RUNNER_TEMP 'weapon-lookup-addon') -Target game-host-addon -EnablePlayerLookup
 
+      - name: Compile team spawns and test the rotation verifier
+        if: ${{ needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' }}
+        shell: pwsh
+        run: |
+          ./tools/smoke/amxx-team-spawns.ps1 -CacheDirectory (Join-Path $env:RUNNER_TEMP 'map-menu-toolchain')
+          python -B tools/smoke/test-team-spawn-cycle.py
+
       - name: Compile reproducible client lab helper
         if: needs.change-scope.outputs.docs_only != 'true' && needs.change-scope.outputs.stable_promotion != 'true' && needs.change-scope.outputs.addon_only != 'true'
         shell: pwsh
