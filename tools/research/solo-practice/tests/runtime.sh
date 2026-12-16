@@ -16,18 +16,27 @@ mkdir -p "$HOME/.steam/sdk32"
 cp steamclient.so "$HOME/.steam/sdk32/"
 amxx=cstrike/addons/amxmodx
 export LD_LIBRARY_PATH="$PWD"
+cp -R /inputs/reapi/addons/amxmodx/scripting/include/. "$amxx/scripting/include/"
 cp /inputs/goldsrcops-practice.txt "$amxx/data/lang/"
 (
     cd "$amxx/scripting"
     export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$PWD"
     chmod +x amxxpc
-    cp /inputs/guidance-test.sma .
-    cp /inputs/practice-visuals.inc include/
+    cp /inputs/feedback-tests.inc /inputs/guidance-test.sma /inputs/controller-test.sma /inputs/host-test.sma .
+    cp /inputs/practice-*.inc /inputs/goldsrcops-process-storage.inc /inputs/goldsrcops_weapon_selection.sma include/
+    ./amxxpc host-test.sma -iinclude -o../plugins/host-test.amxx -E
     ./amxxpc guidance-test.sma -iinclude -o../plugins/guidance-test.amxx -E
+    ./amxxpc controller-test.sma -iinclude -o../plugins/controller-test.amxx -E
 )
 printf 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so\n' > cstrike/addons/metamod/plugins.ini
 printf 'fakemeta\n' > "$amxx/configs/modules.ini"
-printf 'guidance-test.amxx\n' > "$amxx/configs/plugins.ini"
+printf 'guidance-test.amxx\ncontroller-test.amxx\n' > "$amxx/configs/plugins.ini"
+if [[ -f /inputs/nvault_amxx_i386.so ]]; then
+    cp /inputs/reapi/addons/amxmodx/modules/reapi_amxx_i386.so /inputs/nvault_amxx_i386.so "$amxx/modules/"
+    cp /inputs/goldsrcops-player-menu.txt "$amxx/data/lang/"
+    printf 'reapi\nnvault\n' >> "$amxx/configs/modules.ini"
+    printf 'host-test.amxx\n' >> "$amxx/configs/plugins.ini"
+fi
 sed -i 's|^gamedll_linux .*|gamedll_linux "addons/metamod/metamod_i386.so"|' cstrike/liblist.gam
 printf 'sv_lan 1\nsv_allowdownload 0\nsv_allowupload 0\n' > cstrike/server.cfg
 chmod +x hlds_linux
@@ -36,7 +45,7 @@ exec 3<>/tmp/practice-console
 log=/tmp/practice.log
 trap 'cat "$log"' EXIT
 ./hlds_linux -norestart -nobreakpad -insecure -game cstrike -console -strictportbind \
-    +ip 127.0.0.1 -port 27025 +sv_lan 1 +maxplayers 8 +map de_dust2 <&3 > "$log" 2>&1 &
+    +ip 127.0.0.1 -port 27025 +sv_lan 1 +maxplayers 32 +map de_dust2 <&3 > "$log" 2>&1 &
 pid=$!
 
 # +quit at process startup can race AMXX command registration.
@@ -51,5 +60,14 @@ printf 'echo PRACTICE_CONSOLE_READY\n' >&3
 wait_for 'PRACTICE_CONSOLE_READY'
 printf 'test_practice_guidance\n' >&3
 wait_for 'PRACTICE_GUIDANCE='
+printf 'test_practice_controller\n' >&3
+wait_for 'PRACTICE_CONTROLLER='
+printf 'test_practice_feedback\n' >&3
+wait_for 'PRACTICE_FEEDBACK='
+if [[ -f /inputs/nvault_amxx_i386.so ]]; then
+    wait_for 'PRACTICE_HOST ready=1'
+    printf 'test_practice_host\n' >&3
+    wait_for 'PRACTICE_HOST_TEST='
+fi
 printf 'quit\n' >&3
 wait "$pid"

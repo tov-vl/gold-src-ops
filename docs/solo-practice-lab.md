@@ -105,10 +105,10 @@ passes only occupied and maximum counts to the
 show `2 / 32` for both cases. This was a code review, without connecting
 the public site to the lab.
 
-If solo play remains a priority, test a separate practice round with
-objectives and progression isolated. Require a clean handoff, useful
-contact time, explicit human/bot counts and a review of directory rules
-before considering public use. No public trial is proposed.
+The [separate practice round](#bot-17---practice-lifecycle) below addresses
+handoff in isolation. Useful contact time, explicit human and bot counts
+and a review of directory rules still matter before considering public
+use. No public trial is proposed.
 
 ## BOT-12 - Practice guidance
 
@@ -125,3 +125,78 @@ practice ended. At the configured hold and fade, the block would expire
 0.52 s after exit on Dust2 and 0.48 s on Train, before the next message
 in both cases. These are server-clock estimates. No new client frames
 were captured. This test provides no evidence for PLAY-1.
+
+## BOT-17 - Practice lifecycle
+
+On 2026-12-16 the BOT-13 through BOT-16 handoff and shutdown logic moved
+into a [lab-only module](../tools/research/solo-practice/README.md).
+The early five-map decision still stands. This experiment covers Dust2
+and Train with fresh disposable storage. The public profile stays bot-free.
+
+The controller owns one practice pair at a time. It checks connection
+serials, leaves team choice to the player and blocks scoring through bot
+departure and the round restart. It cancels only its own timer. A roster
+change can arrive before the next frame, during bot departure or just
+before the round hook. Tests cover each ordering, including a replacement
+timer that must neither be cancelled nor counted as a practice reset.
+
+The repository fixtures ran on the local engine with 272 guidance checks,
+702 lifecycle checks and 20 host checks. The host fixture exercises the
+real player storage death handler and GameDLL clock on an empty server.
+Five controlled faults in disposable copies all failed their expected
+checks. See [local commands](../tools/research/solo-practice/README.md#run-the-regression-suite).
+
+A separate engine experiment used simulated participants, YaPB 4.4.957
+and the same controller and round adapter. These results require private
+lab inputs beyond the repository fixtures.
+
+| Scenario | Local evidence |
+| --- | --- |
+| BOT-13 and BOT-15 | 90 roster runs across 31 scenarios, including 28 reversed assignments. Covered team selection, owner departure, session replacement and a third arrival. |
+| BOT-14 | 58 cycles in 12 runs. Checked slot reuse, ordinary scoring and independent readback of disposable player records. |
+| BOT-16 | 95 transitions in 85 runs. Four used the full 25-minute limit. The other 91 shortened the limit and kept the native intermission. 37 reloaded the same map name. |
+| Cleanup | No stale state or new hints across 92,622 observed server frames after closure. The controller removed 15 owned timers and preserved eight native countdowns. Each map series finished with one ordinary scoring control. |
+
+In three Train attempts, two separately queued commands landed on
+neighboring frames, 10.05-10.46 ms apart. They were checked separately
+for session continuity and excluded from the simultaneous case. Sending
+each departure and replacement in one command buffer produced two
+same-frame refills under the original 10 ms limit.
+
+## BOT-18 - One LAN client across maps
+
+On 2026-12-17 one OpenGL client followed the native Train-to-Dust2
+rotation in one process with a shortened map limit. The Russian hints
+and boundary were gone at the first sample 1.708 s after Train ended.
+Dust2 started with no bot, then admitted one new bot. The English hints
+and boundary were gone at the first sample 1.666 s after the ordinary
+round resumed. The server confirmed movement and unchanged team and
+score. The Train chat incorrectly reported inactivity after just 2.134 s.
+
+## BOT-19 - End feedback
+
+The [scene feedback module](../tools/research/solo-practice/README.md#end-feedback)
+now separates map shutdown from the 9 s wait deadline. Shutdown has
+priority until the result is delivered. It keeps the cleanup and
+diagnostic signal and sends no closing chat. On the same map the
+original participant receives one idle message after an inactive wait.
+
+Two local engine runs reproduced the original issue in Russian and
+English. Two corrected runs reversed the locales between runs. Each
+used one stationary synthetic participant per map and YaPB. Train
+ended through the game clock. Dust2 ran the full wait in real time.
+The test captured formatted chat at the server output.
+
+| Exit | Russian | English |
+| --- | --- | --- |
+| Train intermission | `map_end`, zero closing messages | `map_end`, zero closing messages |
+| Dust2 inactivity | `idle`, one message after 9.044 s | `idle`, one message after 9.057 s |
+
+Both corrected cycles cleared the zone, returned to ordinary play
+with zero scores on Dust2 and ended with no exported events. The
+[repository suites](../tools/research/solo-practice/README.md#run-the-regression-suite)
+passed 272 guidance, 702 controller, 246 feedback and 20 host checks.
+Nine deliberate faults in temporary copies were detected. The build
+without the fixture also passed an empty two-map startup and shutdown
+check. BOT-19 did not repeat the live OpenGL observation. Neither run
+establishes PLAY-1 acceptance or changes the public profile.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile the guidance fixture and run it with cached Engine Smoke assets only."""
+"""Compile the solo practice fixtures and run them with cached Engine Smoke assets only."""
 import argparse
 import json
 from pathlib import Path
@@ -13,11 +13,14 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ENGINE = runpy.run_path(str(HERE.parents[2] / 'smoke' / 'engine-ci.py'))
 
+# Stable player storage 0.42.0 and its byte-identical rc.1 (docs/round-scoring-0.42.0.md).
+STORAGE_SHA256 = '7fc2a0310e6e01ce710312f1b3508e6dc0a9b21cdc7a1ee8ec604c595208d6b6'
 
-def run(cache, steam_client, work):
+
+def run(cache, steam_client, work, player_storage):
     lock = json.loads(ENGINE['LOCK'].read_bytes())
     for asset in lock['assets']:
-        if asset['directory'] not in {'rehlds', 'regamedll', 'metamod', 'amxx', 'cstrike'}:
+        if asset['directory'] not in {'rehlds', 'regamedll', 'metamod', 'amxx', 'cstrike', 'reapi'}:
             continue
         path = cache / asset['name']
         ENGINE['verify'](path, asset['sha256'])
@@ -31,7 +34,20 @@ def run(cache, steam_client, work):
             shutil.copyfile(path, work / (asset['directory'] + '.tar.gz'))
     ENGINE['verify'](steam_client, lock['images']['steam']['sha256'])
     shutil.copyfile(steam_client, work / 'steamclient.so')
-    for source in (HERE / 'runtime.sh', HERE / 'guidance-test.sma',
+    suites = ['PRACTICE_GUIDANCE', 'PRACTICE_CONTROLLER', 'PRACTICE_FEEDBACK']
+    if player_storage is not None:
+        ENGINE['verify'](player_storage, STORAGE_SHA256)
+        with zipfile.ZipFile(player_storage) as archive:
+            for entry in ('modules/nvault_amxx_i386.so', 'data/lang/goldsrcops-player-menu.txt'):
+                (work / Path(entry).name).write_bytes(archive.read('pair/cstrike/addons/amxmodx/' + entry))
+        suites.append('PRACTICE_HOST_TEST')
+    storage = HERE.parents[3] / 'samples' / 'amxmodx-weapon-selection'
+    for source in (HERE / 'host-test.sma', storage / 'goldsrcops_weapon_selection.sma',
+                   storage / 'goldsrcops-process-storage.inc', HERE.parent / 'controller' / 'practice-host.inc',
+                   HERE.parent / 'controller' / 'practice-round.inc',
+                   HERE / 'runtime.sh', HERE / 'guidance-test.sma', HERE / 'controller-test.sma',
+                   HERE.parent / 'controller' / 'practice-controller.inc',
+                   HERE.parent / 'controller' / 'practice-feedback.inc', HERE / 'feedback-tests.inc',
                    HERE.parent / 'practice-visuals.inc', HERE.parent / 'goldsrcops-practice.txt'):
         shutil.copyfile(source, work / source.name)
 
@@ -45,22 +61,28 @@ def run(cache, steam_client, work):
     log = result.stdout.decode('utf-8', errors='replace').replace('\r', '')
     try:
         result.check_returncode()
-        ENGINE['validate_log'](log, 'PRACTICE_GUIDANCE')
-        markers = [line for line in log.splitlines() if line.startswith('PRACTICE_GUIDANCE=')]
-        if len(markers) != 1 or not re.fullmatch(r'PRACTICE_GUIDANCE=passed failures=0 checks=[1-9]\d*', markers[0]):
-            raise ValueError('Expected exactly one completed practice suite')
+        reports = []
+        for suite in suites:
+            ENGINE['validate_log'](log, suite)
+            markers = [line for line in log.splitlines() if line.startswith(suite + '=')]
+            if len(markers) != 1 or not re.fullmatch(suite + r'=passed failures=0 checks=[1-9]\d*', markers[0]):
+                raise ValueError(f'Expected exactly one completed practice suite for {suite}')
+            reports.append(markers[0])
         if re.search(r'ML_LANGNOTFOUND|Native error|Host_Error|FATAL ERROR', log, re.I):
             raise ValueError('Engine or localization error')
     except (ValueError, subprocess.CalledProcessError):
         print(log)
         raise
-    print(markers[0])
+    print(*reports, sep='\n')
+    if player_storage is None:
+        print('Host compiled only. Supply --player-storage to run the nVault integration test.')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--steam-client', type=Path, required=True)
+    parser.add_argument('--player-storage', type=Path, help='Also run host tests with the verified 0.42.0 ZIP')
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix='practice-guidance-') as temporary:
-        run(args.cache, args.steam_client, Path(temporary).resolve())
+    with tempfile.TemporaryDirectory(prefix='solo-practice-') as temporary:
+        run(args.cache, args.steam_client, Path(temporary).resolve(), args.player_storage)
