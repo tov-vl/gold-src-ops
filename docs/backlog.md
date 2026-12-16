@@ -41,6 +41,9 @@ retains the previous backlog by revision. See the [release index](release-index.
   never counts as human pilot evidence. Require explicit human, bot and
   free-slot counts and review directory rules before any public trial.
   Keep the live profile unchanged.
+- **BOT-12 - [Practice guidance](solo-practice-lab.md#bot-12---practice-guidance) verified in isolation.**
+  Regression tests cover the compact RU/EN hints and their removal on exit.
+  The lab change leaves the public profile unchanged.
 - **INDEX-1 - Review discovery on December 17-19.** Record the state of
   each URL in both consoles, including unknowns. Investigate specific
   access, canonical or indexing exclusions. Do not equate submission with
