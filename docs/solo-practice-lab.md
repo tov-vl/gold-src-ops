@@ -109,3 +109,19 @@ If solo play remains a priority, test a separate practice round with
 objectives and progression isolated. Require a clean handoff, useful
 contact time, explicit human/bot counts and a review of directory rules
 before considering public use. No public trial is proposed.
+
+## BOT-12 - Practice guidance
+
+On 2026-12-16 the [isolated module and tests](../tools/research/solo-practice/README.md)
+adopted the two compact lines at 8% from the left and 63% from the top.
+The earlier OpenGL comparison at 1920 x 1200 favored this offset on the
+edge of the bright Train cloud. Both offsets were legible on the sampled
+Dust2 wall. The bright center of the cloud remains a difficult background.
+
+The controller sent no hints on an empty server. With a synthetic
+participant it issued the English block on Dust2 and the Russian block
+on Train. A separate trace recorded 16 calls per map and none after
+practice ended. At the configured hold and fade, the block would expire
+0.52 s after exit on Dust2 and 0.48 s on Train, before the next message
+in both cases. These are server-clock estimates. No new client frames
+were captured. This test provides no evidence for PLAY-1.

@@ -1,0 +1,30 @@
+[ru]
+PR_ZONE = Без рейтинга
+PR_RAIL = Голубые линии - граница
+PR_HELP = Тренировка с ботом не влияет на ранг. Когда зайдет второй игрок, начнется обычный раунд.
+PR_END = Тренировка завершена. Границы сняты.
+PR_NEAR = Граница зоны. Вернитесь к центру.
+
+B6_FALL = Тренировка завершена после первой гибели. Вы вернулись в обычный раунд.
+B6_IDLE = Тренировка закончилась без движения. В следующий раз сделайте шаг.
+B6_MISSED = Тренировка окончена. Бот пропал из виду. Держите его в поле зрения 2,5 с.
+B6_TIME = Время упражнения вышло. Вы вернулись в обычный раунд.
+B6_ABORT = Тренировка прервана. Вы вернулись в обычный раунд.
+B6_CLOSE = Тренировка окончена. В следующий раз оставьте больше места до бота.
+PR_LOOK = Бот пропал из виду
+PR_RETRY = Держите бота в поле зрения 2,5 с
+
+[en]
+PR_ZONE = Unranked practice
+PR_RAIL = Blue boundary lines
+PR_HELP = Bot practice does not affect your rank. A normal round starts when another player joins.
+PR_END = Practice over. The boundary is gone.
+PR_NEAR = Zone boundary. Move back toward the center.
+B6_FALL = Practice ended after your first death. Back to normal play.
+B6_IDLE = Practice ended because you stood still. Take a step next time.
+B6_MISSED = Practice over. The bot went out of sight. Keep it in view for 2.5 seconds.
+B6_TIME = Practice time is up. Back to normal play.
+B6_ABORT = Practice interrupted. Back to normal play.
+B6_CLOSE = Practice ended. Leave some space between you and the bot next time.
+PR_LOOK = Bot out of sight
+PR_RETRY = Keep it in view for 2.5 seconds
