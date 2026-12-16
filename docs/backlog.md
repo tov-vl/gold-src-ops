@@ -34,7 +34,7 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **BOT-1 - Lab decision recorded.** [Five-map results](solo-practice-lab.md)
   rule out adding a bot to the public round as tested. The bot can leave
   before the objective verdict. Public occupancy also omits bot identity.
-- **BOT-2 - Optional isolated follow-up.** Measure time to a playable
+- **BOT-2 - Isolated follow-up.** Measure time to a playable
   encounter with a moving participant. Test a separate practice round
   with no carry-over of objectives, votes or progression. A second
   participant must keep their connection and team. Verify that practice
@@ -44,6 +44,16 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **BOT-12 - [Practice guidance](solo-practice-lab.md#bot-12---practice-guidance) verified in isolation.**
   Regression tests cover the compact RU/EN hints and their removal on exit.
   The lab change leaves the public profile unchanged.
+- **BOT-17 - [Practice lifecycle](solo-practice-lab.md#bot-17---practice-lifecycle) verified in isolation.**
+  The research module covers guest handoff, repeated cycles, owner changes
+  and map cleanup. The 95 map transitions used simulated participants.
+- **BOT-18 - [One private client across maps](solo-practice-lab.md#bot-18---one-lan-client-across-maps) verified.**
+  Train-to-Dust2 re-entry, OpenGL hint expiry and movement passed.
+  Map shutdown triggered a false inactivity message.
+- **BOT-19 - [End feedback](solo-practice-lab.md#bot-19---end-feedback) corrected in isolation.**
+  Map shutdown is silent. Actual inactivity sends one message in the
+  selected language. RU and EN passed with a synthetic participant.
+  PLAY-1 remains open and the public profile stays bot-free.
 - **INDEX-1 - Review discovery on December 17-19.** Record the state of
   each URL in both consoles, including unknowns. Investigate specific
   access, canonical or indexing exclusions. Do not equate submission with
