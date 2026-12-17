@@ -9,6 +9,8 @@ new bool:alive[MAX_PLAYERS + 1], bool:admissible, bool:zone, bool:available, boo
 new Float:deadline, Float:clockTime;
 new bool:verdict, bool:running;
 new quota, tasks, opens, closes, admissions, refunds, matches, recounts, cleanups, signals;
+new releases, freshRounds;
+new bool:selection, bool:sceneBusy;
 new checks, failures;
 
 #define is_user_connected(%1) (sessions[%1] > 0)
@@ -24,6 +26,7 @@ new checks, failures;
 #undef get_playersnum
 
 #include "feedback-tests.inc"
+#include "stop-tests.inc"
 
 public plugin_init()
 {
@@ -31,6 +34,7 @@ public plugin_init()
     register_srvcmd("test_practice_controller", "RunControllerTests");
     if (register_dictionary("goldsrcops-practice.txt") == 0) { set_fail_state("Missing practice dictionary"); }
     register_srvcmd("test_practice_feedback", "RunFeedbackTests");
+    register_srvcmd("test_practice_stop", "RunStopTests");
 }
 
 Check(bool:ok, const why[])
@@ -56,6 +60,9 @@ Float:PracticeDeadline() { return deadline; }
 PracticeSetDeadline(Float:value) { deadline = value; }
 bool:PracticeReady(id) { return alive[id] && admissible; }
 bool:PracticeProfileAvailable() { return available && quota == 0; }
+PracticeQuota() { return quota; }
+bool:PracticeSelectionClear(id) { return actor[id] && !selection; }
+bool:PracticeSceneClean() { return !zone && !sceneBusy; }
 
 PracticeCaptureProfile(id)
 {
@@ -64,7 +71,7 @@ PracticeCaptureProfile(id)
     quota = 1;
 }
 
-PracticeReleaseBot() { quota = 0; }
+PracticeReleaseBot() { releases++; quota = 0; }
 PracticeRestoreMenus() { Check(!quota && !zone && practiceGate, "early menu restore"); }
 PracticeRestoreProfile() { PracticeRestoreMenus(); }
 PracticeCheckTeams()
@@ -99,7 +106,7 @@ PracticeSignal(kind, id)
 {
     #pragma unused id
     signals++;
-    if (kind == PracticeFresh) { Check(PracticeMayScore(), "score still blocked after restart"); }
+    if (kind == PracticeFresh) { freshRounds++; Check(PracticeMayScore(), "score still blocked after restart"); }
     if (kind == PracticeEnded) { Check(!PracticeMayScore(), "scoring during intermission"); }
 }
 
@@ -113,7 +120,7 @@ Seat(slot, serial, side, bool:human = true)
 }
 Leave(slot) { Seat(slot, 0, 0); }
 
-ResetMap()
+ResetMap(bool:enable = true)
 {
     PracticeEndMap();
     Check(!tasks && !quota && !zone && !practiceDue, "previous map not closed");
@@ -123,7 +130,10 @@ ResetMap()
     deadline = clockTime = 0.0;
     cycle = signals = admissions = opens = closes = matches = refunds = recounts = cleanups = 0;
     layoutReady = admissible = available = true;
+    selection = sceneBusy = false;
+    releases = freshRounds = 0;
     tasks = 1;
+    if (enable) { Check(PracticeEnable(clockTime), "failed to opt in on a clean map"); }
 }
 Tick(Float:delta = 0.1)
 {

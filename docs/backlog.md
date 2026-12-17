@@ -58,10 +58,12 @@ retains the previous backlog by revision. See the [release index](release-index.
   Dust2. Movement resumed with zero bots and unchanged score.
 - **BOT-21 - [Integration plan](solo-practice-integration.md) prepared.**
   Keep the public profile bot-free. PLAY-1 remains open.
-- **BOT-22 - [Prove a same-map stop](solo-practice-integration.md#bot-22---prove-a-same-map-stop) in isolation.**
-  Disable practice during admission, play and handoff. Require a clean
-  ordinary round without a reinstall, stale messages or lost scoring
-  before integrating the controller with the player addon.
+- **BOT-22 - [Same-map stop](solo-practice-lab.md#bot-22---same-map-stop) verified in isolation.**
+  Train and Dust2 returned to ordinary play after YaPB left and the
+  guidance lifetime elapsed. The next ordinary kill counted once.
+- **BOT-23 - [Integrate with the addon](solo-practice-integration.md#bot-23---integrate-with-the-addon-in-isolation) in isolation.**
+  Check default-off behavior, stored stats, objectives, voting and
+  `round.ended` filtering with the event producer enabled.
 - **INDEX-1 - Review discovery on December 17-19.** Record the state of
   each URL in both consoles, including unknowns. Investigate specific
   access, canonical or indexing exclusions. Do not equate submission with

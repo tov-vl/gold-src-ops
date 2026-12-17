@@ -6,10 +6,35 @@ The [isolated experiment](../../../docs/solo-practice-lab.md) separates
 Both message paths use the same [translations](goldsrcops-practice.txt).
 No public plugin, server configuration or release package loads them.
 
+## Stop and resume on one map
+
+The private host starts **off** on every map. Wait for
+`PRACTICE_HOST ready=1` before using the server console.
+
+| Server console | Effect |
+| --- | --- |
+| `goldsrcops_practice_enabled 1` | Allow a fresh admission wait on a ready profile. |
+| `goldsrcops_practice_enabled 0` | Cancel admission immediately or drain the current drill. Safe to repeat. |
+| `goldsrcops_practice_status` | Read the request, phase, reason, quota, bot count, owned restart and scoring state. |
+
+Only the exact value `1` enables practice. An invalid value requests
+a stop. An enable during cleanup is rejected and reset to `0`.
+The phase progresses from `waiting` to `active` during admission and play.
+After a stop, `requested=0` can still mean `phase=draining`. Wait for
+`phase=off reason=disabled quota=0 bots=0 owned_restart=0 scoring=1`.
+Re-enable explicitly to run another eligible drill.
+
+The `bot` and `scene` reasons cover departure and visual cleanup.
+`round` covers the ordinary restart. A delay of 5 s after release or
+5 s past the expected restart reports `blocked` and keeps observing.
+There is no forced team choice, kick or score release on timeout.
+The host keeps the ordinary HUD and welcome tasks throughout.
+See the [same-map checks](../../../docs/solo-practice-lab.md#bot-22---same-map-stop).
+
 ## Lifecycle
 
-- A single playing human must keep the same connection for at least 3 s.
-  Wait for welcome, scene readiness and an idle round. A vacant server, a
+- A single playing human must keep the same connection and team for at
+  least 3 s. Wait for welcome, closed menus and an idle round. A vacant server, a
   pending verdict or a pre-existing bot quota cannot start practice.
 - Request one bot on the other team. Recheck both slots, connection serials
   and sides before opening the zone. Recheck the roster every 0.1 s and
@@ -50,6 +75,7 @@ controller. Test rosters and their simulated clocks live only in the tests.
 | `PracticeInitScene()`, `bool:PracticeLoadScene()` | Register scene hooks and check the map before enabling roster polling. |
 | `bool:PracticeReady(id)` | Confirm a playable session and scene prerequisites. |
 | `bool:PracticeOpenZone()`, `PracticeCloseZone()` | Open only for a valid pair, unwind even a partial start and tolerate repeated cleanup. |
+| `bool:PracticeSceneClean()` | Read-only. Require no walls, pending feedback or active scene and `GuidanceCleared(get_gametime())`. Also used before admission. |
 | `PracticeSceneFrame(Float:now)` | Drive the active scene and refresh eligible hints. |
 | `PracticeSignal(kind, id)` | Observe lifecycle changes. `PracticeFresh` follows a clean restart and `PracticeEnded` follows map shutdown. |
 
@@ -73,8 +99,10 @@ The scene owns the clock and the controller owns shutdown.
 
 When `PracticeEndMap()` has begun, pending feedback resolves to `map_end`
 without a chat message. This also covers a deadline that fired just before
-intermission. On the same map the original participant gets one localized
-message for actual inactivity. A reused slot cannot receive it.
+intermission. An operator stop takes precedence over pending inactivity
+and resolves to `disabled` silently. In an uninterrupted drill the original
+participant gets one localized message for actual inactivity. A reused
+slot cannot receive it.
 
 ## Guidance
 
@@ -103,7 +131,9 @@ The [test plugin](tests/guidance-test.sma) provides a minimal example.
   sends for this cycle. Only the original connection may receive a clear
   for its synchronized warning. Individual Director messages cannot be
   cleared selectively. The compact block expires by itself after a nominal
-  0.94 s hold and 0.04 s fade from the last send.
+  0.94 s hold and 0.04 s fade from the last send. `GuidanceCleared`
+  accounts for that lifetime and the last 0.5 s beam, including when
+  text is hidden. It uses send time, which can differ from frame start.
 
 ## Run the regression suite
 
@@ -128,6 +158,9 @@ The [feedback cases](tests/feedback-tests.inc) exercise the same shutdown
 and roster callbacks in RU and EN. They check the exact idle text, the
 timer boundary, intermission during a pending timeout, other exit causes,
 repeated cleanup and slot reuse.
+The [stop cases](tests/stop-tests.inc) exercise default-off admission,
+stop during a restart, late occupants, a stuck bot, visual cleanup,
+guest choice, interrupted feedback and re-enabling on the same map.
 
 To also run [the host fixture](tests/host-test.sma), set `$playerStorage`
 to a local copy of the [0.42.0 pair ZIP](../../../docs/round-scoring-0.42.0.md).
@@ -139,7 +172,7 @@ python -I -B tools/research/solo-practice/tests/run.py --cache $cache --steam-cl
 
 Expect one `=passed failures=0 checks=N` line per requested suite with
 a positive count. The default checks `PRACTICE_GUIDANCE`,
-`PRACTICE_CONTROLLER` and `PRACTICE_FEEDBACK`. The additional
+`PRACTICE_CONTROLLER`, `PRACTICE_FEEDBACK` and `PRACTICE_STOP`. The additional
 `PRACTICE_HOST_TEST` verifies the
 actual score callback, replacement of a restart timer and task cleanup on
 an empty GameDLL server. Missing or duplicate results, engine errors and

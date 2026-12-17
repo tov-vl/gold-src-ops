@@ -225,3 +225,43 @@ occupied slots after disconnect. Capacity stayed at 32. The event producer
 was disabled. Live event filtering, public counts, moving encounters
 and the two-player pilot remain outside this run. See the
 [BOT-21 integration plan](solo-practice-integration.md).
+
+## BOT-22 - Same-map stop
+
+On 2026-12-17 the [private host](../tools/research/solo-practice/README.md#stop-and-resume-on-one-map)
+ran on ReHLDS with YaPB 4.4.957 and the 0.42.0 scoring and storage code.
+Each disposable server stayed on one map with no network or published
+ports. A synthetic participant killed the training bot. We waited for
+its respawn and switched practice off just after the eleventh hint.
+
+| Map and language | YaPB departed | Ordinary round and scoring resumed |
+| --- | ---: | ---: |
+| Train, RU | 0.19 s | 1.38 s |
+| Dust2, EN | 0.21 s | 1.28 s |
+
+These are game-clock samples from the stop frame. In both runs the
+four walls disappeared, guidance stopped refreshing and no idle line
+was sent. Scoring stayed blocked through bot departure, the nominal
+visual lifetime and the restart. An earlier probe exposed a 10.76 ms
+gap between frame start and text output. The host now waits for expiry
+from the actual send. No graphical client took part in this check.
+
+The training kill produced one engine frag and no addon kill. The frag
+returned to its starting value. Team, round count, objective settings,
+vote flags, HUD and weapon menu survived. The switch rejected an early
+enable. A fresh opt-in after cleanup started a new wait that we cancelled.
+A second synthetic participant reused the vacated slot and received the
+welcome. One ordinary kill then added one kill, one death and one streak
+increment. The LAN participants had no persistent profiles.
+
+A2S counted both the synthetic participant and YaPB as bots. Occupancy
+fell from two to one out of 32 before the guest joined. The map menu
+correctly rejected the synthetic caller. Separate EN Train and RU Dust2
+runs admitted that caller in a test-only menu adapter and opened both
+`/maps` and `/guns`. A separate empty-server rotation confirmed that
+the next map starts off even if the previous one was enabled.
+
+The [regression suite](../tools/research/solo-practice/README.md#run-the-regression-suite)
+passed 1,714 checks including 406 [stop checks](../tools/research/solo-practice/tests/stop-tests.inc).
+The event producer stayed disabled. Persistent scoring and event isolation
+belong to [BOT-23](solo-practice-integration.md#bot-23---integrate-with-the-addon-in-isolation).

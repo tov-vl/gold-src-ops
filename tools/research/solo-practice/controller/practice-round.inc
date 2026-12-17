@@ -13,10 +13,18 @@ bool:PracticeDraw() { return get_member_game(m_iRoundWinStatus) == WINSTATUS_DRA
 bool:PracticeStarted() { return bool:get_member_game(m_bGameStarted); }
 Float:PracticeDeadline() { return Float:get_member_game(m_flRestartRoundTime); }
 PracticeSetDeadline(Float:deadline) { set_member_game(m_flRestartRoundTime, deadline); }
+PracticeQuota() { return get_cvar_num("yb_quota"); }
+
+bool:PracticeSelectionClear(id)
+{
+    new legacy, current;
+    player_menu_info(id, legacy, current);
+    return legacy == 0 && current == -1 && get_member(id, m_iMenu) == Menu_OFF;
+}
 
 bool:PracticeProfileAvailable()
 {
-    return !get_cvar_num("mp_round_infinite") && !get_cvar_num("yb_quota");
+    return !get_cvar_num("mp_round_infinite") && !PracticeQuota();
 }
 
 PracticeCaptureProfile(id)

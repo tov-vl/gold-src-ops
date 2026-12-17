@@ -22,12 +22,13 @@ enum
 const Float:PRACTICE_WAIT = 3.0;
 const Float:PRACTICE_MAX = 24.0;
 const Float:PRACTICE_RESTART = 0.30;
+const Float:PRACTICE_STALL = 5.0;
 
 new stage, phaseStarted, cycle;
 new soloActor, serialFirst, slotBot, serialBot, ownerSide;
-new candidateSerial, waitingChoice, deniedSession;
-new bool:practiceGate, bool:normalCommencing, bool:practiceClosed;
-new Float:soloSince, Float:issued, Float:practiceDue;
+new candidateSerial, candidateSide, waitingChoice, deniedSession;
+new bool:practiceRequested, bool:practiceGate, bool:normalCommencing, bool:practiceClosed;
+new Float:soloSince, Float:issued, Float:practiceDue, Float:releasedAt, Float:restartExpected;
 
 bool:Member(id)
 {
@@ -40,6 +41,40 @@ bool:Member(id)
 bool:PracticeMayScore()
 {
     return !practiceGate && !practiceClosed;
+}
+
+PracticeClearWait()
+{
+    candidateSerial = candidateSide = soloActor = 0;
+    soloSince = 0.0;
+}
+
+// Forget the completed pair, but keep a timed-out session ineligible.
+PracticeSetOff()
+{
+    PracticeClearWait();
+    serialFirst = slotBot = serialBot = ownerSide = waitingChoice = 0;
+    issued = 0.0;
+    normalCommencing = false;
+    stage = PracticeIdle;
+}
+
+PracticeBotCount()
+{
+    new count;
+    for (new id = 1; id <= MaxClients; id++)
+    {
+        if (is_user_connected(id) && is_user_bot(id)) { count++; }
+    }
+    return count;
+}
+
+bool:PracticeEnable(Float:now)
+{
+    if (practiceClosed || practiceGate || PracticeBotCount() || !PracticeProfileAvailable()
+        || PracticeHasVerdict() || PracticeDeadline() > now || !PracticeSceneClean()) { return false; }
+    practiceRequested = true;
+    return true;
 }
 
 bool:PracticeOpposed()
@@ -66,6 +101,66 @@ bool:PracticeOwnsRestart()
     return practiceDue > 0.0 && !PracticeHasVerdict() && PracticeDeadline() == practiceDue;
 }
 
+PracticeCancelRestart()
+{
+    if (PracticeOwnsRestart()) { PracticeSetDeadline(0.0); }
+    practiceDue = 0.0;
+}
+
+PracticeDrain(Float:now)
+{
+    if (phaseStarted == PairScheduled)
+    {
+        PracticeCancelRestart();
+        PracticeSignal(PracticeCancelled, 0);
+    }
+    PracticeCloseZone();
+    phaseStarted = PairWaiting;
+    stage = PracticeRemovingBot;
+    releasedAt = now;
+    PracticeReleaseBot();
+    PracticeSignal(PracticeStopping, 0);
+}
+
+// Keep the host and the ordinary restart alive. Only the drill is cancelled.
+PracticeDisable(Float:now)
+{
+    practiceRequested = false;
+    if (practiceClosed) { return; }
+    if (stage == PracticeTraining) { PracticeDrain(now); }
+    if (!practiceGate) { PracticeSetOff(); }
+}
+
+// A late occupant can appear after the drain tick, even inside RestartRound.
+bool:PracticeRecheckHandoff()
+{
+    if (!PracticeQuota() && !PracticeBotCount() && PracticeSceneClean())
+    {
+        new bool:choosing;
+        for (new id = 1; id <= MaxClients; id++)
+        {
+            if (actor[id] && is_user_connected(id) && !PracticeSide(id)) { choosing = true; break; }
+        }
+        if (!choosing || PracticeOpposed()) { return true; }
+    }
+    PracticeCancelRestart();
+    normalCommencing = false;
+    stage = PracticeRemovingBot;
+    return false;
+}
+
+// Diagnostics never authorize a restart, a kick or a score.
+bool:PracticeStalled(Float:now)
+{
+    if (stage == PracticeRemovingBot)
+    {
+        return now - releasedAt >= PRACTICE_STALL
+            && (PracticeBotCount() > 0 || PracticeQuota() != 0 || !PracticeSceneClean());
+    }
+    return (stage == PracticeRestartPending || stage == PracticeRestoring)
+        && now - floatmax(restartExpected, PracticeDeadline()) >= PRACTICE_STALL;
+}
+
 PracticeSchedule(Float:now)
 {
     if (PracticeHasVerdict() || PracticeDeadline() > now) { return; }
@@ -88,6 +183,7 @@ bool:PracticeCommence(Float:now)
 PracticeReview(Float:now)
 {
     if (practiceClosed || !practiceDue) { return; }
+    if (stage == PracticeRestartPending && !PracticeRecheckHandoff()) { return; }
     new bool:owned = PracticeOwnsRestart();
     if (stage == PracticeTraining && phaseStarted == PairScheduled && (!owned || !PracticePairCurrent()))
     {
@@ -100,6 +196,7 @@ PracticeReview(Float:now)
     else if (stage == PracticeRestartPending && !normalCommencing && PracticeCommence(now))
     {
         practiceDue = 0.0;
+        restartExpected = PracticeDeadline();
         PracticeSignal(PracticePromoted, 0);
     }
 }
@@ -118,6 +215,7 @@ PracticeAlign(Float:now)
 PracticeBeforeRound()
 {
     if (practiceClosed) { return; }
+    if (stage == PracticeRestartPending && !PracticeRecheckHandoff()) { return; }
     // The engine can clear its timer just before the hook. A different
     // positive deadline or a verdict belongs to the engine, even mid-frame.
     new Float:observed = PracticeDeadline();
@@ -150,12 +248,15 @@ PracticeAfterRound(Float:now)
     }
     else if (stage == PracticeRestoring)
     {
+        if (!PracticeRecheckHandoff()) { return; }
         // A genuine match start resets the round count. Undo only a drill restart.
         PracticeFinishRound(normalCommencing);
+        restartExpected = releasedAt = 0.0;
         stage = PracticeOrdinary;
         practiceGate = false;
         PracticeAlign(now);
         PracticeSignal(PracticeFresh, 0);
+        if (!practiceRequested) { PracticeSetOff(); }
     }
 }
 
@@ -191,7 +292,8 @@ PracticeAssign(bot, Float:now)
 
 PracticeTick(Float:now)
 {
-    if (practiceClosed || stage == PracticeRestartPending || stage == PracticeRestoring) { return; }
+    if (practiceClosed || (!practiceRequested && !practiceGate)
+        || stage == PracticeRestartPending || stage == PracticeRestoring) { return; }
     // The roster callback can observe a join before the next frame hook.
     if (practiceDue) { PracticeReview(now); }
     new humans, playing, player, undecided, others, bot;
@@ -219,7 +321,7 @@ PracticeTick(Float:now)
     {
         if (humans >= 2) { return; }
         PracticeSignal(PracticeRearmed, humans);
-        soloActor = candidateSerial = 0;
+        PracticeClearWait();
         stage = PracticeIdle;
     }
     if (stage == PracticeTraining)
@@ -229,17 +331,14 @@ PracticeTick(Float:now)
             || PracticeSide(player) != ownerSide || others > 1
             || (phaseStarted != PairWaiting && !PracticePairCurrent()))
         {
-            PracticeCloseZone();
-            stage = PracticeRemovingBot;
-            PracticeReleaseBot();
-            PracticeSignal(PracticeStopping, 0);
+            PracticeDrain(now);
         }
         else if (phaseStarted == PairWaiting) { PracticeAssign(bot, now); }
         return;
     }
     if (stage == PracticeRemovingBot)
     {
-        if (others) { return; }
+        if (others || PracticeQuota() || !PracticeSceneClean()) { return; }
         if (undecided && !PracticeOpposed())
         {
             new session = get_user_userid(undecided);
@@ -252,20 +351,24 @@ PracticeTick(Float:now)
             return;
         }
         stage = PracticeRestartPending;
+        waitingChoice = 0;
         PracticeSignal(PracticeDrained, humans);
         if (!PracticeCommence(now)) { PracticeSchedule(now); }
+        restartExpected = floatmax(now, PracticeDeadline());
         return;
     }
     if (humans != 1 || playing != 1 || others)
     {
-        soloActor = candidateSerial = 0;
+        PracticeClearWait();
         return;
     }
 
     new session = get_user_userid(player);
     if (session <= 0 || session == deniedSession) { return; }
-    if (player != soloActor || session != candidateSerial)
+    new side = PracticeSide(player);
+    if (player != soloActor || session != candidateSerial || side != candidateSide)
     {
+        candidateSide = side;
         candidateSerial = session;
         soloActor = player;
         soloSince = now;
@@ -273,27 +376,32 @@ PracticeTick(Float:now)
     }
     if (PracticeHasVerdict() || PracticeDeadline() > now) { return; }
     if (PracticeReady(player) && now - soloSince >= PRACTICE_WAIT && g_welcomed[player]
-        && PracticeProfileAvailable()) { PracticeBegin(player, now); }
+        && PracticeSelectionClear(player) && PracticeProfileAvailable() && PracticeSceneClean() && practiceRequested)
+    {
+        PracticeBegin(player, now);
+    }
 }
 
 PracticeEndMap()
 {
     if (practiceClosed) { return; }
     practiceClosed = true;
-    if (PracticeOwnsRestart()) { PracticeSetDeadline(0.0); }
-    practiceDue = 0.0;
+    practiceRequested = false;
+    PracticeCancelRestart();
     PracticeStopTasks();
     if (practiceGate)
     {
-        PracticeCloseZone();
-        PracticeReleaseBot();
+        if (stage == PracticeTraining)
+        {
+            PracticeCloseZone();
+            PracticeReleaseBot();
+        }
         PracticeRestoreProfile();
     }
-    stage = PracticeIdle;
+    PracticeSetOff();
     phaseStarted = PairWaiting;
-    soloActor = serialFirst = slotBot = serialBot = ownerSide = 0;
-    candidateSerial = waitingChoice = deniedSession = 0;
-    normalCommencing = practiceGate = false;
-    soloSince = issued = 0.0;
+    deniedSession = 0;
+    practiceGate = false;
+    releasedAt = restartExpected = 0.0;
     PracticeSignal(PracticeEnded, 0);
 }

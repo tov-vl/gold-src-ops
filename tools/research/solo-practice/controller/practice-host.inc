@@ -18,7 +18,9 @@ new bool:actor[MAX_PLAYERS + 1];
 
 const PRACTICE_SETUP = 41770;
 const PRACTICE_ROSTER = 41771;
+// Host readiness survives an operator stop. Admission is separately opt-in.
 new bool:practiceEnabled, bool:practiceBound;
+new practiceSwitch, cvarhook:practiceSwitchHook;
 new practiceSuppressed;
 
 // Bind the single DeathMsg registration of player storage 0.42.0. Refuse a
@@ -67,6 +69,11 @@ public plugin_init()
     }
     RegisterHookChain(RG_CSGameRules_GoToIntermission, "PracticeShutdown");
     RegisterHookChain(RG_CSGameRules_ChangeLevel, "PracticeShutdown");
+    practiceSwitch = register_cvar("goldsrcops_practice_enabled", "0");
+    // Engine cvars can outlive a plugin instance across a map change.
+    set_pcvar_string(practiceSwitch, "0");
+    practiceSwitchHook = hook_cvar_change(practiceSwitch, "PracticeSwitchChanged");
+    register_srvcmd("goldsrcops_practice_status", "PracticeStatus");
     new map[32];
     get_mapname(map, charsmax(map));
     if (!equal(map, "de_dust2") && !equal(map, "de_train")) { return; }
@@ -84,6 +91,50 @@ bool:PracticePrivate()
     return PracticeLoopback() && !get_cvar_num("sv_allowdownload") && !get_cvar_num("sv_allowupload")
         && get_cvar_num("gso_lab_readiness") == 1 && cvar_exists("yb_quota")
         && cvar_exists("yb_join_team") && cvar_exists("goldsrcops_maps_enabled");
+}
+
+public PracticeSwitchChanged(pcvar, const previous[], const value[])
+{
+    #pragma unused previous
+    new Float:now = get_gametime();
+    if (equal(value, "1") && practiceEnabled && PracticePrivate() && PracticeEnable(now)) { return; }
+    PracticeDisable(now);
+    if (!equal(value, "0"))
+    {
+        // A rejected enable must not take effect when the drain finishes.
+        disable_cvar_hook(practiceSwitchHook);
+        set_pcvar_string(pcvar, "0");
+        enable_cvar_hook(practiceSwitchHook);
+        server_print("PRACTICE_ENABLE rejected=1");
+    }
+}
+
+PracticeReport(const phase[], const reason[])
+{
+    server_print("PRACTICE_STATUS requested=%d phase=%s reason=%s quota=%d bots=%d owned_restart=%d scoring=%d",
+        practiceRequested, phase, reason, PracticeQuota(), PracticeBotCount(), PracticeOwnsRestart(), PracticeMayScore());
+}
+
+public PracticeStatus()
+{
+    if (practiceClosed) { PracticeReport("blocked", "map_end"); }
+    else if (!practiceEnabled) { PracticeReport("off", "unavailable"); }
+    else if (stage == PracticeTraining)
+    {
+        if (phaseStarted == PairPlaying) { PracticeReport("active", "practice"); }
+        else { PracticeReport("waiting", phaseStarted == PairScheduled ? "pair_restart" : "opponent"); }
+    }
+    else if (practiceGate)
+    {
+        new bool:stalled = PracticeStalled(get_gametime());
+        if (stage != PracticeRemovingBot) { PracticeReport(stalled ? "blocked" : "draining", "round"); }
+        else if (PracticeQuota() || PracticeBotCount()) { PracticeReport(stalled ? "blocked" : "draining", "bot"); }
+        else if (!PracticeSceneClean()) { PracticeReport(stalled ? "blocked" : "draining", "scene"); }
+        else { PracticeReport("draining", waitingChoice ? "team_choice" : "roster"); }
+    }
+    else if (practiceRequested) { PracticeReport("waiting", "admission"); }
+    else { PracticeReport("off", "disabled"); }
+    return PLUGIN_HANDLED;
 }
 
 public PracticeSetup()
@@ -118,6 +169,7 @@ public PracticeRosterTick()
         set_fail_state("Lost private practice profile");
         return;
     }
+    if (!practiceRequested && !practiceGate) { return; }
     PracticeReadRoster();
     PracticeTick(get_gametime());
 }
@@ -131,7 +183,7 @@ public PracticeFrame()
         PracticeReadRoster();
         PracticeReview(now);
     }
-    PracticeSceneFrame(now);
+    if (practiceRequested) { PracticeSceneFrame(now); }
 }
 
 public PracticeGiveObjective()
@@ -146,6 +198,7 @@ public PracticeGiveObjective()
 
 public PracticePreRestart()
 {
+    if (practiceGate) { PracticeReadRoster(); }
     PracticeBeforeRound();
     return HC_CONTINUE;
 }

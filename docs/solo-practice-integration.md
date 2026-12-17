@@ -1,10 +1,11 @@
 # BOT-21 - Solo practice integration plan
 
-**Proposal, 2026-12-17.** Prove that an operator can stop practice
-mid-map and get ordinary play back without reinstalling the addon.
-Start in the [private lab](solo-practice-lab.md#bot-20---opengl-feedback-after-the-fix).
-Keep the public five-map profile bot-free and the [two-player pilot](gameplay-pilot.md)
-independent. This plan adds no runtime controls.
+**Status, 2026-12-17.** The [private host](../tools/research/solo-practice/README.md#stop-and-resume-on-one-map)
+can stop practice mid-map and restore ordinary play without reinstalling
+the addon. [BOT-22 results](solo-practice-lab.md#bot-22---same-map-stop)
+cover the research module. BOT-23 remains a proposal. Keep the public
+five-map profile bot-free and the [two-player pilot](gameplay-pilot.md)
+independent.
 
 ## Why stopping needs its own path
 
@@ -26,10 +27,10 @@ or client took part in these probes.
 
 ## BOT-22 - Prove a same-map stop
 
-Use the existing private host on Train and Dust2 first. Keep its loopback
-and LAN checks. Add a server-only switch `goldsrcops_practice_enabled`
-and a read-only status command `goldsrcops_practice_status`. Use the local
-server console. Do not expose a client command or grant new remote access.
+The private host on Train and Dust2 retains the loopback and LAN checks.
+The switch `goldsrcops_practice_enabled` and read-only status command
+`goldsrcops_practice_status` use the server console. No client command
+or new remote access is required.
 
 - Start each map off. Only an explicit `1` on a ready private profile can
   start a fresh three-second wait. Invalid values request a stop.
@@ -65,12 +66,12 @@ confirms ordinary scoring is available. Verify the [round adapter](../tools/rese
 restored menu and vote settings, objective rules, bot side and the
 correct round count. Restore personal state only for the same connection.
 
-For the first lab test, report `blocked` if the bot is still present
-5 s after release or a restart is 5 s overdue. Keep observing cleanup.
-These are proposed diagnostic thresholds. A player choosing a team has
+Report `blocked` if the bot or scene is still present 5 s after release
+or a restart is 5 s overdue. Keep observing cleanup.
+These are diagnostic thresholds. A player choosing a team has
 no deadline. Never force a choice or resume scoring on timeout.
 
-**Exit test.** Extend the [engine fixtures](../tools/research/solo-practice/README.md#run-the-regression-suite)
+**Exit test.** Run the [engine fixtures](../tools/research/solo-practice/README.md#run-the-regression-suite)
 with every row above, including both teams, a reused slot, a guest
 choosing a side, a late third arrival, a replaced engine deadline,
 repeated off/on and RU/EN timeout races. Repeat with YaPB on a disposable

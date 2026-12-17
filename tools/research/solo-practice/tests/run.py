@@ -34,7 +34,7 @@ def run(cache, steam_client, work, player_storage):
             shutil.copyfile(path, work / (asset['directory'] + '.tar.gz'))
     ENGINE['verify'](steam_client, lock['images']['steam']['sha256'])
     shutil.copyfile(steam_client, work / 'steamclient.so')
-    suites = ['PRACTICE_GUIDANCE', 'PRACTICE_CONTROLLER', 'PRACTICE_FEEDBACK']
+    suites = ['PRACTICE_GUIDANCE', 'PRACTICE_CONTROLLER', 'PRACTICE_FEEDBACK', 'PRACTICE_STOP']
     if player_storage is not None:
         ENGINE['verify'](player_storage, STORAGE_SHA256)
         with zipfile.ZipFile(player_storage) as archive:
@@ -47,7 +47,7 @@ def run(cache, steam_client, work, player_storage):
                    HERE.parent / 'controller' / 'practice-round.inc',
                    HERE / 'runtime.sh', HERE / 'guidance-test.sma', HERE / 'controller-test.sma',
                    HERE.parent / 'controller' / 'practice-controller.inc',
-                   HERE.parent / 'controller' / 'practice-feedback.inc', HERE / 'feedback-tests.inc',
+                   HERE.parent / 'controller' / 'practice-feedback.inc', HERE / 'feedback-tests.inc', HERE / 'stop-tests.inc',
                    HERE.parent / 'practice-visuals.inc', HERE.parent / 'goldsrcops-practice.txt'):
         shutil.copyfile(source, work / source.name)
 

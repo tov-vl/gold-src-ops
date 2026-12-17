@@ -34,8 +34,10 @@ guides. All three monitored listings showed 32 slots on December 15.
 
 **Private practice.** [BOT-20](solo-practice-lab.md#bot-20---opengl-feedback-after-the-fix)
 confirmed the corrected feedback across Train and Dust2 with one client.
-Next, [prove a mid-map stop](solo-practice-integration.md) before integrating
-the controller with the addon. A public trial still requires clean rounds,
+[BOT-22](solo-practice-lab.md#bot-22---same-map-stop) verified a mid-map
+stop with YaPB and synthetic participants. Next, [test the addon and event
+producer together](solo-practice-integration.md#bot-23---integrate-with-the-addon-in-isolation)
+in isolation. A public trial still requires clean rounds,
 accurate human and bot counts, and a review of listing rules.
 
 During the pilot, note whether each player can share the page, join,

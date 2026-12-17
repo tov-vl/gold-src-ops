@@ -3,11 +3,11 @@
 enum
 {
     FeedbackInterrupted, FeedbackDown, FeedbackIdle, FeedbackLostSight,
-    FeedbackTime, FeedbackTooClose, FeedbackMapEnd
+    FeedbackTime, FeedbackTooClose, FeedbackMapEnd, FeedbackDisabled
 };
 
-new const PRACTICE_END_TAGS[][] = { "exit", "down", "idle", "look", "time", "close", "map_end" };
-new const PRACTICE_END_KEYS[][] = { "B6_ABORT", "B6_FALL", "B6_IDLE", "B6_MISSED", "B6_TIME", "B6_CLOSE", "" };
+new const PRACTICE_END_TAGS[][] = { "exit", "down", "idle", "look", "time", "close", "map_end", "disabled" };
+new const PRACTICE_END_KEYS[][] = { "B6_ABORT", "B6_FALL", "B6_IDLE", "B6_MISSED", "B6_TIME", "B6_CLOSE", "", "" };
 new bool:feedbackPending;
 new feedbackResult;
 
@@ -21,7 +21,7 @@ PracticeBeginFeedback()
 // before the next roster tick can change the elapsed time or the cause.
 bool:PracticeWaitExpired(Float:now, Float:liveSince, Float:travel, Float:inViewSince)
 {
-    if (!feedbackPending || practiceClosed || feedbackResult != FeedbackInterrupted
+    if (!feedbackPending || practiceClosed || !practiceRequested || feedbackResult != FeedbackInterrupted
         || liveSince <= 0.0 || now - liveSince < 9.0) { return false; }
 
     if (travel <= 8.0) { feedbackResult = FeedbackIdle; }
@@ -36,9 +36,9 @@ PracticeFinishFeedback(id, bool:fallen, bool:limitReached)
     feedbackPending = false;
     // The controller marks shutdown before it closes the zone. It wins even
     // if the wait expired in the gap between the frame and the roster tick.
-    if (practiceClosed)
+    if (practiceClosed || !practiceRequested)
     {
-        feedbackResult = FeedbackMapEnd;
+        feedbackResult = practiceClosed ? FeedbackMapEnd : FeedbackDisabled;
         return feedbackResult;
     }
     if (fallen) { feedbackResult = FeedbackDown; }
