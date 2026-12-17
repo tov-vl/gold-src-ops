@@ -61,9 +61,12 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **BOT-22 - [Same-map stop](solo-practice-lab.md#bot-22---same-map-stop) verified in isolation.**
   Train and Dust2 returned to ordinary play after YaPB left and the
   guidance lifetime elapsed. The next ordinary kill counted once.
-- **BOT-23 - [Integrate with the addon](solo-practice-integration.md#bot-23---integrate-with-the-addon-in-isolation) in isolation.**
-  Check default-off behavior, stored stats, objectives, voting and
-  `round.ended` filtering with the event producer enabled.
+- **BOT-23 - [Addon and telemetry](solo-practice-lab.md#bot-23---addon-and-telemetry) verified in isolation.**
+  Training left saved scores and the event queue untouched. Ordinary
+  eliminations and defuses each produced one point and one `round.ended`.
+- **BOT-24 - [Check the integrated pair with a private client](solo-practice-integration.md#before-any-public-trial).**
+  Measure contact and first death with movement on Train and Dust2.
+  Check feedback, input and the return to ordinary play. Keep PLAY-1 separate.
 - **INDEX-1 - Review discovery on December 17-19.** Record the state of
   each URL in both consoles, including unknowns. Investigate specific
   access, canonical or indexing exclusions. Do not equate submission with

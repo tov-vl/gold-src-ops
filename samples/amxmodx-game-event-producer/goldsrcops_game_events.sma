@@ -29,6 +29,10 @@ new g_emittedCount;
 new g_failedCount;
 new g_ignoredCount;
 
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+    native goldsrcops_practice_gate_v1();
+#endif
+
 public plugin_init()
 {
     register_plugin(PLUGIN_NAME, PLUGIN_VERSION, PLUGIN_AUTHOR);
@@ -40,8 +44,18 @@ public plugin_init()
         FCVAR_NONE);
     g_maxPendingCvar = register_cvar("goldsrcops_spool_max_pending", "1000", FCVAR_NONE);
 
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+    // Advertise the filter only after both hooks and the native are available.
+    new HookChain:verdict = RegisterHookChain(RG_RoundEnd, "OnRoundEndPost", true);
+    new HookChain:restart = RegisterHookChain(RG_CSGameRules_RestartRound, "OnRoundRestartPost", true);
+    if (verdict != INVALID_HOOKCHAIN && restart != INVALID_HOOKCHAIN)
+    {
+        register_library("goldsrcops_practice_events_v1");
+    }
+#else
     RegisterHookChain(RG_RoundEnd, "OnRoundEndPost", true);
     RegisterHookChain(RG_CSGameRules_RestartRound, "OnRoundRestartPost", true);
+#endif
     register_srvcmd("goldsrcops_events_status", "OnStatusCommand");
 }
 
@@ -56,6 +70,16 @@ public OnRoundEndPost(
     {
         return HC_CONTINUE;
     }
+
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+    // Read on every verdict. A restart callback can run before either plugin.
+    // A discarded verdict must not reserve the next ordinary event.
+    if (goldsrcops_practice_gate_v1() != 0)
+    {
+        g_ignoredCount++;
+        return HC_CONTINUE;
+    }
+#endif
 
     if (!IsObservableRoundEnd(event) || g_roundEventPublished)
     {

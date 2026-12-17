@@ -263,5 +263,53 @@ the next map starts off even if the previous one was enabled.
 
 The [regression suite](../tools/research/solo-practice/README.md#run-the-regression-suite)
 passed 1,714 checks including 406 [stop checks](../tools/research/solo-practice/tests/stop-tests.inc).
-The event producer stayed disabled. Persistent scoring and event isolation
-belong to [BOT-23](solo-practice-integration.md#bot-23---integrate-with-the-addon-in-isolation).
+The event producer stayed disabled in BOT-22.
+
+## BOT-23 - Addon and telemetry
+
+On 2026-12-17 the [private pair](solo-practice-integration.md#bot-23---integrate-with-the-addon-in-isolation)
+ran with the event producer enabled throughout. The
+[integration suite](../tools/research/solo-practice/README.md#run-the-addon-and-producer-together)
+used fresh nVault files, the accepted 0.42.0 storage module and a local
+queue with no network. The addon alone treated two synthetic connections
+as eligible for persistent scores. The producer still saw the engine's
+two simulated clients as `players=2` and `bots=2` in ordinary play.
+
+| Cases | Local result |
+| --- | --- |
+| Cold starts and default-off play | The private build matched 19 startup status lines from 0.42.0 on each of the five maps without YaPB. An ordinary elimination counted once on each map. |
+| Empty Train and Dust2 | The pair without test commands accepted enable and stop with zero bots and no changes to either vault. |
+| Missing graph, dictionary or compatible producer | Admission failed. The HUD, weapon menu, ordinary scoring, voting and event queue still worked. |
+| Second placement blocked | The controller removed the walls and the bot. Both ordinary rounds completed on the same map. |
+| Active stop and guest handoff | With each plugin load order, a controlled verdict during practice or after YaPB left produced zero records. The guest retained the team choice. A late team point did not carry over. |
+| Participant death | A world death ended practice with `down`. It left the participant's deaths and streak unchanged. |
+
+During the drill, killing the labeled bot did not heal the participant,
+refill ammunition, advance a rank or write a score. A deliberate weapon
+change was saved once. The gate also blocked a simulated kill between
+eligible opponents during handoff. No training event entered the spool.
+
+The first ordinary elimination took the participant from 24 to 25 kills,
+from streak 2 to 3, from rank index 0 to 1 and from second to first on
+the leaderboard. The opponent went from 5 to 6 deaths. Healing restored
+15 HP and the weapon reserve refilled. After a drill or interrupted setup,
+a second round ended by native C4 defuse. GameDLL awarded one point per
+round. Each verdict yielded one distinct `round.ended` envelope. Voting
+retained the engine's quorum rule and then accepted one vote after a
+teammate joined.
+
+The [offline reader](../tools/player-data-recovery/load.py) checked all
+eight records in the closed files. In eight additional stops before any
+ordinary kill, every score and its timestamp stayed intact. Only an
+explicit weapon choice changed its preference record and timestamp.
+A new server process read the post-round scores, choice, streak and
+standings without extra writes in all 23 scoring cases. Three temporary
+negative controls caught a lost streak, a kill credited during handoff
+and a practice verdict published after the bot left.
+
+Across 35 cases the offline agent imported 35 ordinary records
+(23 eliminations and 12 defuses) into disposable SQLite
+queues with delivery disabled. An empty follow-up import added no rows.
+This evidence excludes API delivery, real Steam authorization, client
+input and PLAY-1. The next check is
+[a private client session](solo-practice-integration.md#before-any-public-trial).

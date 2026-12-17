@@ -54,16 +54,22 @@ See the [same-map checks](../../../docs/solo-practice-lab.md#bot-22---same-map-s
 
 ### Private scene integration
 
-Include [practice-host](controller/practice-host.inc) once in a **private
-scene plugin** with the controller directory, ReAPI and
-[the player storage source](../../../samples/amxmodx-weapon-selection)
-on the compiler include path. It embeds the unchanged 0.42.0 source and
-binds its single `DeathMsg` handler. Loading the stock plugin alongside
-this host would create a second score path. The
-[round adapter](controller/practice-round.inc) owns ReGameDLL and YaPB
-calls. The host checks 32 slots, loopback, LAN mode, disabled transfers,
-lab admission and the map and bot cvars. Practice runs on Dust2 and Train
-only. Keep telemetry disabled and use fresh, disposable vaults.
+The [integration runner](#run-the-addon-and-producer-together) compiles
+the [player addon](../../../samples/amxmodx-weapon-selection) and
+[event producer](../../../samples/amxmodx-game-event-producer) with
+`GOLDSRCOPS_PRIVATE_PRACTICE=1`. Omit this definition in ordinary builds.
+The [private include](integration/practice-addon.inc) uses the addon's
+single death handler and storage instance. The [old host wrapper](controller/practice-host.inc)
+is only for the empty-host fixture. Never load a second player addon.
+
+The [runtime](controller/practice-runtime.inc) requires 32 slots, loopback,
+LAN mode, disabled transfers, explicit lab admission, the map plugin and
+a running, enabled producer that advertises the filter. The
+[scene](integration/practice-scene.inc) checks the dictionary, YaPB name
+prefix, per-map graph, floors and paths on Dust2 and Train. The
+[opponent controls](integration/practice-opponent.inc) apply to the assigned
+bot on its original connection. The [round adapter](controller/practice-round.inc)
+owns the temporary game rules. Use disposable storage with no outgoing transport.
 
 The scene supplies the following callbacks. An
 [empty test scene](tests/host-test.sma) illustrates the interface. Geometry,
@@ -181,3 +187,50 @@ failed assertions fail the run.
 These commands do not launch a graphical client or install YaPB. Verify
 rendering, automatic reconnection and input separately before drawing
 conclusions about the player experience.
+
+## Run the addon and producer together
+
+Use the same inputs plus the pinned [YaPB Linux archive](../../../docs/solo-practice-lab.md#scope-and-reproducibility)
+and [Team Spawns ZIP](../../../docs/team-spawns-0.1.0.md). Set `$yapb`
+and `$teamSpawns` to those local files. The [runner](tests/integration.py)
+checks digests and creates a fresh networkless server per case. It never
+uses an existing data directory or starts a delivery worker.
+
+```powershell
+python -I -B tools/research/solo-practice/tests/integration.py --cache $cache --steam-client $steamClient --player-storage $playerStorage --yapb $yapb --team-spawns $teamSpawns
+```
+
+Expect `TOTAL 35` for the full matrix. Repeat `--case` to select cases.
+Use `--map de_train` or `--map de_dust2` to narrow the run. With `stop`
+or `handoff`, `--order events` loads the producer first and `--order player`
+loads the player addon first. Both orders run by default.
+
+| Cases | What they check |
+| --- | --- |
+| `baseline`, `private` | Compare cold startup on the five maps without YaPB. Run these two together in this order to compare status lines. |
+| `ready` | Toggle the uninstrumented pair with YaPB loaded on an empty server. |
+| `off`, `no-graph`, `no-dictionary`, `old-producer` | Verify ordinary scoring with no practice or a refused enable. |
+| `partial` | Fail the second placement after opening the walls. Check cleanup and both ordinary verdicts. |
+| `stop`, `handoff`, `fall` | End a drill during a verdict, on a guest join or on a world death. Check voting, scoring, closed vaults and the spool. |
+
+Only the [test player](tests/integration-player.sma) supplies synthetic
+identities and counts writes. The producer uses the actual engine roster.
+The [server script](tests/integration.sh) checks the queue before ordinary
+play, takes exactly one record per round and reopens both vaults in a new
+process. The offline checks compare all eight keys, values and timestamps
+and parse the event envelopes. See [BOT-23 results](../../../docs/solo-practice-lab.md#bot-23---addon-and-telemetry).
+
+For the agent boundary, build [GameEventAgent](../../../src/GoldSrcOps.GameEventAgent)
+in Debug and add `--import-spool`. For example, to check both handoff orders
+on both maps, run the following from the repository root.
+
+```powershell
+dotnet build src/GoldSrcOps.GameEventAgent/GoldSrcOps.GameEventAgent.csproj -p:AuditPipeline=true
+python -I -B tools/research/solo-practice/tests/integration.py --cache $cache --steam-client $steamClient --player-storage $playerStorage --yapb $yapb --team-spawns $teamSpawns --case handoff --import-spool
+```
+
+The one-shot importer receives the original bytes of each ordinary event
+in order. The runner reads the temporary SQLite queue after each import
+and once more after an empty pass. It compares sequence, UTC time, map,
+event type, player and bot counts, pending state and zero delivery attempts.
+The test never submits events to a server.

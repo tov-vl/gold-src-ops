@@ -7,7 +7,7 @@ new bool:actor[MAX_PLAYERS + 1], bool:g_welcomed[MAX_PLAYERS + 1];
 new sessions[MAX_PLAYERS + 1], teams[MAX_PLAYERS + 1];
 new bool:alive[MAX_PLAYERS + 1], bool:admissible, bool:zone, bool:available, bool:layoutReady;
 new Float:deadline, Float:clockTime;
-new bool:verdict, bool:running;
+new bool:verdict, bool:running, bool:verdictOnRecount;
 new quota, tasks, opens, closes, admissions, refunds, matches, recounts, cleanups, signals;
 new releases, freshRounds;
 new bool:selection, bool:sceneBusy;
@@ -81,7 +81,18 @@ PracticeCheckTeams()
     deadline = clockTime + 3.0;
     matches++;
 }
-PracticeRecount() { recounts++; running = PracticeOpposed(); }
+PracticeRecount()
+{
+    recounts++;
+    running = PracticeOpposed();
+    if (verdictOnRecount)
+    {
+        Check(!PracticeMayScore(), "synchronous verdict escaped inside recount");
+        verdictOnRecount = false;
+        verdict = true;
+        deadline = clockTime + 1.0;
+    }
+}
 PracticeFinishRound(bool:commenced)
 {
     Check(practiceGate && stage == PracticeRestoring && !zone && !quota, "early score release");
@@ -126,7 +137,7 @@ ResetMap(bool:enable = true)
     Check(!tasks && !quota && !zone && !practiceDue, "previous map not closed");
     for (new id = 1; id <= MaxClients; id++) { Leave(id); }
     // A real map load starts a new plugin instance.
-    practiceClosed = running = verdict = false;
+    practiceClosed = running = verdict = verdictOnRecount = false;
     deadline = clockTime = 0.0;
     cycle = signals = admissions = opens = closes = matches = refunds = recounts = cleanups = 0;
     layoutReady = admissible = available = true;

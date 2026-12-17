@@ -178,6 +178,25 @@ TestLateBot(bool:duringRestart)
     CheckStopped();
 }
 
+TestRecountVerdict()
+{
+    Begin();
+    Seat(3, 103, 2);
+    PracticeDisable(clockTime);
+    Leave(2);
+    Tick();
+    Check(normalCommencing && running && !PracticeMayScore(), "native countdown not protected");
+    // The guest leaves during the native countdown. A new verdict in
+    // the restart callback must close both consumers until the next round.
+    Leave(3);
+    verdictOnRecount = true;
+    Restart();
+    Check(verdict && stage == PracticeRestartPending && !PracticeMayScore()
+        && !freshRounds && !PracticeOwnsRestart(), "reopened before the new verdict settled");
+    Restart();
+    CheckStopped();
+}
+
 TestStopFeedback(lang)
 {
     BeginFeedbackTrial(lang);
@@ -225,6 +244,7 @@ public RunStopTests()
     TestLateBot(false);
     TestLateBot(true);
     TestInterruptedRestart();
+    TestRecountVerdict();
     PracticeEndMap();
     server_print("PRACTICE_STOP=%s failures=%d checks=%d", failures ? "failed" : "passed", failures, checks);
 }

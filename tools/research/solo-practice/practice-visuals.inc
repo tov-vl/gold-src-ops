@@ -13,17 +13,21 @@ new bool:fxNear, bool:fxRetired;
 
 public plugin_precache()
 {
-    fxSprite = precache_model("sprites/laserbeam.spr");
+    if (file_exists("sprites/laserbeam.spr", true))
+    {
+        fxSprite = precache_model("sprites/laserbeam.spr");
+    }
 }
 
-InitGuidance()
+bool:InitGuidance()
 {
-    if (!fxSprite || register_dictionary("goldsrcops-practice.txt") == 0)
+    if (!fxSprite || !file_exists("addons/amxmodx/data/lang/goldsrcops-practice.txt")
+        || register_dictionary("goldsrcops-practice.txt") == 0)
     {
-        set_fail_state("Practice UI assets unavailable");
-        return;
+        return false;
     }
     fxSync = CreateHudSyncObj();
+    return fxSync != 0;
 }
 
 BeamSegment(id, const Float:p[3], const Float:q[3], width, brightness)
@@ -189,7 +193,7 @@ GuidanceTick(Float:now)
     }
 }
 
-GuidanceState()
+stock GuidanceState()
 {
     server_print("B4_INFO cycle=%d owner=%d starts=%d stops=%d frames=%d segments=%d near=%d",
         fxCycle, fxOwner, fxStarts, fxStops, fxFrames, fxLines, fxNear);

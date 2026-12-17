@@ -46,7 +46,7 @@ new Float:lifetime, Float:lastSend;
 public plugin_init()
 {
     register_plugin("Solo practice guidance checks", "1.0", "GoldSrcOps");
-    InitGuidance();
+    if (!InitGuidance()) { set_fail_state("Practice guidance unavailable"); }
     register_srvcmd("test_practice_guidance", "RunTests");
 }
 

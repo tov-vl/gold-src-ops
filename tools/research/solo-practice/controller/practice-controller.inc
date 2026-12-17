@@ -203,7 +203,8 @@ PracticeReview(Float:now)
 
 PracticeAlign(Float:now)
 {
-    if (!cycle || practiceGate || PracticeHasVerdict() || PracticeDeadline() > now) { return; }
+    if (!cycle || (practiceGate && stage != PracticeRestoring)
+        || PracticeHasVerdict() || PracticeDeadline() > now) { return; }
     new bool:started = PracticeStarted();
     if (started != PracticeOpposed())
     {
@@ -249,12 +250,20 @@ PracticeAfterRound(Float:now)
     else if (stage == PracticeRestoring)
     {
         if (!PracticeRecheckHandoff()) { return; }
+        // A recount can synchronously produce another verdict. Both consumers
+        // stay closed through that callback, regardless of plugin load order.
+        PracticeAlign(now);
+        if (PracticeHasVerdict() || PracticeDeadline() > now)
+        {
+            stage = PracticeRestartPending;
+            restartExpected = floatmax(now, PracticeDeadline());
+            return;
+        }
         // A genuine match start resets the round count. Undo only a drill restart.
         PracticeFinishRound(normalCommencing);
         restartExpected = releasedAt = 0.0;
         stage = PracticeOrdinary;
         practiceGate = false;
-        PracticeAlign(now);
         PracticeSignal(PracticeFresh, 0);
         if (!practiceRequested) { PracticeSetOff(); }
     }

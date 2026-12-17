@@ -1,9 +1,10 @@
-# BOT-21 - Solo practice integration plan
+# BOT-21 to BOT-23 - Solo practice integration
 
 **Status, 2026-12-17.** The [private host](../tools/research/solo-practice/README.md#stop-and-resume-on-one-map)
 can stop practice mid-map and restore ordinary play without reinstalling
-the addon. [BOT-22 results](solo-practice-lab.md#bot-22---same-map-stop)
-cover the research module. BOT-23 remains a proposal. Keep the public
+the addon. [BOT-22](solo-practice-lab.md#bot-22---same-map-stop)
+covered the research module. [BOT-23](solo-practice-lab.md#bot-23---addon-and-telemetry)
+covered the private addon pair with an isolated event queue. Keep the public
 five-map profile bot-free and the [two-player pilot](gameplay-pilot.md)
 independent.
 
@@ -82,6 +83,16 @@ the real-bot results distinct.
 
 ## BOT-23 - Integrate with the addon in isolation
 
+The [local procedure](../tools/research/solo-practice/README.md#run-the-addon-and-producer-together)
+checks the following contract. Define `GOLDSRCOPS_PRIVATE_PRACTICE`
+only for the private pair. The producer imports the zero-argument
+`goldsrcops_practice_gate_v1` native from player storage. A nonzero
+result blocks the current verdict before deduplication or publication.
+The addon checks for the running producer, its enabled switch and the
+`goldsrcops_practice_events_v1` library before admitting a drill.
+It keeps scoring closed during a synchronous recount and any resulting
+native countdown. An ordinary build has no dependency on either symbol.
+
 - In a disposable build, include the controller directly. Keep the
   [player addon](../samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
   as the only owner of storage and `DeathMsg`. Use a direct check in
@@ -112,7 +123,7 @@ the real-bot results distinct.
 
 ## Before any public trial
 
-1. Measure time to useful contact and time to first death with movement
+1. **BOT-24.** Measure time to useful contact and time to first death with movement
    on both maps. Check handoff, readable prompts and input with a client.
    Do not count bots or test sessions toward PLAY-1.
 2. Keep occupied slots, bots and free slots distinct in the
