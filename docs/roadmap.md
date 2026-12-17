@@ -32,10 +32,11 @@ guides. All three monitored listings showed 32 slots on December 15.
    Webmaster for all six localized URLs. Separate sitemap processing,
    crawling and indexing. This checkpoint is independent of play tests.
 
-**Optional follow-up.** Test an isolated practice round only if solo
-play remains a priority. The return to normal play must leave no active
-objective or score from practice. Separate humans and bots in public
-counts before considering any public trial.
+**Private practice.** [BOT-20](solo-practice-lab.md#bot-20---opengl-feedback-after-the-fix)
+confirmed the corrected feedback across Train and Dust2 with one client.
+Next, [prove a mid-map stop](solo-practice-integration.md) before integrating
+the controller with the addon. A public trial still requires clean rounds,
+accurate human and bot counts, and a review of listing rules.
 
 During the pilot, note whether each player can share the page, join,
 find the next action and use the console fallback if the Steam handoff

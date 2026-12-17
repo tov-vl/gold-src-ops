@@ -97,8 +97,8 @@ participant. They give no estimate of contact time for a moving human.
 ## Public status and next decision
 
 The fixture and the opponent both carry the engine bot flag. A2S showed
-two occupied slots, two bots and 30 free slots. The expected real case
-of one human and one bot was not sampled. The
+two occupied slots, two bots and 30 free slots. [BOT-20](#bot-20---opengl-feedback-after-the-fix)
+later sampled a private game client and one bot. The
 [join contract](../src/GoldSrcOps.Contracts/Monitoring/PublicServerJoinResponse.cs)
 passes only occupied and maximum counts to the
 [guide](../src/GoldSrcOps.Web/Components/Pages/Play.razor). It would
@@ -200,3 +200,28 @@ Nine deliberate faults in temporary copies were detected. The build
 without the fixture also passed an empty two-map startup and shutdown
 check. BOT-19 did not repeat the live OpenGL observation. Neither run
 establishes PLAY-1 acceptance or changes the public profile.
+
+## BOT-20 - OpenGL feedback after the fix
+
+On 2026-12-17 (MSK) one OpenGL client (1920 x 1200) followed the normal
+Train-to-Dust2 rotation with a shortened map clock. One launch produced
+ten client signals and nine captures. The controller matched the sources
+in [PR #664](https://github.com/tov-vl/gold-src-ops/pull/664).
+
+| Map and language | Server time from start of the wait | Client observations after the end signal |
+| --- | --- | --- |
+| Train, RU | `map_end` at 2.141 s | No idle line at +1.722 s or +3.790 s. The [BOT-18](#bot-18---one-lan-client-across-maps) line was visible at +1.708 s. |
+| Dust2, EN | `idle` at 9.054 s without movement | One correct idle line visible at +1.662 s. |
+
+The capture times describe the samples. They do not measure chat
+latency. Both maps cleared the hints and boundary.
+The client confirmed arrival on Dust2 21.217 s after the Train end
+signal. A new drill started, then the server confirmed movement in
+ordinary play with the same team and zero scores.
+
+Private A2S samples showed two occupied slots including one bot on
+each map, one occupied slot and zero bots after practice, then zero
+occupied slots after disconnect. Capacity stayed at 32. The event producer
+was disabled. Live event filtering, public counts, moving encounters
+and the two-player pilot remain outside this run. See the
+[BOT-21 integration plan](solo-practice-integration.md).

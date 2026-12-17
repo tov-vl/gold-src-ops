@@ -34,13 +34,12 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **BOT-1 - Lab decision recorded.** [Five-map results](solo-practice-lab.md)
   rule out adding a bot to the public round as tested. The bot can leave
   before the objective verdict. Public occupancy also omits bot identity.
-- **BOT-2 - Isolated follow-up.** Measure time to a playable
-  encounter with a moving participant. Test a separate practice round
-  with no carry-over of objectives, votes or progression. A second
-  participant must keep their connection and team. Verify that practice
-  never counts as human pilot evidence. Require explicit human, bot and
-  free-slot counts and review directory rules before any public trial.
-  Keep the live profile unchanged.
+- **BOT-2 - Open questions.** Measure time to first useful contact
+  with a moving participant.
+  Verify objective, vote and progression isolation with the full addon
+  and event producer. Require accurate occupancy and a review of
+  [directory rules](solo-practice-integration.md#before-any-public-trial)
+  before considering public use.
 - **BOT-12 - [Practice guidance](solo-practice-lab.md#bot-12---practice-guidance) verified in isolation.**
   Regression tests cover the compact RU/EN hints and their removal on exit.
   The lab change leaves the public profile unchanged.
@@ -53,7 +52,16 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **BOT-19 - [End feedback](solo-practice-lab.md#bot-19---end-feedback) corrected in isolation.**
   Map shutdown is silent. Actual inactivity sends one message in the
   selected language. RU and EN passed with a synthetic participant.
-  PLAY-1 remains open and the public profile stays bot-free.
+- **BOT-20 - [OpenGL recheck](solo-practice-lab.md#bot-20---opengl-feedback-after-the-fix) passed on 2026-12-17.**
+  One client followed Train to Dust2. Two Train frames showed no false
+  Russian warning. The English warning appeared after real inactivity on
+  Dust2. Movement resumed with zero bots and unchanged score.
+- **BOT-21 - [Integration plan](solo-practice-integration.md) prepared.**
+  Keep the public profile bot-free. PLAY-1 remains open.
+- **BOT-22 - [Prove a same-map stop](solo-practice-integration.md#bot-22---prove-a-same-map-stop) in isolation.**
+  Disable practice during admission, play and handoff. Require a clean
+  ordinary round without a reinstall, stale messages or lost scoring
+  before integrating the controller with the player addon.
 - **INDEX-1 - Review discovery on December 17-19.** Record the state of
   each URL in both consoles, including unknowns. Investigate specific
   access, canonical or indexing exclusions. Do not equate submission with
