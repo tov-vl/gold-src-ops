@@ -6,10 +6,35 @@ The [isolated experiment](../../../docs/solo-practice-lab.md) separates
 Both message paths use the same [translations](goldsrcops-practice.txt).
 No public plugin, server configuration or release package loads them.
 
+## Stop and resume on one map
+
+The private host starts **off** on every map. Wait for
+`PRACTICE_HOST ready=1` before using the server console.
+
+| Server console | Effect |
+| --- | --- |
+| `goldsrcops_practice_enabled 1` | Allow a fresh admission wait on a ready profile. |
+| `goldsrcops_practice_enabled 0` | Cancel admission immediately or drain the current drill. Safe to repeat. |
+| `goldsrcops_practice_status` | Read the request, phase, reason, quota, bot count, owned restart and scoring state. |
+
+Only the exact value `1` enables practice. An invalid value requests
+a stop. An enable during cleanup is rejected and reset to `0`.
+The phase progresses from `waiting` to `active` during admission and play.
+After a stop, `requested=0` can still mean `phase=draining`. Wait for
+`phase=off reason=disabled quota=0 bots=0 owned_restart=0 scoring=1`.
+Re-enable explicitly to run another eligible drill.
+
+The `bot` and `scene` reasons cover departure and visual cleanup.
+`round` covers the ordinary restart. A delay of 5 s after release or
+5 s past the expected restart reports `blocked` and keeps observing.
+There is no forced team choice, kick or score release on timeout.
+The host keeps the ordinary HUD and welcome tasks throughout.
+See the [same-map checks](../../../docs/solo-practice-lab.md#bot-22---same-map-stop).
+
 ## Lifecycle
 
-- A single playing human must keep the same connection for at least 3 s.
-  Wait for welcome, scene readiness and an idle round. A vacant server, a
+- A single playing human must keep the same connection and team for at
+  least 3 s. Wait for welcome, closed menus and an idle round. A vacant server, a
   pending verdict or a pre-existing bot quota cannot start practice.
 - Request one bot on the other team. Recheck both slots, connection serials
   and sides before opening the zone. Recheck the roster every 0.1 s and
@@ -29,16 +54,22 @@ No public plugin, server configuration or release package loads them.
 
 ### Private scene integration
 
-Include [practice-host](controller/practice-host.inc) once in a **private
-scene plugin** with the controller directory, ReAPI and
-[the player storage source](../../../samples/amxmodx-weapon-selection)
-on the compiler include path. It embeds the unchanged 0.42.0 source and
-binds its single `DeathMsg` handler. Loading the stock plugin alongside
-this host would create a second score path. The
-[round adapter](controller/practice-round.inc) owns ReGameDLL and YaPB
-calls. The host checks 32 slots, loopback, LAN mode, disabled transfers,
-lab admission and the map and bot cvars. Practice runs on Dust2 and Train
-only. Keep telemetry disabled and use fresh, disposable vaults.
+The [integration runner](#run-the-addon-and-producer-together) compiles
+the [player addon](../../../samples/amxmodx-weapon-selection) and
+[event producer](../../../samples/amxmodx-game-event-producer) with
+`GOLDSRCOPS_PRIVATE_PRACTICE=1`. Omit this definition in ordinary builds.
+The [private include](integration/practice-addon.inc) uses the addon's
+single death handler and storage instance. The [old host wrapper](controller/practice-host.inc)
+is only for the empty-host fixture. Never load a second player addon.
+
+The [runtime](controller/practice-runtime.inc) requires 32 slots, loopback,
+LAN mode, disabled transfers, explicit lab admission, the map plugin and
+a running, enabled producer that advertises the filter. The
+[scene](integration/practice-scene.inc) checks the dictionary, YaPB name
+prefix, per-map graph, floors and paths on Dust2 and Train. The
+[opponent controls](integration/practice-opponent.inc) apply to the assigned
+bot on its original connection. The [round adapter](controller/practice-round.inc)
+owns the temporary game rules. Use disposable storage with no outgoing transport.
 
 The scene supplies the following callbacks. An
 [empty test scene](tests/host-test.sma) illustrates the interface. Geometry,
@@ -50,6 +81,7 @@ controller. Test rosters and their simulated clocks live only in the tests.
 | `PracticeInitScene()`, `bool:PracticeLoadScene()` | Register scene hooks and check the map before enabling roster polling. |
 | `bool:PracticeReady(id)` | Confirm a playable session and scene prerequisites. |
 | `bool:PracticeOpenZone()`, `PracticeCloseZone()` | Open only for a valid pair, unwind even a partial start and tolerate repeated cleanup. |
+| `bool:PracticeSceneClean()` | Read-only. Require no walls, pending feedback or active scene and `GuidanceCleared(get_gametime())`. Also used before admission. |
 | `PracticeSceneFrame(Float:now)` | Drive the active scene and refresh eligible hints. |
 | `PracticeSignal(kind, id)` | Observe lifecycle changes. `PracticeFresh` follows a clean restart and `PracticeEnded` follows map shutdown. |
 
@@ -73,8 +105,10 @@ The scene owns the clock and the controller owns shutdown.
 
 When `PracticeEndMap()` has begun, pending feedback resolves to `map_end`
 without a chat message. This also covers a deadline that fired just before
-intermission. On the same map the original participant gets one localized
-message for actual inactivity. A reused slot cannot receive it.
+intermission. An operator stop takes precedence over pending inactivity
+and resolves to `disabled` silently. In an uninterrupted drill the original
+participant gets one localized message for actual inactivity. A reused
+slot cannot receive it.
 
 ## Guidance
 
@@ -103,7 +137,9 @@ The [test plugin](tests/guidance-test.sma) provides a minimal example.
   sends for this cycle. Only the original connection may receive a clear
   for its synchronized warning. Individual Director messages cannot be
   cleared selectively. The compact block expires by itself after a nominal
-  0.94 s hold and 0.04 s fade from the last send.
+  0.94 s hold and 0.04 s fade from the last send. `GuidanceCleared`
+  accounts for that lifetime and the last 0.5 s beam, including when
+  text is hidden. It uses send time, which can differ from frame start.
 
 ## Run the regression suite
 
@@ -128,6 +164,9 @@ The [feedback cases](tests/feedback-tests.inc) exercise the same shutdown
 and roster callbacks in RU and EN. They check the exact idle text, the
 timer boundary, intermission during a pending timeout, other exit causes,
 repeated cleanup and slot reuse.
+The [stop cases](tests/stop-tests.inc) exercise default-off admission,
+stop during a restart, late occupants, a stuck bot, visual cleanup,
+guest choice, interrupted feedback and re-enabling on the same map.
 
 To also run [the host fixture](tests/host-test.sma), set `$playerStorage`
 to a local copy of the [0.42.0 pair ZIP](../../../docs/round-scoring-0.42.0.md).
@@ -139,7 +178,7 @@ python -I -B tools/research/solo-practice/tests/run.py --cache $cache --steam-cl
 
 Expect one `=passed failures=0 checks=N` line per requested suite with
 a positive count. The default checks `PRACTICE_GUIDANCE`,
-`PRACTICE_CONTROLLER` and `PRACTICE_FEEDBACK`. The additional
+`PRACTICE_CONTROLLER`, `PRACTICE_FEEDBACK` and `PRACTICE_STOP`. The additional
 `PRACTICE_HOST_TEST` verifies the
 actual score callback, replacement of a restart timer and task cleanup on
 an empty GameDLL server. Missing or duplicate results, engine errors and
@@ -148,3 +187,50 @@ failed assertions fail the run.
 These commands do not launch a graphical client or install YaPB. Verify
 rendering, automatic reconnection and input separately before drawing
 conclusions about the player experience.
+
+## Run the addon and producer together
+
+Use the same inputs plus the pinned [YaPB Linux archive](../../../docs/solo-practice-lab.md#scope-and-reproducibility)
+and [Team Spawns ZIP](../../../docs/team-spawns-0.1.0.md). Set `$yapb`
+and `$teamSpawns` to those local files. The [runner](tests/integration.py)
+checks digests and creates a fresh networkless server per case. It never
+uses an existing data directory or starts a delivery worker.
+
+```powershell
+python -I -B tools/research/solo-practice/tests/integration.py --cache $cache --steam-client $steamClient --player-storage $playerStorage --yapb $yapb --team-spawns $teamSpawns
+```
+
+Expect `TOTAL 35` for the full matrix. Repeat `--case` to select cases.
+Use `--map de_train` or `--map de_dust2` to narrow the run. With `stop`
+or `handoff`, `--order events` loads the producer first and `--order player`
+loads the player addon first. Both orders run by default.
+
+| Cases | What they check |
+| --- | --- |
+| `baseline`, `private` | Compare cold startup on the five maps without YaPB. Run these two together in this order to compare status lines. |
+| `ready` | Toggle the uninstrumented pair with YaPB loaded on an empty server. |
+| `off`, `no-graph`, `no-dictionary`, `old-producer` | Verify ordinary scoring with no practice or a refused enable. |
+| `partial` | Fail the second placement after opening the walls. Check cleanup and both ordinary verdicts. |
+| `stop`, `handoff`, `fall` | End a drill during a verdict, on a guest join or on a world death. Check voting, scoring, closed vaults and the spool. |
+
+Only the [test player](tests/integration-player.sma) supplies synthetic
+identities and counts writes. The producer uses the actual engine roster.
+The [server script](tests/integration.sh) checks the queue before ordinary
+play, takes exactly one record per round and reopens both vaults in a new
+process. The offline checks compare all eight keys, values and timestamps
+and parse the event envelopes. See [BOT-23 results](../../../docs/solo-practice-lab.md#bot-23---addon-and-telemetry).
+
+For the agent boundary, build [GameEventAgent](../../../src/GoldSrcOps.GameEventAgent)
+in Debug and add `--import-spool`. For example, to check both handoff orders
+on both maps, run the following from the repository root.
+
+```powershell
+dotnet build src/GoldSrcOps.GameEventAgent/GoldSrcOps.GameEventAgent.csproj -p:AuditPipeline=true
+python -I -B tools/research/solo-practice/tests/integration.py --cache $cache --steam-client $steamClient --player-storage $playerStorage --yapb $yapb --team-spawns $teamSpawns --case handoff --import-spool
+```
+
+The one-shot importer receives the original bytes of each ordinary event
+in order. The runner reads the temporary SQLite queue after each import
+and once more after an empty pass. It compares sequence, UTC time, map,
+event type, player and bot counts, pending state and zero delivery attempts.
+The test never submits events to a server.

@@ -46,7 +46,7 @@ new Float:lifetime, Float:lastSend;
 public plugin_init()
 {
     register_plugin("Solo practice guidance checks", "1.0", "GoldSrcOps");
-    InitGuidance();
+    if (!InitGuidance()) { set_fail_state("Practice guidance unavailable"); }
     register_srvcmd("test_practice_guidance", "RunTests");
 }
 
@@ -158,12 +158,16 @@ TestDisplay(lang)
     for (new frame = 28; frame <= 128; frame++) { Tick(float(frame) / 30.0); }
     Check(hints == 5 && chats == 1, "30 Hz refresh cadence");
 
-    // Stop immediately after a send, the worst case for a lingering hint.
-    Tick(lastSend + 0.90);
+    // The host can run other scene logic between the frame timestamp and
+    // the actual send. Stop immediately after that delayed send.
+    clockTime = lastSend + 0.912;
+    GuidanceTick(lastSend + 0.90);
     Check(hints == 6 && clockTime == lastSend, "final refresh");
     new Float:stopped = clockTime, frames = fxFrames;
     StopGuidance();
     StopGuidance();
+    Check(!GuidanceCleared(stopped + lifetime - 0.001), "announced off before the last hint faded");
+    Check(GuidanceCleared(stopped + lifetime) && !fxHint && !fxWarn && !fxNext, "late or dirty cleanup");
     StartGuidance();
     Tick(stopped + 0.90);
     Tick(stopped + 1.0);
@@ -255,9 +259,11 @@ public RunTests()
     phaseStarted = 2;
     g_hud_disabled[soloActor] = true;
     StartGuidance();
-    Tick(1.25);
+    clockTime = 1.27;
+    GuidanceTick(1.25);
     Check(chats == 1 && !hints && !warnings, "HUD disabled at start");
     StopGuidance();
+    Check(!GuidanceCleared(1.769) && GuidanceCleared(1.771), "wrong beam lifetime with hidden text");
     TestDisplay(0);
     TestDisplay(1);
     TestEdge();

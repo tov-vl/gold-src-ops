@@ -17,7 +17,7 @@ ENGINE = runpy.run_path(str(HERE.parents[2] / 'smoke' / 'engine-ci.py'))
 STORAGE_SHA256 = '7fc2a0310e6e01ce710312f1b3508e6dc0a9b21cdc7a1ee8ec604c595208d6b6'
 
 
-def run(cache, steam_client, work, player_storage):
+def stage_engine(cache, steam_client, work, player_storage):
     lock = json.loads(ENGINE['LOCK'].read_bytes())
     for asset in lock['assets']:
         if asset['directory'] not in {'rehlds', 'regamedll', 'metamod', 'amxx', 'cstrike', 'reapi'}:
@@ -34,7 +34,7 @@ def run(cache, steam_client, work, player_storage):
             shutil.copyfile(path, work / (asset['directory'] + '.tar.gz'))
     ENGINE['verify'](steam_client, lock['images']['steam']['sha256'])
     shutil.copyfile(steam_client, work / 'steamclient.so')
-    suites = ['PRACTICE_GUIDANCE', 'PRACTICE_CONTROLLER', 'PRACTICE_FEEDBACK']
+    suites = ['PRACTICE_GUIDANCE', 'PRACTICE_CONTROLLER', 'PRACTICE_FEEDBACK', 'PRACTICE_STOP']
     if player_storage is not None:
         ENGINE['verify'](player_storage, STORAGE_SHA256)
         with zipfile.ZipFile(player_storage) as archive:
@@ -44,13 +44,18 @@ def run(cache, steam_client, work, player_storage):
     storage = HERE.parents[3] / 'samples' / 'amxmodx-weapon-selection'
     for source in (HERE / 'host-test.sma', storage / 'goldsrcops_weapon_selection.sma',
                    storage / 'goldsrcops-process-storage.inc', HERE.parent / 'controller' / 'practice-host.inc',
-                   HERE.parent / 'controller' / 'practice-round.inc',
+                   HERE.parent / 'controller' / 'practice-round.inc', HERE.parent / 'controller' / 'practice-runtime.inc',
                    HERE / 'runtime.sh', HERE / 'guidance-test.sma', HERE / 'controller-test.sma',
                    HERE.parent / 'controller' / 'practice-controller.inc',
-                   HERE.parent / 'controller' / 'practice-feedback.inc', HERE / 'feedback-tests.inc',
+                   HERE.parent / 'controller' / 'practice-feedback.inc', HERE / 'feedback-tests.inc', HERE / 'stop-tests.inc',
                    HERE.parent / 'practice-visuals.inc', HERE.parent / 'goldsrcops-practice.txt'):
         shutil.copyfile(source, work / source.name)
 
+    return lock, suites
+
+
+def run(cache, steam_client, work, player_storage):
+    lock, suites = stage_engine(cache, steam_client, work, player_storage)
     result = subprocess.run([
         'docker', 'run', '--rm', '--pull=never', '--network=none', '--user=1000:1000',
         '--cap-drop=ALL', '--security-opt=no-new-privileges', '--cpus=1', '--memory=1g',

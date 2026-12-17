@@ -22,7 +22,7 @@ cp /inputs/goldsrcops-practice.txt "$amxx/data/lang/"
     cd "$amxx/scripting"
     export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$PWD"
     chmod +x amxxpc
-    cp /inputs/feedback-tests.inc /inputs/guidance-test.sma /inputs/controller-test.sma /inputs/host-test.sma .
+    cp /inputs/feedback-tests.inc /inputs/stop-tests.inc /inputs/guidance-test.sma /inputs/controller-test.sma /inputs/host-test.sma .
     cp /inputs/practice-*.inc /inputs/goldsrcops-process-storage.inc /inputs/goldsrcops_weapon_selection.sma include/
     ./amxxpc host-test.sma -iinclude -o../plugins/host-test.amxx -E
     ./amxxpc guidance-test.sma -iinclude -o../plugins/guidance-test.amxx -E
@@ -64,6 +64,8 @@ printf 'test_practice_controller\n' >&3
 wait_for 'PRACTICE_CONTROLLER='
 printf 'test_practice_feedback\n' >&3
 wait_for 'PRACTICE_FEEDBACK='
+printf 'test_practice_stop\n' >&3
+wait_for 'PRACTICE_STOP='
 if [[ -f /inputs/nvault_amxx_i386.so ]]; then
     wait_for 'PRACTICE_HOST ready=1'
     printf 'test_practice_host\n' >&3

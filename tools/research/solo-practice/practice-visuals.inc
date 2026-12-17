@@ -3,24 +3,31 @@
 #define RAIL_INSET 2.0
 #define ZONE_PERIOD 0.30
 #define HINT_PERIOD 0.90
+#define HINT_HOLD 0.94
+#define HINT_FADE 0.04
+#define BEAM_TENTHS 5
 
 new fxSprite, fxSync, fxOwner, fxSerial, fxCycle, fxFrames, fxLines, fxStarts, fxStops;
-new Float:fxNext, Float:fxHint, Float:fxWarn;
+new Float:fxNext, Float:fxHint, Float:fxWarn, Float:fxExpires;
 new bool:fxNear, bool:fxRetired;
 
 public plugin_precache()
 {
-    fxSprite = precache_model("sprites/laserbeam.spr");
+    if (file_exists("sprites/laserbeam.spr", true))
+    {
+        fxSprite = precache_model("sprites/laserbeam.spr");
+    }
 }
 
-InitGuidance()
+bool:InitGuidance()
 {
-    if (!fxSprite || register_dictionary("goldsrcops-practice.txt") == 0)
+    if (!fxSprite || !file_exists("addons/amxmodx/data/lang/goldsrcops-practice.txt")
+        || register_dictionary("goldsrcops-practice.txt") == 0)
     {
-        set_fail_state("Practice UI assets unavailable");
-        return;
+        return false;
     }
     fxSync = CreateHudSyncObj();
+    return fxSync != 0;
 }
 
 BeamSegment(id, const Float:p[3], const Float:q[3], width, brightness)
@@ -35,7 +42,7 @@ BeamSegment(id, const Float:p[3], const Float:q[3], width, brightness)
     write_short(fxSprite);
     write_byte(0);
     write_byte(0);
-    write_byte(5); // Half-second lifetime.
+    write_byte(BEAM_TENTHS);
     write_byte(width);
     write_byte(0);
     write_byte(38);
@@ -91,7 +98,7 @@ StartGuidance()
     fxOwner = soloActor;
     fxSerial = serialFirst;
     fxCycle = cycle;
-    fxNext = fxHint = fxWarn = 0.0;
+    fxNext = fxHint = fxWarn = fxExpires = 0.0;
     fxNear = fxRetired = false;
     fxStarts++;
     fxFrames = fxLines = 0;
@@ -120,6 +127,14 @@ StopGuidance()
     server_print("B4_END t=%.3f cycle=%d frames=%d segments=%d walls=%d",
         get_gametime(), fxCycle, fxFrames, fxLines, WallCount());
     fxOwner = fxSerial = 0;
+    fxNext = fxHint = fxWarn = 0.0;
+}
+
+// Keep the last send's nominal expiry. Clearing the entire Director stack
+// would also remove unrelated messages from the ordinary HUD.
+bool:GuidanceCleared(Float:now)
+{
+    return !fxOwner && !fxSerial && !fxNear && now >= fxExpires;
 }
 
 UpdateEdgeWarning(Float:now)
@@ -155,6 +170,8 @@ GuidanceTick(Float:now)
     {
         fxNext = now + ZONE_PERIOD;
         DrawPerimeter(fxOwner);
+        // The scene can advance game time after the host sampled this frame.
+        fxExpires = floatmax(fxExpires, get_gametime() + float(BEAM_TENTHS) / 10.0);
         if (!g_hud_disabled[fxOwner]) { UpdateEdgeWarning(now); }
     }
 
@@ -167,15 +184,16 @@ GuidanceTick(Float:now)
 
     // Director messages share a stack. Let this pair expire within one second
     // of its last send, without overwriting other plugins' messages.
-    set_dhudmessage(210, 225, 210, 0.08, 0.63, 0, 0.0, 0.94, 0.0, 0.04);
+    set_dhudmessage(210, 225, 210, 0.08, 0.63, 0, 0.0, HINT_HOLD, 0.0, HINT_FADE);
     show_dhudmessage(fxOwner, "%s^n%s", header, detail);
+    fxExpires = floatmax(fxExpires, get_gametime() + (HINT_HOLD + HINT_FADE));
     if (fxFrames == 1 || fxNear)
     {
         server_print("B4_HUD t=%.3f lang=%s edge=%d %s / %s", now, PLAYER_LANGUAGES[lang], fxNear, header, detail);
     }
 }
 
-GuidanceState()
+stock GuidanceState()
 {
     server_print("B4_INFO cycle=%d owner=%d starts=%d stops=%d frames=%d segments=%d near=%d",
         fxCycle, fxOwner, fxStarts, fxStops, fxFrames, fxLines, fxNear);

@@ -33,6 +33,7 @@ bool:PracticeReady(id)
 
 bool:PracticeOpenZone() { return false; }
 PracticeCloseZone() {}
+bool:PracticeSceneClean() { return true; }
 
 PracticeSignal(kind, id)
 {
@@ -68,13 +69,28 @@ public RunHostTests()
     Check(PracticePrivate() && practiceBound && practiceEnabled && sceneLoads == 1, "lab not ready");
     Check(g_process_storage_capable && get_playersnum() == 0 && !cycle && !get_cvar_num("yb_quota"), "unexpected admission");
     Check(task_exists(PRACTICE_ROSTER) && task_exists(HUD_TASK_ID), "missing initial tasks");
+    Check(!practiceRequested && !get_pcvar_num(practiceSwitch) && PracticeMayScore(), "not off at startup");
     set_cvar_num("gso_lab_readiness", 0);
     Check(!PracticePrivate(), "missing private admission");
+    set_pcvar_string(practiceSwitch, "1");
+    Check(!practiceRequested && !get_pcvar_num(practiceSwitch), "enabled outside private admission");
     set_cvar_num("gso_lab_readiness", 1);
     set_cvar_num("yb_quota", 1);
     Check(!PracticeProfileAvailable(), "admitted on top of a pre-existing quota");
+    set_pcvar_string(practiceSwitch, "1");
+    Check(!practiceRequested && !get_pcvar_num(practiceSwitch) && PracticeQuota() == 1, "foreign quota changed");
     set_cvar_num("yb_quota", 0);
     Check(PracticePrivate() && PracticeProfileAvailable(), "fixture did not rearm");
+    set_task(15.0, "ShowWelcome", WELCOME_TASK_BASE + 1);
+    set_pcvar_string(practiceSwitch, "1");
+    Check(practiceRequested && PracticeMayScore(), "explicit opt-in failed");
+    set_pcvar_string(practiceSwitch, "1bad");
+    Check(!practiceRequested && !get_pcvar_num(practiceSwitch), "invalid switch accepted");
+    set_pcvar_string(practiceSwitch, "1");
+    set_pcvar_string(practiceSwitch, "0");
+    Check(!practiceRequested && !practiceClosed && practiceEnabled && PracticeMayScore()
+        && task_exists(PRACTICE_ROSTER) && task_exists(HUD_TASK_ID) && task_exists(WELCOME_TASK_BASE + 1),
+        "stop removed ordinary tasks");
 
     EmitDeath();
     Check(!g_kill_streak[1] && !g_record_streak[1] && !practiceSuppressed, "stock handler unavailable");
@@ -100,7 +116,6 @@ public RunHostTests()
         PracticeSchedule(now);
         Check(PracticeOwnsRestart(), "missing timer at shutdown");
     }
-    set_task(15.0, "ShowWelcome", WELCOME_TASK_BASE + 1);
     PracticeShutdown();
     PracticeShutdown();
     Check(!practiceDue && !PracticeDeadline(), "owned restart survived shutdown");

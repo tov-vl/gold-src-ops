@@ -97,8 +97,8 @@ participant. They give no estimate of contact time for a moving human.
 ## Public status and next decision
 
 The fixture and the opponent both carry the engine bot flag. A2S showed
-two occupied slots, two bots and 30 free slots. The expected real case
-of one human and one bot was not sampled. The
+two occupied slots, two bots and 30 free slots. [BOT-20](#bot-20---opengl-feedback-after-the-fix)
+later sampled a private game client and one bot. The
 [join contract](../src/GoldSrcOps.Contracts/Monitoring/PublicServerJoinResponse.cs)
 passes only occupied and maximum counts to the
 [guide](../src/GoldSrcOps.Web/Components/Pages/Play.razor). It would
@@ -200,3 +200,116 @@ Nine deliberate faults in temporary copies were detected. The build
 without the fixture also passed an empty two-map startup and shutdown
 check. BOT-19 did not repeat the live OpenGL observation. Neither run
 establishes PLAY-1 acceptance or changes the public profile.
+
+## BOT-20 - OpenGL feedback after the fix
+
+On 2026-12-17 (MSK) one OpenGL client (1920 x 1200) followed the normal
+Train-to-Dust2 rotation with a shortened map clock. One launch produced
+ten client signals and nine captures. The controller matched the sources
+in [PR #664](https://github.com/tov-vl/gold-src-ops/pull/664).
+
+| Map and language | Server time from start of the wait | Client observations after the end signal |
+| --- | --- | --- |
+| Train, RU | `map_end` at 2.141 s | No idle line at +1.722 s or +3.790 s. The [BOT-18](#bot-18---one-lan-client-across-maps) line was visible at +1.708 s. |
+| Dust2, EN | `idle` at 9.054 s without movement | One correct idle line visible at +1.662 s. |
+
+The capture times describe the samples. They do not measure chat
+latency. Both maps cleared the hints and boundary.
+The client confirmed arrival on Dust2 21.217 s after the Train end
+signal. A new drill started, then the server confirmed movement in
+ordinary play with the same team and zero scores.
+
+Private A2S samples showed two occupied slots including one bot on
+each map, one occupied slot and zero bots after practice, then zero
+occupied slots after disconnect. Capacity stayed at 32. The event producer
+was disabled. Live event filtering, public counts, moving encounters
+and the two-player pilot remain outside this run. See the
+[BOT-21 integration plan](solo-practice-integration.md).
+
+## BOT-22 - Same-map stop
+
+On 2026-12-17 the [private host](../tools/research/solo-practice/README.md#stop-and-resume-on-one-map)
+ran on ReHLDS with YaPB 4.4.957 and the 0.42.0 scoring and storage code.
+Each disposable server stayed on one map with no network or published
+ports. A synthetic participant killed the training bot. We waited for
+its respawn and switched practice off just after the eleventh hint.
+
+| Map and language | YaPB departed | Ordinary round and scoring resumed |
+| --- | ---: | ---: |
+| Train, RU | 0.19 s | 1.38 s |
+| Dust2, EN | 0.21 s | 1.28 s |
+
+These are game-clock samples from the stop frame. In both runs the
+four walls disappeared, guidance stopped refreshing and no idle line
+was sent. Scoring stayed blocked through bot departure, the nominal
+visual lifetime and the restart. An earlier probe exposed a 10.76 ms
+gap between frame start and text output. The host now waits for expiry
+from the actual send. No graphical client took part in this check.
+
+The training kill produced one engine frag and no addon kill. The frag
+returned to its starting value. Team, round count, objective settings,
+vote flags, HUD and weapon menu survived. The switch rejected an early
+enable. A fresh opt-in after cleanup started a new wait that we cancelled.
+A second synthetic participant reused the vacated slot and received the
+welcome. One ordinary kill then added one kill, one death and one streak
+increment. The LAN participants had no persistent profiles.
+
+A2S counted both the synthetic participant and YaPB as bots. Occupancy
+fell from two to one out of 32 before the guest joined. The map menu
+correctly rejected the synthetic caller. Separate EN Train and RU Dust2
+runs admitted that caller in a test-only menu adapter and opened both
+`/maps` and `/guns`. A separate empty-server rotation confirmed that
+the next map starts off even if the previous one was enabled.
+
+The [regression suite](../tools/research/solo-practice/README.md#run-the-regression-suite)
+passed 1,714 checks including 406 [stop checks](../tools/research/solo-practice/tests/stop-tests.inc).
+The event producer stayed disabled in BOT-22.
+
+## BOT-23 - Addon and telemetry
+
+On 2026-12-17 the [private pair](solo-practice-integration.md#bot-23---integrate-with-the-addon-in-isolation)
+ran with the event producer enabled throughout. The
+[integration suite](../tools/research/solo-practice/README.md#run-the-addon-and-producer-together)
+used fresh nVault files, the accepted 0.42.0 storage module and a local
+queue with no network. The addon alone treated two synthetic connections
+as eligible for persistent scores. The producer still saw the engine's
+two simulated clients as `players=2` and `bots=2` in ordinary play.
+
+| Cases | Local result |
+| --- | --- |
+| Cold starts and default-off play | The private build matched 19 startup status lines from 0.42.0 on each of the five maps without YaPB. An ordinary elimination counted once on each map. |
+| Empty Train and Dust2 | The pair without test commands accepted enable and stop with zero bots and no changes to either vault. |
+| Missing graph, dictionary or compatible producer | Admission failed. The HUD, weapon menu, ordinary scoring, voting and event queue still worked. |
+| Second placement blocked | The controller removed the walls and the bot. Both ordinary rounds completed on the same map. |
+| Active stop and guest handoff | With each plugin load order, a controlled verdict during practice or after YaPB left produced zero records. The guest retained the team choice. A late team point did not carry over. |
+| Participant death | A world death ended practice with `down`. It left the participant's deaths and streak unchanged. |
+
+During the drill, killing the labeled bot did not heal the participant,
+refill ammunition, advance a rank or write a score. A deliberate weapon
+change was saved once. The gate also blocked a simulated kill between
+eligible opponents during handoff. No training event entered the spool.
+
+The first ordinary elimination took the participant from 24 to 25 kills,
+from streak 2 to 3, from rank index 0 to 1 and from second to first on
+the leaderboard. The opponent went from 5 to 6 deaths. Healing restored
+15 HP and the weapon reserve refilled. After a drill or interrupted setup,
+a second round ended by native C4 defuse. GameDLL awarded one point per
+round. Each verdict yielded one distinct `round.ended` envelope. Voting
+retained the engine's quorum rule and then accepted one vote after a
+teammate joined.
+
+The [offline reader](../tools/player-data-recovery/load.py) checked all
+eight records in the closed files. In eight additional stops before any
+ordinary kill, every score and its timestamp stayed intact. Only an
+explicit weapon choice changed its preference record and timestamp.
+A new server process read the post-round scores, choice, streak and
+standings without extra writes in all 23 scoring cases. Three temporary
+negative controls caught a lost streak, a kill credited during handoff
+and a practice verdict published after the bot left.
+
+Across 35 cases the offline agent imported 35 ordinary records
+(23 eliminations and 12 defuses) into disposable SQLite
+queues with delivery disabled. An empty follow-up import added no rows.
+This evidence excludes API delivery, real Steam authorization, client
+input and PLAY-1. The next check is
+[a private client session](solo-practice-integration.md#before-any-public-trial).
