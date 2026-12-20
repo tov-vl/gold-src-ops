@@ -71,6 +71,19 @@ prefix, per-map graph, floors and paths on Dust2 and Train. The
 bot on its original connection. The [round adapter](controller/practice-round.inc)
 owns the temporary game rules. Use disposable storage with no outgoing transport.
 
+### Dust2 gate
+
+Layout C starts the player at (520, -280) facing north and the bot at
+(680, 360) moving toward (592, 216). The original protection still
+requires more than eight units of movement, 2.25 s after movement and
+2.50 s of uninterrupted visibility. After release, only the assigned
+bot's positive world Y input is limited. Each unit remaining to Y=230
+allows six units/s of retreat. Momentum can carry the bot farther.
+Lateral movement, closing distance, aim and fire remain under YaPB
+control. Train keeps its previous layout and movement rules.
+
+### Scene callbacks
+
 The scene supplies the following callbacks. An
 [empty test scene](tests/host-test.sma) illustrates the interface. Geometry,
 bot navigation, client control and the private transport stay outside the
@@ -168,7 +181,7 @@ The [stop cases](tests/stop-tests.inc) exercise default-off admission,
 stop during a restart, late occupants, a stuck bot, visual cleanup,
 guest choice, interrupted feedback and re-enabling on the same map.
 
-To also run [the host fixture](tests/host-test.sma), set `$playerStorage`
+To run the [host](tests/host-test.sma) and [retreat](tests/retreat-test.sma) fixtures, set `$playerStorage`
 to a local copy of the [0.42.0 pair ZIP](../../../docs/round-scoring-0.42.0.md).
 The runner pins its SHA-256 and reads only the nVault module and dictionary.
 
@@ -181,7 +194,11 @@ a positive count. The default checks `PRACTICE_GUIDANCE`,
 `PRACTICE_CONTROLLER`, `PRACTICE_FEEDBACK` and `PRACTICE_STOP`. The additional
 `PRACTICE_HOST_TEST` verifies the
 actual score callback, replacement of a restart timer and task cleanup on
-an empty GameDLL server. Missing or duplicate results, engine errors and
+an empty GameDLL server. `PRACTICE_RETREAT` exercises the opponent code
+with simulated inputs, including stale slots, freeze, interrupted sight,
+damage protection and eight view directions on both layouts. The integrated
+drills also verify actual scene coordinates and protection before combat.
+Missing or duplicate results, engine errors and
 failed assertions fail the run.
 
 These commands do not launch a graphical client or install YaPB. Verify

@@ -40,9 +40,10 @@ def stage_engine(cache, steam_client, work, player_storage):
         with zipfile.ZipFile(player_storage) as archive:
             for entry in ('modules/nvault_amxx_i386.so', 'data/lang/goldsrcops-player-menu.txt'):
                 (work / Path(entry).name).write_bytes(archive.read('pair/cstrike/addons/amxmodx/' + entry))
-        suites.append('PRACTICE_HOST_TEST')
+        suites.extend(('PRACTICE_HOST_TEST', 'PRACTICE_RETREAT'))
     storage = HERE.parents[3] / 'samples' / 'amxmodx-weapon-selection'
-    for source in (HERE / 'host-test.sma', storage / 'goldsrcops_weapon_selection.sma',
+    for source in (HERE / 'retreat-test.sma', HERE.parent / 'integration' / 'practice-opponent.inc',
+                   HERE / 'host-test.sma', storage / 'goldsrcops_weapon_selection.sma',
                    storage / 'goldsrcops-process-storage.inc', HERE.parent / 'controller' / 'practice-host.inc',
                    HERE.parent / 'controller' / 'practice-round.inc', HERE.parent / 'controller' / 'practice-runtime.inc',
                    HERE / 'runtime.sh', HERE / 'guidance-test.sma', HERE / 'controller-test.sma',
@@ -80,7 +81,7 @@ def run(cache, steam_client, work, player_storage):
         raise
     print(*reports, sep='\n')
     if player_storage is None:
-        print('Host compiled only. Supply --player-storage to run the nVault integration test.')
+        print('Host and retreat fixtures compiled only. Supply --player-storage to run both.')
 
 
 if __name__ == '__main__':

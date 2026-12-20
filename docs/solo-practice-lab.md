@@ -311,5 +311,44 @@ Across 35 cases the offline agent imported 35 ordinary records
 (23 eliminations and 12 defuses) into disposable SQLite
 queues with delivery disabled. An empty follow-up import added no rows.
 This evidence excludes API delivery, real Steam authorization, client
-input and PLAY-1. The next check is
-[a private client session](solo-practice-integration.md#before-any-public-trial).
+input and PLAY-1.
+
+## BOT-24 to BOT-36
+
+On December 17, BOT-24 used one private OpenGL client. From the end of
+freeze, first contact occurred at 0.16 s on Train and 0.62 s on Dust2.
+The first deaths occurred at 3.78 s and 5.74 s, respectively. Ordinary
+movement resumed on both maps. These measurements predate layout C.
+
+BOT-25 through BOT-30 found that the first movement direction mattered
+on Dust2. The lab moved the drill to the gate and limited retreat after
+combat began. In BOT-30, map geometry obscured at least one sampled
+silhouette point in 19 of 64 long-left trials with B and 0 of 64 with C.
+C still allowed a rear pass in 14 of 32 separate approach trials. These
+are scripted geometry checks, not player ratings.
+
+BOT-31 through BOT-35 checked the view after a long left step. The earlier capture in BOT-33 missed the requested interval.
+On December 20, BOT-35 bracketed frame 12 between 0.86317 and 0.96613 s
+after protection ended. Both server observations showed 74 HP. The
+1920 x 1200 OpenGL frame matched the acknowledged digest. The bot was
+visible against the left edge of the right arch, with low contrast at
+the head. This single frame cannot establish continuous visibility or
+how quickly a new player recognizes the bot. A separate route still
+allowed a flank.
+
+The relay dropped three packets between exercises and reported
+`tunnel_exited` after game cleanup. The counter stayed constant during
+the measured exercise. Separate checks confirmed socket and container
+closure. This was not a loss-free transport test.
+
+BOT-36 adopts [layout C](../tools/research/solo-practice/README.md#dust2-gate)
+in private practice only. Train remains the control. On December 20,
+six local suites passed 4,087 assertions including 2,346 for opponent
+control. All 35 isolated integration cases passed, including 23 storage
+readbacks. Temporary copies with the previous approach point or a
+shifted retreat threshold failed the corresponding tests. These runs
+used the local spool without agent import or network delivery.
+
+The next step is
+[accurate occupancy](solo-practice-integration.md#before-any-public-trial).
+PLAY-1 still requires two humans.

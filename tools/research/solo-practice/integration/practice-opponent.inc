@@ -17,12 +17,33 @@ bool:PracticeBotLive()
         && is_user_alive(soloActor) && is_user_alive(slotBot);
 }
 
+// Dust2 layout C. The rear cover is along positive world Y.
+// Leave strafing across the lane, aim, firing and movement toward the guest to YaPB.
+bool:PracticeLimitRetreat(id, cmd)
+{
+    if (!rotatedDust) { return false; }
+    new Float:pos[3], Float:angles[3], Float:longitudinal, Float:side;
+    pev(id, pev_origin, pos);
+    get_uc(cmd, UC_ViewAngles, angles);
+    get_uc(cmd, UC_ForwardMove, longitudinal);
+    get_uc(cmd, UC_SideMove, side);
+    new Float:c = floatcos(angles[1], degrees), Float:s = floatsin(angles[1], degrees);
+    new Float:away = longitudinal * s - side * c;
+    new Float:limit = floatmax(0.0, (approach[1] + 14.0 - pos[1]) * 6.0);
+    if (away <= limit) { return false; }
+
+    new Float:excess = away - limit;
+    set_uc(cmd, UC_ForwardMove, longitudinal - excess * s);
+    set_uc(cmd, UC_SideMove, side + excess * c);
+    return true;
+}
+
 public PracticeBotInput(id, cmd, seed)
 {
     #pragma unused seed
     if (!practiceGate || id != slotBot || !Member(id)) { return FMRES_IGNORED; }
     new bool:playing = PracticeBotLive() && !get_member_game(m_bFreezePeriod);
-    if (playing && released) { return FMRES_IGNORED; }
+    if (playing && released) { return PracticeLimitRetreat(id, cmd) ? FMRES_HANDLED : FMRES_IGNORED; }
 
     new Float:forwardSpeed, Float:sideSpeed;
     if (playing)
