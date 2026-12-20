@@ -1,0 +1,19 @@
+@if (Online && Server is { FreeSlots: { } free })
+{
+    @($"{Server.Players} / {Server.MaxPlayers}")
+    <span class="population" data-population>
+        <span>@Text["HumanPlayers"] @(Server.HumanPlayers?.ToString() ?? "?")</span>
+        <span>@Text["Bots"] @(Server.Bots?.ToString() ?? "?")</span>
+        <span>@Text["FreeSlots"] @free</span>
+    </span>
+}
+else
+{
+    @Text["NoFreshData"]
+}
+
+@code {
+    [Parameter] public PublicServerJoinResponse? Server { get; set; }
+    [Parameter] public bool Online { get; set; }
+    [Parameter, EditorRequired] public PublicPageText Text { get; set; } = null!;
+}

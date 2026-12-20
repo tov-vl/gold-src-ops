@@ -213,7 +213,7 @@ internal abstract record A2SPacket
         }
 
         var vac = reader.ReadByte();
-        var bots = reader.Remaining > 0 ? reader.ReadByte() : 0;
+        int? bots = reader.Remaining > 0 ? reader.ReadByte() : null;
 
         return new GameServerInfo(
             "GoldSrc",

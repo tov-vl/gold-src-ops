@@ -12,4 +12,5 @@ public sealed record PublicServerJoinDto(
     string? Map,
     int? Players,
     int? MaxPlayers,
-    DateTimeOffset? LastObservedAtUtc);
+    DateTimeOffset? LastObservedAtUtc,
+    int? Bots = null);

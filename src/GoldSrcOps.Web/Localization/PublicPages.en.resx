@@ -24,6 +24,10 @@
   <data name="JoinUnavailableDetail" xml:space="preserve"><value>Could not load the connection address. Try refreshing the page later.</value></data>
   <data name="GeneralStatus" xml:space="preserve"><value>Check overall status</value></data>
   <data name="Map" xml:space="preserve"><value>Map</value></data>
+  <data name="OccupiedSlots" xml:space="preserve"><value>Slots used</value></data>
+  <data name="HumanPlayers" xml:space="preserve"><value>Humans</value></data>
+  <data name="Bots" xml:space="preserve"><value>Bots</value></data>
+  <data name="FreeSlots" xml:space="preserve"><value>Free slots</value></data>
   <data name="Players" xml:space="preserve"><value>Players</value></data>
   <data name="LastCheck" xml:space="preserve"><value>Last checked:</value></data>
   <data name="NoObservation" xml:space="preserve"><value>no data yet</value></data>

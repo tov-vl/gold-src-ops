@@ -87,7 +87,8 @@ public static class PublicStatusEndpoints
             server.Map,
             server.Players,
             server.MaxPlayers,
-            server.LastObservedAtUtc));
+            server.LastObservedAtUtc,
+            server.Bots));
     }
 
     private static Results<Ok<PublicLeaderboardResponse>, NotFound> GetLeaderboard(

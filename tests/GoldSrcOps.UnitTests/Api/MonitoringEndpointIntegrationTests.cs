@@ -836,8 +836,14 @@ public sealed class MonitoringEndpointIntegrationTests
         result.Should().BeEquivalentTo(new PublicStatusResponse("degraded", 2, 1, 1, 0, now));
     }
 
-    [Fact]
-    public async Task GetPublicServerJoin_returns_only_advertised_endpoint_and_safe_live_state()
+    [Theory]
+    [InlineData(1, 0, 1, 1, 30)]
+    [InlineData(0, 0, 0, 2, 30)]
+    [InlineData(null, 0, null, null, 30)]
+    [InlineData(1, -1, null, null, 30)]
+    [InlineData(3, 0, null, null, null)]
+    public async Task GetPublicServerJoin_returns_only_advertised_endpoint_and_safe_live_state(
+        int? bots, int offsetSeconds, int? expectedBots, int? humans, int? free)
     {
         var now = DateTimeOffset.UtcNow;
         var server = CreateServer(
@@ -855,10 +861,12 @@ public sealed class MonitoringEndpointIntegrationTests
             });
         using var client = factory.CreateClient();
         var lastObservedAtUtc = now.AddSeconds(-5);
-        server.GetCurrentState(now).MarkOnline(lastObservedAtUtc, 20, "de_dust2", 14, 32);
+        server.GetCurrentState(now).MarkOnline(lastObservedAtUtc, 20, "de_dust2", 2, 32);
         await factory.ExecuteDbContextAsync(async dbContext =>
         {
             dbContext.Servers.Add(server);
+            dbContext.PollSnapshots.Add(PollSnapshot.Reachable(
+                server.Id, lastObservedAtUtc.AddSeconds(offsetSeconds), 20, "de_dust2", 2, 32, bots, rawVersion: null));
             await dbContext.SaveChangesAsync();
         });
         var options = factory.Services.GetRequiredService<PublicServerJoinOptions>();
@@ -890,7 +898,12 @@ public sealed class MonitoringEndpointIntegrationTests
                 "map",
                 "players",
                 "maxPlayers",
+                "bots",
+                "humanPlayers",
+                "freeSlots",
                 "lastObservedAtUtc");
+        document.RootElement.GetProperty("humanPlayers").Deserialize<int?>().Should().Be(humans);
+        document.RootElement.GetProperty("freeSlots").Deserialize<int?>().Should().Be(free);
         var result = JsonSerializer.Deserialize<PublicServerJoinResponse>(payload, JsonSerializerOptions.Web);
         result.Should().BeEquivalentTo(new PublicServerJoinResponse(
             "GoldSrcOps Public Classic",
@@ -898,9 +911,10 @@ public sealed class MonitoringEndpointIntegrationTests
             27015,
             "online",
             "de_dust2",
-            14,
-            32,
-            lastObservedAtUtc));
+            free.HasValue ? 2 : null,
+            free.HasValue ? 32 : null,
+            lastObservedAtUtc,
+            expectedBots));
     }
 
     [Fact]

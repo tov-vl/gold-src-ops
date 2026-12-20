@@ -98,9 +98,11 @@ internal sealed class EfMonitoringReadRepository : IMonitoringReadRepository
                 x.CurrentState == null ? null : x.CurrentState.Players,
                 x.CurrentState == null ? null : x.CurrentState.MaxPlayers,
                 _dbContext.PollSnapshots
-                    .Where(snapshot => snapshot.ServerId == x.Id)
-                    .OrderByDescending(snapshot => snapshot.CheckedAtUtc)
-                    .ThenByDescending(snapshot => snapshot.Id)
+                    .Where(snapshot => snapshot.ServerId == x.Id && x.CurrentState != null
+                        && snapshot.CheckedAtUtc == x.CurrentState.LastCheckedAtUtc
+                        && snapshot.IsReachable && snapshot.Map == x.CurrentState.CurrentMap
+                        && snapshot.Players == x.CurrentState.Players && snapshot.MaxPlayers == x.CurrentState.MaxPlayers)
+                    .OrderByDescending(snapshot => snapshot.Id)
                     .Select(snapshot => snapshot.Bots)
                     .FirstOrDefault(),
                 x.CurrentState == null ? 0 : x.CurrentState.ConsecutiveFailures,

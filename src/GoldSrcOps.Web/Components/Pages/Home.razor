@@ -158,8 +158,8 @@
                                 <dd>@(ServerState == "online" ? _publicServer.Map ?? Text["NotAvailable"] : Text["NoFreshData"])</dd>
                             </div>
                             <div>
-                                <dt>@Text["Players"]</dt>
-                                <dd>@PlayerSummary</dd>
+                                <dt>@Text["OccupiedSlots"]</dt>
+                                <dd><ServerPopulation Server="_publicServer" Online="@(ServerState == "online")" Text="Text" /></dd>
                             </div>
                             <div>
                                 <dt>@Text["Observed"]</dt>
@@ -293,8 +293,11 @@
     private bool _isLoading = true;
     private bool _serverLoadFailed;
 
-    private static double? ObservationAge(DateTimeOffset? observed) => observed is { } value
-        ? Math.Max(0, (DateTimeOffset.UtcNow - value).TotalSeconds) : null;
+    private static double? ObservationAge(DateTimeOffset? observed)
+    {
+        var age = (DateTimeOffset.UtcNow - observed)?.TotalSeconds;
+        return age >= 0 ? age : null;
+    }
 
     private static bool IsFresh(DateTimeOffset? observed) => ObservationAge(observed) is >= 0 and <= 180;
 
@@ -370,10 +373,6 @@
         "offline" => Text["StatusOffline"],
         _ => Text["StatusUnknown"]
     };
-
-    private string PlayerSummary => ServerState == "online" && _publicServer is { Players: { } players, MaxPlayers: { } maxPlayers }
-        ? $"{players} / {maxPlayers}"
-        : Text["NoFreshData"];
 
     private string ConnectAddress => _publicServer is null
         ? string.Empty

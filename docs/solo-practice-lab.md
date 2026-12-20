@@ -98,12 +98,10 @@ participant. They give no estimate of contact time for a moving human.
 
 The fixture and the opponent both carry the engine bot flag. A2S showed
 two occupied slots, two bots and 30 free slots. [BOT-20](#bot-20---opengl-feedback-after-the-fix)
-later sampled a private game client and one bot. The
-[join contract](../src/GoldSrcOps.Contracts/Monitoring/PublicServerJoinResponse.cs)
-passes only occupied and maximum counts to the
-[guide](../src/GoldSrcOps.Web/Components/Pages/Play.razor). It would
-show `2 / 32` for both cases. This was a code review, without connecting
-the public site to the lab.
+later sampled a private game client and one bot. Both cases originally
+showed `2 / 32` in the guide. [BOT-37](solo-practice-integration.md#before-any-public-trial)
+adds separate counts tested with local fixtures. The public site was
+never connected to the lab.
 
 The [separate practice round](#bot-17---practice-lifecycle) below addresses
 handoff in isolation. Useful contact time, explicit human and bot counts

@@ -285,19 +285,26 @@ public sealed class MonitoringReadService
             return null;
         }
 
+        var now = _clock.UtcNow;
         var state = server.Status switch
         {
-            ServerStatus.Online when !IsStale(server, _clock.UtcNow) => PublicServerJoinState.Online,
+            ServerStatus.Online when server.LastCheckedAtUtc <= now && !IsStale(server, now) => PublicServerJoinState.Online,
             ServerStatus.Offline => PublicServerJoinState.Offline,
             _ => PublicServerJoinState.Unknown
         };
 
+        var valid = state == PublicServerJoinState.Online
+            && server is { Players: >= 0, MaxPlayers: > 0 and <= byte.MaxValue }
+            && server.Players <= server.MaxPlayers
+            && (server.Bots is null || server.Bots >= 0 && server.Bots <= server.Players);
+
         return new PublicServerJoinDto(
             state,
             server.CurrentMap,
-            server.Players,
-            server.MaxPlayers,
-            server.LastCheckedAtUtc);
+            valid ? server.Players : null,
+            valid ? server.MaxPlayers : null,
+            server.LastCheckedAtUtc,
+            valid ? server.Bots : null);
     }
 
     public async Task<PublicA2sHistoryDto> GetPublicA2sHistoryAsync(

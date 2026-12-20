@@ -724,7 +724,8 @@ public sealed class MonitoringReadServiceTests
             "de_dust2",
             4,
             20,
-            now.AddSeconds(-20)));
+            now.AddSeconds(-20),
+            0));
         repository.Verify(static x => x.ListFleetServerStatesAsync(CancellationToken.None), Times.Once);
         repository.VerifyNoOtherCalls();
         clock.VerifyGet(static x => x.UtcNow, Times.Once);
@@ -768,6 +769,9 @@ public sealed class MonitoringReadServiceTests
         var result = await sut.GetPublicServerJoinAsync(serverId, CancellationToken.None);
 
         result!.State.Should().Be(PublicServerJoinState.Unknown);
+        result.Players.Should().BeNull();
+        result.MaxPlayers.Should().BeNull();
+        result.Bots.Should().BeNull();
     }
 
     [Theory]

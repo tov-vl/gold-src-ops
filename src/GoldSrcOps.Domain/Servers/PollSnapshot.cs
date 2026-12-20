@@ -41,7 +41,7 @@ public sealed class PollSnapshot
         string map,
         int players,
         int maxPlayers,
-        int bots,
+        int? bots,
         string? rawVersion)
     {
         return new PollSnapshot
