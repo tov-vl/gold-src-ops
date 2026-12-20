@@ -24,6 +24,10 @@
   <data name="JoinUnavailableDetail" xml:space="preserve"><value>Не удалось получить адрес для подключения. Попробуй обновить страницу позже.</value></data>
   <data name="GeneralStatus" xml:space="preserve"><value>Проверить общий статус</value></data>
   <data name="Map" xml:space="preserve"><value>Карта</value></data>
+  <data name="OccupiedSlots" xml:space="preserve"><value>Занято мест</value></data>
+  <data name="HumanPlayers" xml:space="preserve"><value>Люди</value></data>
+  <data name="Bots" xml:space="preserve"><value>Боты</value></data>
+  <data name="FreeSlots" xml:space="preserve"><value>Свободно</value></data>
   <data name="Players" xml:space="preserve"><value>Игроки</value></data>
   <data name="LastCheck" xml:space="preserve"><value>Последняя проверка:</value></data>
   <data name="NoObservation" xml:space="preserve"><value>данных пока нет</value></data>

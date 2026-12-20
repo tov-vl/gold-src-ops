@@ -44,12 +44,11 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **P0 BOT-36 - Verified locally.** Keep [Dust2 C](solo-practice-lab.md#bot-24-to-bot-36)
   with the Train control, movement protection and regression tests.
   Reopen placement only for a reproducible problem.
-- **P0 BOT-37 - Next engineering task.** Expose reliable bot counts
-  and derive human and free counts separately in the API and RU/EN guides.
-  One human plus one bot leaves 30 of 32 slots free. Test both A2S formats,
-  missing bot bytes, impossible counts and stale observations. Keep
-  unverified values unknown.
-- **P0 BOT-38.** Review YaPB and asset licensing and the three listing
+- **P0 BOT-37 - Verified locally.** [Public counts](solo-practice-integration.md#before-any-public-trial)
+  distinguish occupied slots, humans, bots and free slots in the API
+  and RU/EN guides. Tests cover both A2S formats, missing bot counts,
+  inconsistent observations and stale data.
+- **P0 BOT-38 - Next engineering task.** Review YaPB and asset licensing and the three listing
   policies. Pin the package and loader, cover them in the backup baseline,
   then rehearse disable and rollback in isolation.
 - **P0 BOT-39.** After a separate R3 decision, verify truthful counts,

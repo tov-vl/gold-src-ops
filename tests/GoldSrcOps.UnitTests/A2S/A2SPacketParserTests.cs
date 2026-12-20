@@ -37,15 +37,18 @@ public sealed class A2SPacketParserTests
         Assert.Equal(latency, info.Latency);
     }
 
-    [Fact]
-    public void Parse_reads_goldsrc_info_packet()
+    [Theory]
+    [InlineData("02", 2)]
+    [InlineData("00", 0)]
+    [InlineData("", null)]
+    public void Parse_reads_goldsrc_info_packet(string botByte, int? expectedBots)
     {
         var datagram = Hex(
             """
             FFFFFFFF6D3132372E302E302E313A323730313500476F6C64537263205465737400
             64655F64757374320063737472696B6500436F756E7465722D537472696B65000A20
-            30646C0101000000D20400002E16000000010102
-            """);
+            30646C0101000000D20400002E160000000101
+            """ + botByte);
         var latency = TimeSpan.FromMilliseconds(64);
 
         var packet = A2SPacket.Parse(datagram, Encoding.UTF8, latency);
@@ -60,7 +63,7 @@ public sealed class A2SPacketParserTests
         Assert.Equal(48, info.Protocol);
         Assert.Equal(10, info.Players);
         Assert.Equal(32, info.MaxPlayers);
-        Assert.Equal(2, info.Bots);
+        Assert.Equal(expectedBots, info.Bots);
         Assert.Equal('d', info.ServerType);
         Assert.Equal('l', info.Environment);
         Assert.True(info.IsPrivate);

@@ -1,0 +1,12 @@
+.population {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.75rem;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+.population > span {
+    white-space: nowrap;
+}

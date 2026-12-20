@@ -9,7 +9,7 @@ public sealed record GameServerInfo(
     int Protocol,
     int Players,
     int MaxPlayers,
-    int Bots,
+    int? Bots,
     char ServerType,
     char Environment,
     bool IsPrivate,

@@ -171,6 +171,63 @@ public sealed class PlayerGuideIntegrationTests
         body.Contains("class=\"play-share\" hidden", StringComparison.Ordinal).Should().Be(occupancy is "unknown" or "full");
     }
 
+    [Theory]
+    [InlineData("ru", "Занято мест", "Люди", "Боты", "Свободно")]
+    [InlineData("en", "Slots used", "Humans", "Bots", "Free slots")]
+    public async Task Public_pages_distinguish_occupied_slots_from_humans(
+        string language, string occupied, string humans, string bots, string free)
+    {
+        var server = Server("online") with { Players = 2, MaxPlayers = 32, Bots = 1 };
+        await using var factory = new PublicDashboardWebApplicationFactory(serverJoinResponse: server);
+        using var client = factory.CreateClient();
+
+        foreach (var path in new[] { "/", "/play" })
+        {
+            var body = WebUtility.HtmlDecode(await client.GetStringAsync($"{path}?lang={language}"));
+            body.Should().Contain(occupied).And.Contain("2 / 32");
+            body.Should().Contain($"{humans} 1");
+            body.Should().Contain($"{bots} 1");
+            body.Should().Contain($"{free} 30");
+        }
+    }
+
+    [Theory]
+    [InlineData("online", 10, null, "?", "?")]
+    [InlineData("online", 10, 0, "2", "0")]
+    [InlineData("online", 10, 2, "0", "2")]
+    [InlineData("online", 10, 3, null, null)]
+    [InlineData("online", 10, -1, null, null)]
+    [InlineData("online", 181, 1, null, null)]
+    [InlineData("online", -120, 1, null, null)]
+    [InlineData("offline", 10, 1, null, null)]
+    public async Task Public_pages_only_show_supported_counts(
+        string state, int age, int? bots, string? humanLabel, string? botLabel)
+    {
+        var server = Server(state) with
+        {
+            Players = 2,
+            MaxPlayers = 32,
+            Bots = bots,
+            LastObservedAtUtc = DateTimeOffset.UtcNow.AddSeconds(-age),
+        };
+        await using var factory = new PublicDashboardWebApplicationFactory(serverJoinResponse: server);
+        using var client = factory.CreateClient();
+
+        foreach (var path in new[] { "/", "/play" })
+        {
+            var body = WebUtility.HtmlDecode(await client.GetStringAsync($"{path}?lang=en"));
+            if (humanLabel is null)
+            {
+                body.Should().NotContain("data-population").And.NotContain("2 / 32");
+                continue;
+            }
+
+            body.Should().Contain($"Humans {humanLabel}");
+            body.Should().Contain($"Bots {botLabel}");
+            body.Should().Contain("Free slots 30");
+        }
+    }
+
     internal static PublicServerJoinResponse Server(string state) => new(
         "GoldSrcOps CS 1.6",
         "play.example.test",

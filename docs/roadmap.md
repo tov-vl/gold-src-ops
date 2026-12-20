@@ -37,7 +37,8 @@ tuning here unless a reproducible problem or player feedback warrants it.
 Keep the public profile bot-free while these steps remain open.
 
 1. BOT-36 keeps layout C and its regression checks in the research module.
-2. BOT-37 separates human players, bots and available slots in the public API and guides.
+2. BOT-37 verified separate human, bot and free slot counts locally in
+   the public API and both languages on the home and play pages.
 3. BOT-38 reviews listing rules and licenses and rehearses installation,
    switch-off and rollback with player data intact.
 4. BOT-39 requires a separate release and deployment decision for a

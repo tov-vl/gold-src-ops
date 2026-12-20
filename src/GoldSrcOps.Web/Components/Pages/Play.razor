@@ -54,7 +54,7 @@
                     }
                     <dl class="join-panel__facts">
                         <div><dt>@Text["Map"]</dt><dd>@MapLabel</dd></div>
-                        <div><dt>@Text["Players"]</dt><dd>@PlayerLabel</dd></div>
+                        <div><dt>@Text["OccupiedSlots"]</dt><dd><ServerPopulation Server="_server" Online="IsOnline" Text="Text" /></dd></div>
                     </dl>
                     <p class="join-panel__observed">
                         @Text["LastCheck"]
@@ -229,13 +229,12 @@
     {
         get
         {
-            if (!IsOnline || _server is not { Players: { } used, MaxPlayers: { } capacity }
-                || capacity <= 0 || used < 0 || used > capacity)
+            if (!IsOnline || _server is not { Players: { } used, FreeSlots: { } free })
             {
                 return "unknown";
             }
 
-            return used == 0 ? "empty" : used == capacity ? "full" : "partial";
+            return used == 0 ? "empty" : free == 0 ? "full" : "partial";
         }
     }
 
@@ -254,10 +253,6 @@
     };
 
     private string MapLabel => IsOnline ? _server?.Map ?? Text["NoDataYet"] : Text["NoFreshData"];
-
-    private string PlayerLabel => Occupancy != "unknown" && _server is { Players: { } players, MaxPlayers: { } capacity }
-        ? $"{players} / {capacity}"
-        : Text["NoFreshData"];
 
     private string ConnectAddress => _server is null
         ? string.Empty

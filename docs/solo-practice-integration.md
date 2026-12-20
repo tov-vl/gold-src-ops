@@ -126,14 +126,17 @@ native countdown. An ordinary build has no dependency on either symbol.
 1. **BOT-24 to BOT-36.** [Private client evidence](solo-practice-lab.md#bot-24-to-bot-36)
    covers contact, input and return to ordinary play. Keep bots and lab
    sessions out of PLAY-1.
-2. **BOT-37.** Keep occupied slots, bots and free slots distinct in the
+2. **BOT-37.** Local checks cover both A2S formats, the
    [public response](../src/GoldSrcOps.Contracts/Monitoring/PublicServerJoinResponse.cs)
-   and both guides. Two occupied slots with one bot on a 32-slot server
-   leave 30 free. Never advertise two humans. Require a trustworthy
-   bot count before deriving a non-bot count. The [GoldSrc parser](../src/GoldSrcOps.Infrastructure/A2S/GoldSrcServerQueryClient.cs)
-   currently substitutes zero for a missing bot byte. Test missing,
-   inconsistent and stale samples. Check the rules on labeled bots for
-   CS-Trackers, HSZN and FragFPS.
+   and the RU/EN home and play pages. In `GET /api/public/server`,
+   `players` counts occupied slots including bots. For a fresh observation
+   with 2 occupied out of 32 and 1 bot, the API reports `humanPlayers = 1`,
+   `bots = 1` and `freeSlots = 30`. Only a matching poll can supply the bot
+   count. If the [GoldSrc packet](../src/GoldSrcOps.Infrastructure/A2S/GoldSrcServerQueryClient.cs)
+   omits that byte, bots and humans stay unknown while free slots remain
+   available. An explicit zero is valid. Stale, future, offline and
+   inconsistent observations expose no counts. A failed page refresh
+   clears the breakdown until the next successful update.
 3. **BOT-38 and BOT-39.** Review licensing, pinned assets and a separate R3 deployment decision.
    The [paired installer](paired-player-storage-installer.md#refresh-the-accepted-pair-to-0420)
    checks the existing payload and guards. Cover the new assets and loader
