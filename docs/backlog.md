@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-15 at [main 4df506e](https://github.com/tov-vl/gold-src-ops/tree/4df506eda67ee7f17c078057c5380a7640479794).
+Reviewed on 2026-12-20 at [main 0361892](https://github.com/tov-vl/gold-src-ops/tree/0361892e97fe18c0b8c6ca71695f4c451921cb40).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -24,7 +24,40 @@ retains the previous backlog by revision. See the [release index](release-index.
   more people. Select at most one follow-up, or record `No change selected`.
   Do not infer multiplayer balance from two participants.
 
-### Work that can start without a second player
+### Discovery and outreach
+
+- **P0 INDEX-1 - Checked on December 20, 2026.** The [sitemap](https://goldsrcops.com/sitemap.xml)
+  contains six URLs. Google processed it on December 18. Individual
+  inspections confirmed all six in the index with their own canonical.
+  Yandex processed all six requests on December 14. The crawler received
+  HTTP 200 for each URL. The search and exclusion lists were empty.
+  Sitemap processing in Yandex is unconfirmed.
+  Recheck both lists and the sitemap after the next data refresh. Investigate
+  any explicit exclusion before requesting another crawl.
+- **P0 OUTREACH-1.** Review CS-Trackers, HSZN and FragFPS for accurate
+  capacity, description, links and available traffic data. Prepare the
+  [free invitations](community-outreach-ru.md). Record the source where
+  known and keep search clicks separate from joins. Broader posts follow PLAY-2.
+
+### Private practice and public trial criteria
+
+- **P0 BOT-36 - Verified locally.** Keep [Dust2 C](solo-practice-lab.md#bot-24-to-bot-36)
+  with the Train control, movement protection and regression tests.
+  Reopen placement only for a reproducible problem.
+- **P0 BOT-37 - Next engineering task.** Expose reliable bot counts
+  and derive human and free counts separately in the API and RU/EN guides.
+  One human plus one bot leaves 30 of 32 slots free. Test both A2S formats,
+  missing bot bytes, impossible counts and stale observations. Keep
+  unverified values unknown.
+- **P0 BOT-38.** Review YaPB and asset licensing and the three listing
+  policies. Pin the package and loader, cover them in the backup baseline,
+  then rehearse disable and rollback in isolation.
+- **P0 BOT-39.** After a separate R3 decision, verify truthful counts,
+  an isolated drill, a clean guest handoff and ordinary scoring on the
+  limited public trial. Disable on misreporting or leaked practice events.
+  See [trial requirements](solo-practice-integration.md#before-any-public-trial).
+
+### Technical baseline
 
 - **PLAY-0 - Verified locally and on the empty server.** Both A2S
   packet formats, a four-slot regression, mid-check drift, stale and
@@ -34,12 +67,8 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **BOT-1 - Lab decision recorded.** [Five-map results](solo-practice-lab.md)
   rule out adding a bot to the public round as tested. The bot can leave
   before the objective verdict. Public occupancy also omits bot identity.
-- **BOT-2 - Open questions.** Measure time to first useful contact
-  with a moving participant.
-  Verify objective, vote and progression isolation with the full addon
-  and event producer. Require accurate occupancy and a review of
-  [directory rules](solo-practice-integration.md#before-any-public-trial)
-  before considering public use.
+- **BOT-2 - Split across BOT-23, BOT-24 and the public trial criteria above.**
+
 - **BOT-12 - [Practice guidance](solo-practice-lab.md#bot-12---practice-guidance) verified in isolation.**
   Regression tests cover the compact RU/EN hints and their removal on exit.
   The lab change leaves the public profile unchanged.
@@ -64,25 +93,21 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **BOT-23 - [Addon and telemetry](solo-practice-lab.md#bot-23---addon-and-telemetry) verified in isolation.**
   Training left saved scores and the event queue untouched. Ordinary
   eliminations and defuses each produced one point and one `round.ended`.
-- **BOT-24 - [Check the integrated pair with a private client](solo-practice-integration.md#before-any-public-trial).**
-  Measure contact and first death with movement on Train and Dust2.
-  Check feedback, input and the return to ordinary play. Keep PLAY-1 separate.
-- **INDEX-1 - Review discovery on December 17-19.** Record the state of
-  each URL in both consoles, including unknowns. Investigate specific
-  access, canonical or indexing exclusions. Do not equate submission with
-  inclusion in search results.
+- **BOT-24 through BOT-35.** [Private evidence](solo-practice-lab.md#bot-24-to-bot-36)
+  covers contact, input, return to play and visibility on one real client.
+  No conclusion about voluntary returns or two-human play follows.
 
 ### After the pilot
 
-- **GROUP-1 - Test a reason to return.** Depends on PLAY-2 and a usable
+- **P1 GROUP-1 - Test a reason to return.** Depends on PLAY-2 and a usable
   baseline. Agree on a window and run the [small series](community-growth.md).
   Report distinct participants, return opportunities, voluntary and prompted
   returns, unknowns, critical errors and one decision for the next series.
-- **DATA-1 - Decide on activity reporting.** Requires real visits and an
+- **P1 DATA-1 - Decide on activity reporting.** Requires real visits and an
   agreed use for the result. Define population, time window, opt-in matching,
   missing coverage, exclusions and retention. Use anonymous totals. Keep
   manual notes if automation would not change the decision.
-- **GAME-1 - Validate one improvement.** Requires a documented player
+- **P2 GAME-1 - Validate one improvement.** Requires a documented player
   problem from PLAY-2 or GROUP-1. Compare the same scenario before and after,
   test the relevant technical boundary and record player confirmation and
   rollback criteria. A pilot blocker can advance ahead of GROUP-1.
@@ -109,8 +134,7 @@ retains the previous backlog by revision. See the [release index](release-index.
   covers 18 server listings. The [invitation kit](community-outreach-ru.md)
   starts with one volunteer for PLAY-1. [Web v2.136.0](v2.136-community-site.md)
   passed production checks for both languages, the labeled test frame
-  and the invitation link. No public campaign, attendance or change in
-  search visibility is claimed.
+  and the invitation link. This release established no attendance baseline.
 - **Public links verified on 2026-12-13.** [Web v2.135.0](v2.135-public-links.md)
   serves localized previews and a six-URL sitemap. The two-player pilot
   remains open.

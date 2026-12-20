@@ -123,10 +123,10 @@ native countdown. An ordinary build has no dependency on either symbol.
 
 ## Before any public trial
 
-1. **BOT-24.** Measure time to useful contact and time to first death with movement
-   on both maps. Check handoff, readable prompts and input with a client.
-   Do not count bots or test sessions toward PLAY-1.
-2. Keep occupied slots, bots and free slots distinct in the
+1. **BOT-24 to BOT-36.** [Private client evidence](solo-practice-lab.md#bot-24-to-bot-36)
+   covers contact, input and return to ordinary play. Keep bots and lab
+   sessions out of PLAY-1.
+2. **BOT-37.** Keep occupied slots, bots and free slots distinct in the
    [public response](../src/GoldSrcOps.Contracts/Monitoring/PublicServerJoinResponse.cs)
    and both guides. Two occupied slots with one bot on a 32-slot server
    leave 30 free. Never advertise two humans. Require a trustworthy
@@ -134,7 +134,7 @@ native countdown. An ordinary build has no dependency on either symbol.
    currently substitutes zero for a missing bot byte. Test missing,
    inconsistent and stale samples. Check the rules on labeled bots for
    CS-Trackers, HSZN and FragFPS.
-3. Review licensing, pinned assets and a separate R3 deployment decision.
+3. **BOT-38 and BOT-39.** Review licensing, pinned assets and a separate R3 deployment decision.
    The [paired installer](paired-player-storage-installer.md#refresh-the-accepted-pair-to-0420)
    checks the existing payload and guards. Cover the new assets and loader
    in the package, receipt and backup baseline. Rehearse switch-off first,

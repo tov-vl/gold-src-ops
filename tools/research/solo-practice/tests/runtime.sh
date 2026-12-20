@@ -23,7 +23,9 @@ cp /inputs/goldsrcops-practice.txt "$amxx/data/lang/"
     export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$PWD"
     chmod +x amxxpc
     cp /inputs/feedback-tests.inc /inputs/stop-tests.inc /inputs/guidance-test.sma /inputs/controller-test.sma /inputs/host-test.sma .
+    cp /inputs/retreat-test.sma .
     cp /inputs/practice-*.inc /inputs/goldsrcops-process-storage.inc /inputs/goldsrcops_weapon_selection.sma include/
+    ./amxxpc retreat-test.sma -iinclude -o../plugins/retreat-test.amxx -E
     ./amxxpc host-test.sma -iinclude -o../plugins/host-test.amxx -E
     ./amxxpc guidance-test.sma -iinclude -o../plugins/guidance-test.amxx -E
     ./amxxpc controller-test.sma -iinclude -o../plugins/controller-test.amxx -E
@@ -35,7 +37,7 @@ if [[ -f /inputs/nvault_amxx_i386.so ]]; then
     cp /inputs/reapi/addons/amxmodx/modules/reapi_amxx_i386.so /inputs/nvault_amxx_i386.so "$amxx/modules/"
     cp /inputs/goldsrcops-player-menu.txt "$amxx/data/lang/"
     printf 'reapi\nnvault\n' >> "$amxx/configs/modules.ini"
-    printf 'host-test.amxx\n' >> "$amxx/configs/plugins.ini"
+    printf 'host-test.amxx\nretreat-test.amxx\n' >> "$amxx/configs/plugins.ini"
 fi
 sed -i 's|^gamedll_linux .*|gamedll_linux "addons/metamod/metamod_i386.so"|' cstrike/liblist.gam
 printf 'sv_lan 1\nsv_allowdownload 0\nsv_allowupload 0\n' > cstrike/server.cfg
@@ -70,6 +72,8 @@ if [[ -f /inputs/nvault_amxx_i386.so ]]; then
     wait_for 'PRACTICE_HOST ready=1'
     printf 'test_practice_host\n' >&3
     wait_for 'PRACTICE_HOST_TEST='
+    printf 'test_practice_retreat\n' >&3
+    wait_for 'PRACTICE_RETREAT='
 fi
 printf 'quit\n' >&3
 wait "$pid"

@@ -269,6 +269,20 @@ public AwaitPractice()
     }
     Check(PracticePairCurrent() && !PracticeMayScore() && PracticeBotCount() == 1 && PracticeQuota() == 1
         && WallCount() == 4 && !get_cvar_num("goldsrcops_maps_enabled"), "live pair or walls");
+    new level[32];
+    get_mapname(level, charsmax(level));
+    Check(PRACTICE_REACTION == 2.25 && !released, "initial protection changed");
+    if (equal(level, "de_dust2"))
+    {
+        Check(rotatedDust && practicePads[0][0] == 520.0 && practicePads[0][1] == -280.0
+            && practicePads[1][0] == 680.0 && practicePads[1][1] == 360.0
+            && approach[0] == 592.0 && approach[1] == 216.0, "Dust2 layout C changed");
+    }
+    else
+    {
+        Check(equal(level, "de_train") && !rotatedDust && floatabs(approach[0] + 1766.8) < 0.01
+            && floatabs(approach[1] - 1342.8) < 0.01, "Train control changed");
+    }
     oldBot = slotBot;
     oldBotSerial = serialBot;
     new name[40], flags[32];

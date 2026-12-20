@@ -18,6 +18,8 @@ bool:PracticeFile(const path[], const expected[])
         && equal(digest, expected);
 }
 
+new bool:rotatedDust;
+
 bool:PracticeAssets()
 {
     new map[32], prefix[32];
@@ -25,6 +27,7 @@ bool:PracticeAssets()
     get_cvar_string("yb_name_prefix", prefix, charsmax(prefix));
     if (!equal(prefix, "[BOT]") || !PracticeFile("addons/amxmodx/data/lang/goldsrcops-practice.txt",
         "75b918b115114c2680a9684a9152dd2670e9d70cad4f2fe565758b5a2bcf2ba8")) { return false; }
+    rotatedDust = false;
     if (equal(map, "de_train"))
     {
         pivot = Float:{-1566.8, 1342.8, -185.9};
@@ -33,8 +36,9 @@ bool:PracticeAssets()
             "afec48acabd7f94d63573b46f76e436cb7c0190eb0331d5ad3b82fb2c624db10");
     }
     if (!equal(map, "de_dust2")) { return false; }
-    pivot = Float:{-1023.9, -800.0, 166.0};
-    approach = Float:{-193.1, 51.7, 0.0};
+    rotatedDust = true;
+    pivot = Float:{520.0, 40.0, 38.0};
+    approach = Float:{72.0, 176.0, 0.0};
     return PracticeFile("addons/yapb/data/graph/de_dust2.graph",
         "215f7fa0a08c55c95ad68a74d4c17f92960960fab4315598db84482e65a49a18");
 }
@@ -83,9 +87,18 @@ bool:PracticeLoadScene()
     if (!InitGuidance()) { server_print("PRACTICE_SCENE missing=guidance"); return false; }
     practicePads[0] = pivot;
     practicePads[1] = pivot;
-    practicePads[0][0] += 320.0;
-    practicePads[1][0] -= 160.0;
-    practicePads[1][1] += 277.128;
+    if (rotatedDust)
+    {
+        practicePads[0][1] -= 320.000;
+        practicePads[1][0] += 160.000;
+        practicePads[1][1] += 320.000;
+    }
+    else
+    {
+        practicePads[0][0] += 320.0;
+        practicePads[1][0] -= 160.0;
+        practicePads[1][1] += 277.128;
+    }
     for (new i = 0; i < 3; i++) { approach[i] += pivot[i]; }
     new tr = create_tr2();
     new bool:valid = PracticeLayout(tr);
@@ -153,7 +166,7 @@ bool:PracticePlace(id)
     free_tr2(tr);
     if (!free) { return false; }
     new Float:angle[3], Float:zero[3];
-    angle[1] = pad == 0 ? -180.0 : -60.0;
+    angle[1] = rotatedDust ? (pad == 0 ? 90.0 : -150.0) : (pad == 0 ? -180.0 : -60.0);
     engfunc(EngFunc_SetOrigin, id, practicePads[pad]);
     set_pev(id, pev_velocity, zero);
     set_pev(id, pev_angles, angle);

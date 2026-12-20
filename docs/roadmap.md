@@ -1,9 +1,10 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 4df506e](https://github.com/tov-vl/gold-src-ops/tree/4df506eda67ee7f17c078057c5380a7640479794), reviewed on 2026-12-15.
-The next question is what the first player can do while waiting for an
-opponent. Protect the human pilot and the accuracy of public status while
-testing a solo option.
+Planning baseline - [main at 0361892](https://github.com/tov-vl/gold-src-ops/tree/0361892e97fe18c0b8c6ca71695f4c451921cb40), reviewed on 2026-12-20.
+The next goal is to help real players find the server, start a useful
+session and choose to return. A solo drill gives the first visitor
+something to do while waiting. Only human visits can show whether it helps.
+Keep operations on the existing schedule.
 
 [Project boundaries](project-brief.md) | [Active tasks](backlog.md) |
 [Community sessions](community-growth.md) | [Technical evidence](technical-acceptance.md)
@@ -19,28 +20,29 @@ guides. All three monitored listings showed 32 slots on December 15.
 
 ## 2. Make the first visit easy
 
-**While waiting for a second player**
+Two P0 tracks can proceed independently. If two people are available,
+run PLAY-1 first on the accepted public profile. Neither track blocks it.
+[PLAY-0](gameplay-pilot.md#server-preflight-evidence-on-2026-12-15)
+verified the 32-slot preflight. Repeat it immediately before the pilot.
 
-1. **PLAY-0 completed locally.** The updated [server preflight](gameplay-pilot.md#server-preflight-evidence-on-2026-12-15)
-   confirmed 32 slots, both Team Spawns files and the current map marker.
-   Take another fresh sample immediately before PLAY-1.
-2. **BOT-1 completed in isolation.** [The experiment](solo-practice-lab.md)
-   found two delayed objective wins after bot exit and no reliable
-   early encounter. Keep the public server bot-free. PLAY-1 takes
-   priority as soon as both people are available.
-3. **INDEX-1, December 17-19.** Check Google Search Console and Yandex
-   Webmaster for all six localized URLs. Separate sitemap processing,
-   crawling and indexing. This checkpoint is independent of play tests.
+**P0. Discovery.** [INDEX-1](backlog.md#discovery-and-outreach) covers all
+six public URLs. Follow up on Yandex inclusion, then compare impressions,
+clicks and directory referrals where available. Check the three listings
+and prepare a small free invitation campaign. Start with one volunteer.
+Review the pilot before broader outreach.
 
-**Private practice.** [BOT-20](solo-practice-lab.md#bot-20---opengl-feedback-after-the-fix)
-confirmed the corrected feedback across Train and Dust2 with one client.
-[BOT-22](solo-practice-lab.md#bot-22---same-map-stop) verified a mid-map
-stop with YaPB and synthetic participants. [BOT-23](solo-practice-lab.md#bot-23---addon-and-telemetry)
-verified stored scores and the event queue with the integrated pair in
-isolation. Next, [BOT-24](solo-practice-integration.md#before-any-public-trial)
-checks contact timing and controls with a private client on both maps.
-A public trial still requires accurate human and bot counts, a review
-of listing rules and a separate deployment decision.
+**P0. Solo practice.** [Private trials](solo-practice-lab.md#bot-24-to-bot-36)
+reached the Dust2 gate layout C with Train as a control. Close position
+tuning here unless a reproducible problem or player feedback warrants it.
+Keep the public profile bot-free while these steps remain open.
+
+1. BOT-36 keeps layout C and its regression checks in the research module.
+2. BOT-37 separates human players, bots and available slots in the public API and guides.
+3. BOT-38 reviews listing rules and licenses and rehearses installation,
+   switch-off and rollback with player data intact.
+4. BOT-39 requires a separate release and deployment decision for a
+   bounded public trial. Check the handoff to ordinary play and keep
+   a working bot-free fallback. [Trial criteria](solo-practice-integration.md#before-any-public-trial).
 
 During the pilot, note whether each player can share the page, join,
 find the next action and use the console fallback if the Steam handoff
@@ -52,7 +54,7 @@ when entry changes and the [map-cycle regression](../tools/client-lab/README.md#
 when re-entry changes. The [December map-cycle result](client-lab.md#map-cycle-steam-acceptance-on-2026-12-09)
 is a single-client technical baseline.
 
-## Gameplay Pilot And Follow-up
+## P1. Gameplay pilot and voluntary return
 
 ### 3. Observe two people playing
 
@@ -85,9 +87,11 @@ After real visits, agree on the question, observation window and coverage
 before implementing aggregation. Report how many people had an opportunity
 to return, how many did and how many outcomes are unknown. Exclude synthetic
 sessions and bots. A2S counts cannot establish identity or repeat visits.
-If the private session notes answer the question, keep the process manual.
+Choose only measures that inform a decision. Candidates include distinct
+humans, session duration, first-minute exits, seven-day returns, peak human
+occupancy and practice-to-play transitions. Keep manual notes when sufficient.
 
-### 6. Change one aspect of play
+## P2. Change one aspect of play
 
 Choose a single problem supported by observations. Prioritize progress loss
 and correctness, then repeated difficulty returning to play, then map or spawn
