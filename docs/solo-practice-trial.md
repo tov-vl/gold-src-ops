@@ -2,7 +2,7 @@
 
 **Hold public activation.** The [R2 release](v2.138-public-counts.md)
 delivered separate human and bot counts. The [game preview](../tools/research/solo-practice/README.md#build-and-check-the-offline-preview)
-is for offline review. The [production installer](../ops/gameserver/paired-addon-upgrade.py)
+is restricted to isolated testing. The [production installer](../ops/gameserver/paired-addon-upgrade.py)
 has no approved plan for this profile.
 Run [PLAY-1](gameplay-pilot.md) on the ordinary bot-free profile as soon as
 two people are available.
@@ -12,7 +12,8 @@ two people are available.
 One human and one labeled opponent occupy two of 32 slots. A directory
 may show both occupied slots if it distinguishes the bot. It must not
 present the bot as a second person or credit it as human activity.
-No reply from a directory is recorded for this mode.
+Questions went to all three on December 21. No reply was found at review
+time. Leave activation on hold pending explicit evidence.
 
 | Directory | Published evidence | Still to confirm |
 | --- | --- | --- |
@@ -90,9 +91,48 @@ connections or extend the drill to get into a sample.
   The packaged files, eight synthetic vault records and timestamps stayed
   unchanged. The event spool stayed empty. The six [installer cases](solo-practice-rollback.md#paired-installer-rehearsal)
   passed with the same extracted payload on a disposable root.
-- A real authenticated admission, bot visibility, handoff and scoring
-  after the drill remain unverified for this preview. The earlier private
-  simulations and a bot-free public poll do not establish those outcomes.
+- This offline run did not exercise a real Steam admission.
+
+## Private Steam acceptance
+
+On December 21, BOT-40 reached the drill on Dust2 but lost sight of the
+opponent without an attack. Rechecking files when arming had overwritten
+the map target with an untransformed offset. A second defect let an old
+numbered poll satisfy the final empty-server query.
+
+BOT-41 moved target assignment into [scene setup](../tools/research/solo-practice/integration/practice-scene.inc).
+The [window fixture](../tools/research/solo-practice/tests/trial-window.sma)
+checks the exact position and route before admission, after arming and
+after rearming on both maps. The [collector](../tools/research/solo-practice/tests/console_response.py)
+waits for a complete marker line after the command cursor. The rebuilt
+23-entry preview passed the engine, window and paired installer checks.
+
+BOT-42 used the same local ZIP for one authenticated Steam client on each
+isolated map. The observer ran separately from the preview. Times to damage
+and death start at its ready signal after sustained visibility. Spawn time
+starts at drill shutdown. Movement latency starts at the first movement
+input in the ordinary round.
+
+| Map | First damage | Death | Ordinary spawn | Movement latency | Hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dust2 C | 3.045 s | 4.189 s | 0.813 s | 143 ms | 4 |
+| Train | 2.946 s | 3.561 s | 0.816 s | 129 ms | 7 |
+
+- OpenGL frames showed the opponent and practice boundary during movement.
+  The boundary and training HUD cleared on return. The observer can sample
+  a cleared menu just before or after the controller logs admission. Both
+  markers preceded the first gated spawn in both logs.
+- The labeled bot attacked without premature damage. The visitor returned
+  to the same team with zero carried scores. Menus and scoring were enabled
+  again. All eight seeded vault values and timestamps survived each visit.
+  Only normal name metadata was added. No gameplay events entered the spool.
+- Each final empty-server check completed after 74 numbered polls. Engine
+  and observer counts went from empty to one human with one bot, one human
+  alone and empty again. All four A2S probes per private map timed out with
+  `-nomaster`. These counts do not verify external directory behavior.
+- These single visits cannot establish balance, retention, handoff to a
+  second human or the outcome of a scored multiplayer round. Keep PLAY-1
+  on the ordinary public profile.
 
 ## One observation at a time
 

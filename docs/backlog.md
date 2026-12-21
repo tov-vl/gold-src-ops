@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-21 at [main 7216dec](https://github.com/tov-vl/gold-src-ops/tree/7216dec774b0ea40e5f7d08b1d30caf058b315b9).
+Reviewed on 2026-12-21 at [main 20520ca](https://github.com/tov-vl/gold-src-ops/tree/20520ca10eb8c86408497723160f55554d7899cf).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -26,17 +26,25 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ### Discovery and outreach
 
-- **P0 INDEX-1 - Checked on December 20, 2026.** The [sitemap](https://goldsrcops.com/sitemap.xml)
-  contains six URLs. Google processed it on December 18. Individual
-  inspections confirmed all six in the index with their own canonical.
+- **P0 INDEX-1 - Site checked December 21, 2026.** The [sitemap](https://goldsrcops.com/sitemap.xml)
+  contains six URLs. All six returned HTTP 200 with matching canonical
+  URLs on December 21. The robots file permits crawling. The last search
+  console review was December 20. Google processed the sitemap on
+  December 18. Individual inspections confirmed all six URLs were indexed
+  with their own canonical.
   Yandex processed all six requests on December 14. The crawler received
   HTTP 200 for each URL. The search and exclusion lists were empty.
   Sitemap processing in Yandex is unconfirmed.
   Recheck both lists and the sitemap after the next data refresh. Investigate
   any explicit exclusion before requesting another crawl.
 - **P0 OUTREACH-1.** Review CS-Trackers, HSZN and FragFPS for accurate
-  capacity, description, links and available traffic data. Prepare the
-  [free invitations](community-outreach-ru.md). Record the source where
+  capacity, description, links and available traffic data. Questions about
+  practice opponents went to all three on December 21. No replies were
+  found at review time. A cached CS-Trackers mention showed 32 slots.
+  An older SOURHOST listing showed four. Verify the current cards before
+  reporting an error. Neither a cached count nor silence grants permission.
+  Use the [personal invitation](community-outreach-ru.md) to recruit one
+  volunteer for the ordinary bot-free profile. Record the source where
   known and keep search clicks separate from joins. Broader posts follow PLAY-2.
 
 ### Private practice and public trial criteria
@@ -46,17 +54,24 @@ retains the previous backlog by revision. See the [release index](release-index.
   Reopen placement only for a reproducible problem.
 - **P0 BOT-37 - Released.** [API and Web v2.138.0](v2.138-public-counts.md)
   matched one empty-server poll on the home and play pages in both
-  languages. Nonzero counts, missing bot counts and inconsistent or
-  stale observations have isolated coverage.
+  languages. The December 21 recheck matched all five surfaces at
+  13:39:25 UTC on Inferno with 32 free slots. Nonzero counts, missing
+  bot counts and inconsistent or stale observations have isolated coverage.
 - **P0 BOT-38 - Verified in isolation.** [Private rollback and directory review](solo-practice-rollback.md)
   covers both maps and the paired coordinator with startup and backup
   guards.
 - **P0 BOT-39 - [Offline preview verified](solo-practice-trial.md).**
-  All five maps started bot-free. Confirm permission, public counts and
-  ranking treatment with all three directories. Review the real installer,
-  release and fallback before a separate R3 decision. In a bounded trial,
-  verify the drill, guest handoff and ordinary scoring. Stop on misleading
-  counts or leaked practice events.
+  All five maps started bot-free.
+- **BOT-40 to BOT-42 - [Private Steam checks passed](solo-practice-trial.md#private-steam-acceptance).**
+  After the first preview lost contact on Dust2, BOT-41 preserved the
+  approach target during admission and isolated each console response.
+  BOT-42 confirmed one fight and a return to the same team on each of
+  Dust2 and Train. No early damage, score carryover or emitted events.
+- **Public practice - On hold.** Confirm permission, public counts and
+  ranking treatment with all three directories. Check a nonempty A2S
+  response independently. Review the real installer, release and fallback
+  before a separate R3 decision. Verify guest handoff and ordinary scoring
+  with two people. Stop on misleading counts or leaked practice events.
 
 ### Technical baseline
 

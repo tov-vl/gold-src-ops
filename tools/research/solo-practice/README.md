@@ -300,6 +300,7 @@ Use the same Python and zlib versions for the two ZIP encodings.
 $lab = 'tools/research/solo-practice'
 $inputs = @('--cache', $cache, '--steam-client', $steamClient, '--player-storage', $playerStorage,
             '--yapb', $yapb, '--team-spawns', $teamSpawns, '--notices', $notices)
+python -I -B "$lab/tests/test_console_response.py"
 python -I -B "$lab/tests/test_trial_package.py"
 python -I -B "$lab/tests/test_population.py"
 python -I -B "$lab/trial/package.py" @inputs --output $newZip
@@ -315,7 +316,17 @@ those prerequisites and the exact single-entry Metamod loader used here.
 A different loader needs a separate reviewed plan. Never overwrite it
 from the preview.
 
+The window test compares the world-space approach target before arming,
+after arming and on the next admission on both maps. To isolate that
+check, add `--only window` to the last command.
+
 ### Console behavior in the disposable trial
+
+For a private observer, record the console length before sending a query.
+End each query with a unique echo. Use [response_after](tests/console_response.py)
+on the same log and cursor until a complete matching line arrives or the
+query times out. In particular, a numbered roster poll such as
+`CHECK_EMPTY0_` cannot finish the final `CHECK_EMPTY` query.
 
 Both the switch and YaPB quota start at zero on every map. Normal
 scoring stays enabled. In this profile setting the switch to one directly

@@ -29,18 +29,12 @@ bool:PracticeAssets()
     get_cvar_string("yb_name_prefix", prefix, charsmax(prefix));
     if (!equal(prefix, "[BOT]") || !PracticeFile("addons/amxmodx/data/lang/goldsrcops-practice.txt",
         "75b918b115114c2680a9684a9152dd2670e9d70cad4f2fe565758b5a2bcf2ba8")) { return false; }
-    rotatedDust = false;
     if (equal(map, "de_train"))
     {
-        pivot = Float:{-1566.8, 1342.8, -185.9};
-        approach = Float:{-200.0, 0.0, 0.0};
         return PracticeFile("addons/yapb/data/graph/de_train.graph",
             "afec48acabd7f94d63573b46f76e436cb7c0190eb0331d5ad3b82fb2c624db10");
     }
     if (!equal(map, "de_dust2")) { return false; }
-    rotatedDust = true;
-    pivot = Float:{520.0, 40.0, 38.0};
-    approach = Float:{72.0, 176.0, 0.0};
     return PracticeFile("addons/yapb/data/graph/de_dust2.graph",
         "215f7fa0a08c55c95ad68a74d4c17f92960960fab4315598db84482e65a49a18");
 }
@@ -86,6 +80,20 @@ bool:PracticeLayout(tr)
 bool:PracticeLoadScene()
 {
     if (!PracticeAssets()) { server_print("PRACTICE_SCENE missing=assets"); return false; }
+    // Admission rechecks assets. Only scene setup may assign the world-space target.
+    new map[32];
+    get_mapname(map, charsmax(map));
+    rotatedDust = bool:equal(map, "de_dust2");
+    if (rotatedDust)
+    {
+        pivot = Float:{520.0, 40.0, 38.0};
+        approach = Float:{72.0, 176.0, 0.0};
+    }
+    else
+    {
+        pivot = Float:{-1566.8, 1342.8, -185.9};
+        approach = Float:{-200.0, 0.0, 0.0};
+    }
     if (!InitGuidance()) { server_print("PRACTICE_SCENE missing=guidance"); return false; }
     practicePads[0] = pivot;
     practicePads[1] = pivot;

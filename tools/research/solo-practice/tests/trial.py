@@ -42,6 +42,9 @@ def verify_map(mode, level, block):
     for part, state in zip(phases[:4], [off, off, armed, armed if mode == 'cycle' else off], strict=True):
         require(re.findall(r'^PRACTICE_STATUS (.+)$', part, re.M) == [state], 'Unexpected state for ' + level)
     if mode == 'window':
+        layouts = re.findall(r'^PRACTICE_LAYOUT (.+)$', block, re.M)
+        require(layouts == ['armed=0 valid=1', 'armed=1 valid=1', 'armed=1 valid=1'],
+                f'{level} lost the screened approach during admission: {layouts}')
         LAB['unique'](phases[3], 'WINDOW_PROOF expiry=60 retained_active=1 reused_admission=0 quota=0')
         LAB['unique'](phases[3], 'PRACTICE_ARM rejected=0')
     else:
@@ -119,7 +122,8 @@ def check(args, root):
             engine(root, image, mode, ['de_dust2'])
     if args.only in (None, 'window'):
         shutil.copyfile(HERE / 'trial-window.sma', root / 'engine/trial-window.sma')
-        engine(root, image, 'window', ['de_train'])
+        for level in LAB['PRACTICE']:
+            engine(root, image, 'window', [level])
     if args.only in (None, 'installer'):
         installer(args, root, actual)
 

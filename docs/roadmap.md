@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 7216dec](https://github.com/tov-vl/gold-src-ops/tree/7216dec774b0ea40e5f7d08b1d30caf058b315b9), reviewed on 2026-12-21.
+Planning baseline - [main at 20520ca](https://github.com/tov-vl/gold-src-ops/tree/20520ca10eb8c86408497723160f55554d7899cf), reviewed on 2026-12-21.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A solo drill gives the first visitor
 something to do while waiting. Only human visits can show whether it helps.
@@ -29,8 +29,9 @@ verified the 32-slot preflight. Repeat it immediately before the pilot.
 **P0. Discovery.** [INDEX-1](backlog.md#discovery-and-outreach) covers all
 six public URLs. Follow up on Yandex inclusion, then compare impressions,
 clicks and directory referrals where available. Check the three listings
-and prepare a small free invitation campaign. Start with one volunteer.
-Review the pilot before broader outreach.
+for accurate counts and working links. Invite one volunteer directly for
+PLAY-1 while the directory questions remain open. Review the pilot before
+broader outreach.
 
 **P0. Solo practice.** [Private trials](solo-practice-lab.md#bot-24-to-bot-36)
 reached the Dust2 gate layout C with Train as a control. Close position
@@ -44,9 +45,16 @@ Keep the public profile bot-free while these steps remain open.
 3. BOT-38 verified [installation and rollback](solo-practice-rollback.md)
    with updated player data intact in isolation.
 4. BOT-39 has an [offline preview](solo-practice-trial.md) that starts
-   disabled on every map. Confirm how the three directories count the
-   labeled opponent, then review the release path and request a separate
-   R3 decision. Keep the bot-free fallback for the bounded trial.
+   disabled on every map.
+5. [BOT-40 to BOT-42](solo-practice-trial.md#private-steam-acceptance)
+   fixed lost contact and stale console responses. One private Steam visit
+   on each map confirmed combat, return to ordinary play and unchanged
+   saved scores. Pause further tuning unless a player reports a problem.
+
+Before a public drill, confirm how the three directories count and rank
+the labeled opponent. Review the release path and bot-free fallback, then
+request a separate R3 decision. Live handoff and ordinary scoring with
+two people still need evidence.
 
 During the pilot, note whether each player can share the page, join,
 find the next action and use the console fallback if the Steam handoff
