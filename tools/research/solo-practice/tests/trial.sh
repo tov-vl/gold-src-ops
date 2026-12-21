@@ -69,10 +69,11 @@ for level in "$@"; do
     if [[ $mode != no-module ]]; then send 'yb_quota 1' 'yb_quota_mode match' yb_quota_mode; fi
     send goldsrcops_practice_status 'echo STALE_CHECK'
     wait_for STALE_CHECK 5
+    if [[ $mode == window ]]; then send test_practice_layout; fi
     send goldsrcops_practice_arm goldsrcops_practice_status 'echo ARM_CHECK'
     wait_for ARM_CHECK 5
     if [[ $mode == window ]]; then
-        send test_practice_window goldsrcops_practice_arm 'echo REARMED'
+        send test_practice_layout test_practice_window goldsrcops_practice_arm test_practice_layout 'echo REARMED'
         wait_for REARMED 4
     fi
     if [[ $mode == expiry ]]; then

@@ -5,7 +5,20 @@
 
 public plugin_cfg()
 {
+    register_srvcmd("test_practice_layout", "LayoutCheck");
     register_srvcmd("test_practice_window", "WindowCheck");
+}
+
+public LayoutCheck()
+{
+    if (!PracticeLoopback() || get_playersnum(1) || !practiceEnabled || practiceGate) { return; }
+    new Float:expected[3];
+    if (rotatedDust) { expected = Float:{592.0, 216.0, 38.0}; }
+    else { expected = Float:{-1766.8, 1342.8, -185.9}; }
+    new tr = create_tr2();
+    new bool:valid = PracticeLayout(tr) && get_distance_f(expected, approach) < 0.01;
+    free_tr2(tr);
+    server_print("PRACTICE_LAYOUT armed=%d valid=%d", practiceRequested, valid);
 }
 
 public WindowCheck()
