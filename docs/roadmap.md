@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 0361892](https://github.com/tov-vl/gold-src-ops/tree/0361892e97fe18c0b8c6ca71695f4c451921cb40), reviewed on 2026-12-20.
+Planning baseline - [main at b761924](https://github.com/tov-vl/gold-src-ops/tree/b76192493d89c24f539f0125caaa295004b5a76e), reviewed on 2026-12-21.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A solo drill gives the first visitor
 something to do while waiting. Only human visits can show whether it helps.
@@ -15,8 +15,9 @@ Keep operations on the existing schedule.
 maps on the empty public server. The 32-client exercise ran in isolation.
 Performance and balance with 32 people remain open questions.
 [Player storage 0.42.0](round-scoring-0.42.0.md) governs round scoring.
-[Web v2.137.0](v2.137-play-capacity.md) shows the live limit on both
-guides. All three monitored listings showed 32 slots on December 15.
+[API and Web v2.138.0](v2.138-public-counts.md) show how many slots
+are occupied and how many are free. All three monitored listings showed
+32 slots on December 15.
 
 ## 2. Make the first visit easy
 
@@ -37,8 +38,9 @@ tuning here unless a reproducible problem or player feedback warrants it.
 Keep the public profile bot-free while these steps remain open.
 
 1. BOT-36 keeps layout C and its regression checks in the research module.
-2. BOT-37 verified separate human, bot and free slot counts locally in
-   the public API and both languages on the home and play pages.
+2. BOT-37 shipped [separate counts](v2.138-public-counts.md). The API and
+   RU/EN pages matched a live empty-server poll. Nonzero counts were
+   verified in isolation.
 3. BOT-38 verified [installation and rollback](solo-practice-rollback.md)
    with updated player data intact in isolation. Confirm how directories
    count the labeled bot before any public trial.

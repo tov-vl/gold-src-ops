@@ -126,7 +126,9 @@ native countdown. An ordinary build has no dependency on either symbol.
 1. **BOT-24 to BOT-36.** [Private client evidence](solo-practice-lab.md#bot-24-to-bot-36)
    covers contact, input and return to ordinary play. Keep bots and lab
    sessions out of PLAY-1.
-2. **BOT-37.** Local checks cover both A2S formats, the
+2. **BOT-37.** [API and Web v2.138.0](v2.138-public-counts.md) matched
+   a live poll with zero players and zero bots. Local checks cover
+   both A2S formats, the
    [public response](../src/GoldSrcOps.Contracts/Monitoring/PublicServerJoinResponse.cs)
    and the RU/EN home and play pages. In `GET /api/public/server`,
    `players` counts occupied slots including bots. For a fresh observation

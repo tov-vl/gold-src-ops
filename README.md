@@ -20,19 +20,18 @@ quick return to play with saved preferences and progression.
 
 ## Release Status
 
-Each component has its own release history. Web v2.137.0 and
-Team Spawns 0.1.0 shipped separately on 2026-12-15.
+Each component has its own release history. API and Web v2.138.0
+shipped on 2026-12-21. The game server stays bot-free.
 
 | Component | Stable publication | Evidence |
 | --- | --- | --- |
-| Application | [v2.137.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.137.0) | [Live server capacity](docs/v2.137-play-capacity.md) |
+| Application | [v2.138.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.138.0) | [Public server counts](docs/v2.138-public-counts.md) |
 | Archive trigger | [archive-trigger-v2.132.1](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1) | [Accepted package and promotion](docs/archive-trigger-publication.md#stable-release-on-2026-12-08) |
 | Player storage | [player-storage-v0.42.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.42.0) | [Round scoring](docs/round-scoring-0.42.0.md) |
 | Team Spawns | [team-spawns-v0.1.0](https://github.com/tov-vl/gold-src-ops/releases/tag/team-spawns-v0.1.0) | [32-slot rollout](docs/team-spawns-0.1.0.md) |
 
-Only Web changed in application v2.137.0. The API retains its
-[v2.132.0 image](docs/v2.132-archive-trigger-source.md). The published
-images retain their candidate version labels. See the [release process](docs/release-process.md) and [milestone history](docs/milestone-history.md).
+The public pages show humans, bots and free slots next to total occupancy.
+The published images retain their candidate version labels. See the [release process](docs/release-process.md) and [milestone history](docs/milestone-history.md).
 
 ## How it works
 
