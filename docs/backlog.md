@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-21 at [main b761924](https://github.com/tov-vl/gold-src-ops/tree/b76192493d89c24f539f0125caaa295004b5a76e).
+Reviewed on 2026-12-21 at [main 7216dec](https://github.com/tov-vl/gold-src-ops/tree/7216dec774b0ea40e5f7d08b1d30caf058b315b9).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -50,12 +50,13 @@ retains the previous backlog by revision. See the [release index](release-index.
   stale observations have isolated coverage.
 - **P0 BOT-38 - Verified in isolation.** [Private rollback and directory review](solo-practice-rollback.md)
   covers both maps and the paired coordinator with startup and backup
-  guards. Resolve directory treatment of the labeled opponent and review
-  a release-specific plan before any public trial.
-- **P0 BOT-39.** After a separate R3 decision, verify truthful counts,
-  an isolated drill, a clean guest handoff and ordinary scoring on the
-  limited public trial. Disable on misreporting or leaked practice events.
-  See [trial requirements](solo-practice-integration.md#before-any-public-trial).
+  guards.
+- **P0 BOT-39 - [Offline preview verified](solo-practice-trial.md).**
+  All five maps started bot-free. Confirm permission, public counts and
+  ranking treatment with all three directories. Review the real installer,
+  release and fallback before a separate R3 decision. In a bounded trial,
+  verify the drill, guest handoff and ordinary scoring. Stop on misleading
+  counts or leaked practice events.
 
 ### Technical baseline
 

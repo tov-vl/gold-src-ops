@@ -1,4 +1,4 @@
-// Opt-in build for a networkless, loopback-only experiment. The player
+// Opt-in practice builds share the same gate and event peer. The player
 // plugin keeps its own storage, DeathMsg registration and lifecycle.
 #include <fakemeta>
 #include <practice-runtime>

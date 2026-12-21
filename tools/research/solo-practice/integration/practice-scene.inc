@@ -6,10 +6,12 @@ new bool:laid, bool:practiceFallen;
 const bool:compact = true;
 #include <practice-visuals>
 
+#if !defined GOLDSRCOPS_TRIAL_PRACTICE
 PracticeInitScene()
 {
     if (!cvar_exists("gso_lab_readiness")) { register_cvar("gso_lab_readiness", "0"); }
 }
+#endif
 
 bool:PracticeFile(const path[], const expected[])
 {
@@ -189,12 +191,16 @@ bool:PracticeSceneClean()
 
 bool:PracticeReady(id)
 {
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    // Storage readiness includes the canonical, unambiguous Steam identity.
+    if (!is_user_authorized(id) || !g_saved_ready[id]) { return false; }
+#endif
     return is_user_alive(id) && IsPlaying(id) && !get_member(id, m_bHasC4);
 }
 
 bool:PracticeOpenZone()
 {
-    if (!PracticePairCurrent() || !PracticePrivate()) { return false; }
+    if (!PracticePairCurrent() || !PracticeHostAllowed()) { return false; }
     new name[32];
     get_user_name(slotBot, name, charsmax(name));
     if (contain(name, "[BOT]") != 0 || !is_user_alive(soloActor) || !is_user_alive(slotBot)

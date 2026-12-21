@@ -1,0 +1,172 @@
+# BOT-39 - Prepare a limited solo practice trial
+
+**Hold public activation.** The [R2 release](v2.138-public-counts.md)
+delivered separate human and bot counts. The [game preview](../tools/research/solo-practice/README.md#build-and-check-the-offline-preview)
+is for offline review. The [production installer](../ops/gameserver/paired-addon-upgrade.py)
+has no approved plan for this profile.
+Run [PLAY-1](gameplay-pilot.md) on the ordinary bot-free profile as soon as
+two people are available.
+
+## Directory review on 2026-12-21
+
+One human and one labeled opponent occupy two of 32 slots. A directory
+may show both occupied slots if it distinguishes the bot. It must not
+present the bot as a second person or credit it as human activity.
+No reply from a directory is recorded for this mode.
+
+| Directory | Published evidence | Still to confirm |
+| --- | --- | --- |
+| [FragFPS](https://www.fragfps.com/trust.html) | Reads the bot field and weights sustained human activity at 40%. [Section 3](https://www.fragfps.com/terms.html) prohibits deceptive activity and scanner manipulation. | Confirm acceptance, how the card distinguishes the two occupants and whether a bot affects either human activity or populated samples. |
+| [HSZN](https://hszn.ru/legal/terms) | Section 5.3 prohibits inflated online counts. Section 6.1 links online counts to ranking. [Developer methods](https://hszn.ru/developers/methods) describe current, average and peak counts. | Confirm permission, the human count in each metric, the impact on ranking and any required label. |
+| [CS-Trackers](https://cs-trackers.ru/terms) | Section 6.3.8 concerns automated access to the site. It does not settle the treatment of an in-game opponent. | Confirm permission, displayed online count, ranking treatment and any required label. |
+
+Record a dated answer or a specific published rule for each outstanding
+point. A missed scan cannot establish exclusion. Keep the real bot flag,
+a visible `[BOT]` name and unmodified query replies. Never simulate human
+connections or extend the drill to get into a sample.
+
+## Before installation
+
+1. Confirm directory treatment above and review an actual release path.
+   The [lab controller](../tools/research/solo-practice/controller/practice-runtime.inc)
+   still requires loopback, LAN mode and private readiness in its private
+   build. The separate [trial profile](../tools/research/solo-practice/trial/practice-trial.inc)
+   requires Steam identity and omits the lab readiness signal. Keep simulated
+   service receipts and the [private adapter](solo-practice-rollback.md)
+   out of any release.
+2. Pin the player and producer together. Match the actual loader, bot-free
+   hashes and dependencies before selecting a package. Keep YaPB files
+   read-only to the game account. Verify startup and backup guards and
+   recovery after interruption. Preserve post-install player progress.
+3. **Request a separate [R3 decision](release-process.md).** Freeze the exact
+   candidate, target, time limit, observer, backup and rollback inputs, live
+   process checks, allowed participants and stop conditions before installation.
+   Require a fresh empty-server check before stopping the game and verify
+   the existing player-data backup hook and independent Recover. Keep the
+   bot disabled until the controlled session. Restart each map disabled.
+
+## Evidence on 2026-12-21
+
+- [BOT-38](https://github.com/tov-vl/gold-src-ops/pull/668) passed
+  [PR CI](https://github.com/tov-vl/gold-src-ops/actions/runs/50755632734)
+  and [main CI](https://github.com/tov-vl/gold-src-ops/actions/runs/50757420590).
+  Each paired installer archive matched its SHA-256, 17 source hashes
+  and 127 receipt hashes. The six practice cases ran separately in the lab.
+- After [API and Web v2.138.0](v2.138-public-counts.md), the public
+  [API](https://api.goldsrcops.com/api/public/server) and all four pages
+  matched the same de_nuke poll at 09:59:11 UTC. It had zero humans,
+  zero bots and 32 free slots. This verifies the empty case only.
+- A local poller consumed synthetic Source and GoldSrc packets on loopback.
+  The API, PostgreSQL and Web agreed on all four rosters on both maps.
+  Before cache refresh, both drill samples fell outside the requested
+  window. A missing bot byte kept free slots available with unknown human
+  and bot counts. An impossible count suppressed the entire breakdown.
+  These tests use an accelerated local poll interval and the stock API cache.
+
+## Offline preview on 2026-12-21
+
+- A clean rebuild reproduced all 23 ZIP entries and the external SHA-256.
+  The two unflagged plugins compiled with the same options matched
+  [main](https://github.com/tov-vl/gold-src-ops/tree/7216dec774b0ea40e5f7d08b1d30caf058b315b9) byte for byte.
+  No test plugin or fixture command is in the preview.
+- [Engine Smoke](../tools/research/solo-practice/tests/trial.py) ran 16
+  cases without network access or clients. Five cold starts and six
+  successive map changes showed zero occupants, zero quota and ordinary
+  scoring enabled. Both plugin orders were exercised. An explicit request
+  on Train or Dust2 entered the waiting phase with no bot. On the other
+  three maps the request was refused.
+- The controller refused stale startup settings, a direct enable, a direct
+  quota and match mode. It closed admission on loss of the human-presence
+  safeguard or expiry of the 60 s waiting window. Missing names, graph,
+  dictionary, YaPB module, configuration or a compatible producer each
+  prevented admission. The dedicated test set `sv_lan=0` on loopback in
+  the same isolated environment. This did not authenticate any user.
+- A [separate fixture](../tools/research/solo-practice/tests/trial-window.sma)
+  simulates the admission deadline and the transition out of a drill.
+  The deadline blocks a new admission at 60 s but leaves an active drill
+  on its own timer. A consumed admission cannot start another drill.
+- The game account could not modify the packaged YaPB tree. The bot
+  library reported an unwritable path cache and no training data on exit.
+  The packaged files, eight synthetic vault records and timestamps stayed
+  unchanged. The event spool stayed empty. The six [installer cases](solo-practice-rollback.md#paired-installer-rehearsal)
+  passed with the same extracted payload on a disposable root.
+- A real authenticated admission, bot visibility, handoff and scoring
+  after the drill remain unverified for this preview. The earlier private
+  simulations and a bot-free public poll do not establish those outcomes.
+
+## One observation at a time
+
+Use the [read-only check](../tools/research/solo-practice/tests/population.py)
+to compare the public API with the four server-rendered pages. It reads no
+operator data. The baseline accepts a fresh 32-slot observation with zero
+bots, including when human players are present. It cannot authorize a stop.
+Run the offline tests first. The second command makes one anonymous GET
+per surface, with redirects refused.
+
+```powershell
+python -I -B tools/research/solo-practice/tests/test_population.py
+python -I -B tools/research/solo-practice/tests/population.py --public baseline
+```
+
+The first baseline is diagnostic. For release acceptance add
+`--from-utc $activated` using the confirmed UTC start of the new API
+process. An older stored zero can come from the previous decoder even
+when a legacy packet omitted the bot byte. Require a matching snapshot
+from the new process before accepting zero.
+
+For a future approved trial, record the actual UTC start and end of each
+stable phase independently on the host. Pass both bounds and the map to
+the probe. Use ISO 8601 UTC timestamps with `Z` or `+00:00`. Set `$start`
+and `$end` to an observed interval, including its start and excluding its end.
+Only claim time when the target roster and state were stable. The drill
+window cannot exceed 24 s.
+
+```powershell
+python -I -B tools/research/solo-practice/tests/population.py --public drill --map de_dust2 --from-utc $start --to-utc $end
+```
+
+| Phase | Humans | Bots | Occupied / capacity | Free | Independent evidence |
+| --- | ---: | ---: | ---: | ---: | --- |
+| idle | 0 | 0 | 0 / 32 | 32 | No quota or pending admission on an empty server |
+| drill | 1 | 1 | 2 / 32 | 30 | A single labeled opponent on Train or Dust2, real bot flag, no artificial latency |
+| handoff | 2 | 0 | 2 / 32 | 30 | Guest chose their own side, no lingering opponent, clean ordinary restart |
+| stopped | 1 | 0 | 1 / 32 | 31 | One remaining player after explicit stop, no re-entry into training |
+
+A `matched` result (exit 0) covers the selected phase. Treat `blocked`
+(exit 1) as an unmet prerequisite and inspect the per-surface reasons.
+An `unobserved` result (exit 3) means the timestamps cannot establish the
+phase. Invalid arguments exit 2 before network access.
+
+The occupied total alone cannot distinguish the drill from the handoff.
+Use the advertised server's observation time, never the fleet timestamp.
+The [drill](../tools/research/solo-practice/controller/practice-controller.inc)
+lasts at most 24 s. The [API](../src/GoldSrcOps.Api/Program.cs) caches
+the public server response for 15 s. The [home](../src/GoldSrcOps.Web/wwwroot/public-status.js)
+and [play](../src/GoldSrcOps.Web/wwwroot/public-play-status.js) pages
+refresh every 60 s. A poll can miss the entire drill. Different polls,
+an earlier sample or a missed window cannot establish correct or incorrect
+counts for that phase. Record the gap. Do not extend the drill or change
+polling to manufacture evidence.
+
+## Stop and recovery
+
+- Observe a single consenting visitor. If a guest arrives, let the guest
+  choose. Keep the score gate shut through departure and restart. Without
+  a guest, leave handoff unverified. Never count bots toward PLAY-1.
+- Compare nonzero scores, streaks, rewards and leaderboard before and after.
+  Preserve explicit changes to preferences. Require zero practice records
+  in persistent statistics and telemetry, then one normal scoring decision
+  and exactly one corresponding `round.ended` for the next eligible round.
+- Stop new admissions at the agreed deadline or on misleading counts,
+  an unexpected bot, a leaked event, broken controls or an unhealthy guard.
+  Verify [same-map drain](solo-practice-integration.md#bot-22---prove-a-same-map-stop)
+  with zero quota, bots and owned restart, cleared hints and restored scoring.
+  A stop request alone does not establish cleanup.
+- If cleanup fails, use the reviewed bot-free rollback for the release.
+  Preserve the latest player data and any unresolved claim. Verify the
+  original files and guards, a clean running process, normal menus, ordinary
+  scoring and a fresh bot-free count. Reconcile uncertain state before retry.
+
+A successful comparison covers one server-rendered observation only.
+It cannot prove browser behavior after rendering, gameplay, independent
+A2S capture, third-party ranking or release acceptance.
