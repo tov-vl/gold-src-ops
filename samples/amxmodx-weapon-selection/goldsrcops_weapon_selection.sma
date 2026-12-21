@@ -105,7 +105,7 @@ new bool:g_hud_preference_ready[MAX_PLAYERS + 1];
 new bool:g_hud_preference_blocked[MAX_PLAYERS + 1];
 new bool:g_hud_preference_dirty[MAX_PLAYERS + 1];
 
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     #include <practice-addon>
 #endif
 
@@ -113,7 +113,7 @@ public plugin_natives()
 {
     register_library("goldsrcops_player_menu");
     register_native("goldsrcops_player_language", "NativePlayerLanguage");
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     register_native("goldsrcops_practice_gate_v1", "NativePracticeGate");
 #endif
 }
@@ -237,7 +237,7 @@ public plugin_init()
     menu_additem(g_language_menu, text);
     menu_additem(g_language_menu, "English / EN");
     menu_setprop(g_language_menu, MPROP_EXITNAME, "Exit / RU - EN");
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     PracticeInit();
 #endif
 }
@@ -245,7 +245,7 @@ public plugin_init()
 public plugin_end()
 {
     if (!g_process_storage_capable) { return; }
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     PracticeEndMap();
 #endif
     remove_task(HUD_TASK_ID);
@@ -765,7 +765,7 @@ bool:IsStatsClient(id)
 
 public OnMapStatsDeath()
 {
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     // Even an unscored death resets both streaks inside RecordMapDeath.
     if (!PracticeMayScore())
     {

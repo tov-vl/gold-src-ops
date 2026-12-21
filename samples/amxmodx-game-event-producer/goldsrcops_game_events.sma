@@ -29,7 +29,7 @@ new g_emittedCount;
 new g_failedCount;
 new g_ignoredCount;
 
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     native goldsrcops_practice_gate_v1();
 #endif
 
@@ -44,7 +44,7 @@ public plugin_init()
         FCVAR_NONE);
     g_maxPendingCvar = register_cvar("goldsrcops_spool_max_pending", "1000", FCVAR_NONE);
 
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     // Advertise the filter only after both hooks and the native are available.
     new HookChain:verdict = RegisterHookChain(RG_RoundEnd, "OnRoundEndPost", true);
     new HookChain:restart = RegisterHookChain(RG_CSGameRules_RestartRound, "OnRoundRestartPost", true);
@@ -71,7 +71,7 @@ public OnRoundEndPost(
         return HC_CONTINUE;
     }
 
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     // Read on every verdict. A restart callback can run before either plugin.
     // A discarded verdict must not reserve the next ordinary event.
     if (goldsrcops_practice_gate_v1() != 0)

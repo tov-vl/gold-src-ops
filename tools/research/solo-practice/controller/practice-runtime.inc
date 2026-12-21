@@ -1,4 +1,4 @@
-// Shared lifecycle for the isolated addon and the empty-host fixture.
+// Shared lifecycle. Only the explicit trial build accepts a dedicated non-LAN host.
 new bool:actor[MAX_PLAYERS + 1];
 #include <practice-controller>
 #include <practice-round>
@@ -15,8 +15,15 @@ bool:PracticeLoopback()
     return MaxClients == 32 && equal(address, "127.0.0.1") && get_cvar_num("sv_lan") == 1;
 }
 
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    #include <practice-trial>
+#endif
+
 PracticeInit()
 {
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    PracticeInitTrial();
+#endif
     RegisterHookChain(RG_CSGameRules_GoToIntermission, "PracticeShutdown");
     RegisterHookChain(RG_CSGameRules_ChangeLevel, "PracticeShutdown");
     practiceSwitch = register_cvar("goldsrcops_practice_enabled", "0");
@@ -27,8 +34,12 @@ PracticeInit()
     new map[32];
     get_mapname(map, charsmax(map));
     if (!equal(map, "de_dust2") && !equal(map, "de_train")) { return; }
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    if (!PracticeTrialHost()) { return; }
+#else
     if (!PracticeLoopback()) { return; }
     PracticeInitScene();
+#endif
     if (RegisterHookChain(RG_CSGameRules_GiveC4, "PracticeGiveObjective") == INVALID_HOOKCHAIN
         || RegisterHookChain(RG_CSGameRules_RestartRound, "PracticePreRestart") == INVALID_HOOKCHAIN
         || RegisterHookChain(RG_CSGameRules_RestartRound, "PracticePostRestart", true) == INVALID_HOOKCHAIN
@@ -41,10 +52,14 @@ PracticeInit()
     set_task(1.0, "PracticeSetup", PRACTICE_SETUP);
 }
 
-bool:PracticePrivate()
+bool:PracticeHostAllowed()
 {
-    return PracticeLoopback() && !get_cvar_num("sv_allowdownload") && !get_cvar_num("sv_allowupload")
-        && get_cvar_num("gso_lab_readiness") == 1 && cvar_exists("yb_quota")
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    if (!PracticeTrialPolicy()) { return false; }
+#else
+    if (!PracticeLoopback() || get_cvar_num("gso_lab_readiness") != 1) { return false; }
+#endif
+    return !get_cvar_num("sv_allowdownload") && !get_cvar_num("sv_allowupload") && cvar_exists("yb_quota")
         && cvar_exists("yb_join_team") && cvar_exists("goldsrcops_maps_enabled") && PracticePeerReady();
 }
 
@@ -52,7 +67,12 @@ public PracticeSwitchChanged(pcvar, const previous[], const value[])
 {
     #pragma unused previous
     new Float:now = get_gametime();
-    if (equal(value, "1") && practiceEnabled && PracticePrivate() && PracticeEnable(now)) { return; }
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    new bool:allowed = practiceArming;
+#else
+    const bool:allowed = true;
+#endif
+    if (allowed && equal(value, "1") && practiceEnabled && PracticeHostAllowed() && PracticeEnable(now)) { return; }
     PracticeDisable(now);
     if (!equal(value, "0"))
     {
@@ -95,7 +115,14 @@ public PracticeStatus()
 public PracticeSetup()
 {
     if (practiceClosed) { return; }
-    if (!PracticePrivate() || !PracticeProfileAvailable())
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    if (!PracticeTrialFiles())
+    {
+        server_print("PRACTICE_HOST ready=0 reason=files");
+        return;
+    }
+#endif
+    if (!PracticeHostAllowed() || !PracticeProfileAvailable())
     {
         server_print("PRACTICE_HOST ready=0 reason=profile");
         return;
@@ -125,9 +152,13 @@ public PracticeRosterTick()
     if (practiceClosed || !practiceEnabled) { return; }
     if (!practiceRequested && !practiceGate) { return; }
     // A lost dependency must not unload the player addon or bypass the drain.
-    if (practiceRequested && !PracticePrivate()) { set_pcvar_string(practiceSwitch, "0"); }
+    new Float:now = get_gametime();
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    if (practiceRequested && !PracticeWindowOpen(now)) { set_pcvar_string(practiceSwitch, "0"); }
+#endif
+    if (practiceRequested && !PracticeHostAllowed()) { set_pcvar_string(practiceSwitch, "0"); }
     PracticeReadRoster();
-    PracticeTick(get_gametime());
+    PracticeTick(now);
 }
 
 public PracticeFrame()

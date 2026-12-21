@@ -70,7 +70,7 @@ def inputs(args, work):
     with zipfile.ZipFile(args.team_spawns) as spawns:
         name = 'goldsrcops_team_spawns.amxx'
         (work / name).write_bytes(spawns.read(name))
-    for path in (HERE / 'integration.sh', HERE / 'rollback.sh', HERE / 'integration-player.sma',
+    for path in (HERE / 'stage.sh', HERE / 'console.sh', HERE / 'integration.sh', HERE / 'rollback.sh', HERE / 'integration-player.sma',
                  ROOT / 'samples/amxmodx-game-event-producer/goldsrcops_game_events.sma',
                  ROOT / 'samples/amxmodx-map-menu/goldsrcops_map_menu.sma',
                  ROOT / 'samples/amxmodx-map-menu/goldsrcops-map-menu.txt',

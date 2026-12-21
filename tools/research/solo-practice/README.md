@@ -273,3 +273,64 @@ python -I -B tools/research/solo-practice/tests/installer.py --cache $cache --st
 
 Append `--stock` for the original paired installer suite. The private
 plan is confined to the container fixture.
+
+## Build and check the offline preview
+
+This is an isolated [BOT-39 preparation](../../../docs/solo-practice-trial.md).
+Keep the archive off the public server. It has no production installer or
+service plan. The builder writes a new ZIP and prints its SHA-256. The
+verification command rebuilds into a fresh directory, checks the external
+digest and compares the entire ZIP including its metadata. It tests the
+extracted bytes in Engine Smoke and the disposable paired installer.
+A separate [window fixture](tests/trial-window.sma) runs in its own empty
+process. It simulates a consumed admission and tests the deadline without
+connecting a client. It never ships in the ZIP. Add `--only window` to
+the verification command to run just that fixture after the rebuild.
+Neither command publishes or sends anything.
+
+Supply the five integration inputs and the installer runtime above. Create
+a local `$notices` directory with the original bytes of the upstream
+[LICENSE](https://github.com/yapb/yapb/blob/9b9d4b655898744dcef1f3dfb87bcd4b4554b41e/LICENSE)
+and [LICENSE-GRAPH](https://github.com/yapb/graph/blob/e5a3d1025c546d722c9796c56149583c971077c0/LICENSE-GRAPH).
+Use those exact file names. Both SHA-256 values are pinned. The archive
+preserves the five unmodified graphs with [attribution](trial/CREDITS.md).
+Use the same Python and zlib versions for the two ZIP encodings.
+
+```powershell
+$lab = 'tools/research/solo-practice'
+$inputs = @('--cache', $cache, '--steam-client', $steamClient, '--player-storage', $playerStorage,
+            '--yapb', $yapb, '--team-spawns', $teamSpawns, '--notices', $notices)
+python -I -B "$lab/tests/test_trial_package.py"
+python -I -B "$lab/tests/test_population.py"
+python -I -B "$lab/trial/package.py" @inputs --output $newZip
+# Use the digest printed by the successful build, saved separately as $pin.
+python -I -B "$lab/tests/trial.py" @inputs --package $newZip --sha256 $pin --runtime $runtime
+```
+
+The [builder](trial/build.sh) compiles both ordinary entry points with
+`GOLDSRCOPS_TRIAL_PRACTICE=1`. No test entry point, synthetic Steam ID or
+fixture command belongs in the ZIP. Keep the existing nVault, player
+configuration, player dictionary and team spawns. The manifest identifies
+those prerequisites and the exact single-entry Metamod loader used here.
+A different loader needs a separate reviewed plan. Never overwrite it
+from the preview.
+
+### Console behavior in the disposable trial
+
+Both the switch and YaPB quota start at zero on every map. Normal
+scoring stays enabled. In this profile setting the switch to one directly
+is rejected. After readiness, the server-only `goldsrcops_practice_arm`
+command on an empty Train or Dust2 map allows one admission within 60 s.
+It does not spawn a bot. A participant must pass the ordinary Steam
+identity, welcome, team, spawn and menu checks. The drill retains its own
+24 s limit. Use `goldsrcops_practice_enabled 0` to stop and
+`goldsrcops_practice_status` to check cleanup. Never add the arm command
+to startup files. The [private switch](#stop-and-resume-on-one-map) and
+its loopback restriction still apply to the private build.
+
+The [engine test](tests/trial.sh) makes YaPB read-only, waits past the
+normal five-second join delay, checks both engine and controller counts,
+then compares the bot file inventory and the contents and timestamps
+of both synthetic vaults. Cold pathfinding can warn about a cache it
+cannot write. Do not grant the game account write access to packaged
+assets. A separate writable cache would need its own reviewed boundary.

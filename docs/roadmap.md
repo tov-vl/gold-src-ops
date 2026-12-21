@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at b761924](https://github.com/tov-vl/gold-src-ops/tree/b76192493d89c24f539f0125caaa295004b5a76e), reviewed on 2026-12-21.
+Planning baseline - [main at 7216dec](https://github.com/tov-vl/gold-src-ops/tree/7216dec774b0ea40e5f7d08b1d30caf058b315b9), reviewed on 2026-12-21.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A solo drill gives the first visitor
 something to do while waiting. Only human visits can show whether it helps.
@@ -42,11 +42,11 @@ Keep the public profile bot-free while these steps remain open.
    RU/EN pages matched a live empty-server poll. Nonzero counts were
    verified in isolation.
 3. BOT-38 verified [installation and rollback](solo-practice-rollback.md)
-   with updated player data intact in isolation. Confirm how directories
-   count the labeled bot before any public trial.
-4. BOT-39 requires a separate release and deployment decision for a
-   bounded public trial. Check the handoff to ordinary play and keep
-   a working bot-free fallback. [Trial criteria](solo-practice-integration.md#before-any-public-trial).
+   with updated player data intact in isolation.
+4. BOT-39 has an [offline preview](solo-practice-trial.md) that starts
+   disabled on every map. Confirm how the three directories count the
+   labeled opponent, then review the release path and request a separate
+   R3 decision. Keep the bot-free fallback for the bounded trial.
 
 During the pilot, note whether each player can share the page, join,
 find the next action and use the console fallback if the Steam handoff

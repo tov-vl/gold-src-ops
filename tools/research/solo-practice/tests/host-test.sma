@@ -66,12 +66,12 @@ EmitDeath()
 
 public RunHostTests()
 {
-    Check(PracticePrivate() && practiceBound && practiceEnabled && sceneLoads == 1, "lab not ready");
+    Check(PracticeHostAllowed() && practiceBound && practiceEnabled && sceneLoads == 1, "lab not ready");
     Check(g_process_storage_capable && get_playersnum() == 0 && !cycle && !get_cvar_num("yb_quota"), "unexpected admission");
     Check(task_exists(PRACTICE_ROSTER) && task_exists(HUD_TASK_ID), "missing initial tasks");
     Check(!practiceRequested && !get_pcvar_num(practiceSwitch) && PracticeMayScore(), "not off at startup");
     set_cvar_num("gso_lab_readiness", 0);
-    Check(!PracticePrivate(), "missing private admission");
+    Check(!PracticeHostAllowed(), "missing private admission");
     set_pcvar_string(practiceSwitch, "1");
     Check(!practiceRequested && !get_pcvar_num(practiceSwitch), "enabled outside private admission");
     set_cvar_num("gso_lab_readiness", 1);
@@ -80,7 +80,7 @@ public RunHostTests()
     set_pcvar_string(practiceSwitch, "1");
     Check(!practiceRequested && !get_pcvar_num(practiceSwitch) && PracticeQuota() == 1, "foreign quota changed");
     set_cvar_num("yb_quota", 0);
-    Check(PracticePrivate() && PracticeProfileAvailable(), "fixture did not rearm");
+    Check(PracticeHostAllowed() && PracticeProfileAvailable(), "fixture did not rearm");
     set_task(15.0, "ShowWelcome", WELCOME_TASK_BASE + 1);
     set_pcvar_string(practiceSwitch, "1");
     Check(practiceRequested && PracticeMayScore(), "explicit opt-in failed");
