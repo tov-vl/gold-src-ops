@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-20 at [main 0361892](https://github.com/tov-vl/gold-src-ops/tree/0361892e97fe18c0b8c6ca71695f4c451921cb40).
+Reviewed on 2026-12-21 at [main b761924](https://github.com/tov-vl/gold-src-ops/tree/b76192493d89c24f539f0125caaa295004b5a76e).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -44,10 +44,10 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **P0 BOT-36 - Verified locally.** Keep [Dust2 C](solo-practice-lab.md#bot-24-to-bot-36)
   with the Train control, movement protection and regression tests.
   Reopen placement only for a reproducible problem.
-- **P0 BOT-37 - Verified locally.** [Public counts](solo-practice-integration.md#before-any-public-trial)
-  distinguish occupied slots, humans, bots and free slots in the API
-  and RU/EN guides. Tests cover both A2S formats, missing bot counts,
-  inconsistent observations and stale data.
+- **P0 BOT-37 - Released.** [API and Web v2.138.0](v2.138-public-counts.md)
+  matched one empty-server poll on the home and play pages in both
+  languages. Nonzero counts, missing bot counts and inconsistent or
+  stale observations have isolated coverage.
 - **P0 BOT-38 - Verified in isolation.** [Private rollback and directory review](solo-practice-rollback.md)
   covers both maps and the paired coordinator with startup and backup
   guards. Resolve directory treatment of the labeled opponent and review
