@@ -303,6 +303,7 @@ $inputs = @('--cache', $cache, '--steam-client', $steamClient, '--player-storage
 python -I -B "$lab/tests/test_console_response.py"
 python -I -B "$lab/tests/test_trial_package.py"
 python -I -B "$lab/tests/test_population.py"
+python -I -B "$lab/tests/test_isolated_a2s.py"
 python -I -B "$lab/trial/package.py" @inputs --output $newZip
 # Use the digest printed by the successful build, saved separately as $pin.
 python -I -B "$lab/tests/trial.py" @inputs --package $newZip --sha256 $pin --runtime $runtime
@@ -345,3 +346,58 @@ then compares the bot file inventory and the contents and timestamps
 of both synthetic vaults. Cold pathfinding can warn about a cache it
 cannot write. Do not grant the game account write access to packaged
 assets. A separate writable cache would need its own reviewed boundary.
+
+## Independent practice counts on a private bridge
+
+Run the [UDP observer](tests/isolated_a2s.py) in a second Linux container
+on the internal bridge. Mount only the observer code read-only. Keep host
+ports unpublished. Pass the engine's private IPv4 address, expected name
+and map to this entry point. The game port is fixed at 27025.
+
+```python
+import json
+import runpy
+import sys
+
+observe = runpy.run_path('/isolated_a2s.py')['observe']
+print(json.dumps(dict(observer='udp', isolated=True, separate=True)), flush=True)
+for sample in observe(sys.argv[1], sys.argv[2].encode(), sys.argv[3], 260):
+    print(json.dumps(sample), flush=True)
+```
+
+Each A2S_INFO and A2S_PLAYER pair takes up to four requests every two
+seconds including challenges. Use one observer per IP. A timeout occupies
+its sample. The observer retains counts, the number of names starting
+with `[BOT]` and packet digests. It discards the names. The optional
+`retain_info=True` adds raw INFO for private parser replay only. Keep both
+captures and controller logs out of Git.
+
+Use a separate empty control and one live visit. Run the observer before
+query activation. Keep `-nomaster` during Steam admission. Require the
+controller to verify that the engine has lost its external route, with
+only the two peers on an internal network, before activating queries.
+Never restore egress to this process. A negative sample before isolation
+is expected. Both containers must share a clock.
+
+Write `ROSTER_NS <epoch_ns> <occupied> <bots>` after the engine and the
+private game observer agree. Capture the initial empty roster, then the
+drill, ordinary play and final empty roster. Leave the engine up for five
+seconds after the last observation. In the control, record only the initial
+and final empty checks with at least four seconds of active queries.
+Preserve the Steam admission, isolation, activation and cleanup markers
+checked by [review_a2s.py](tests/review_a2s.py). Replay both captures offline.
+
+```powershell
+$review = 'tools/research/solo-practice/tests/review_a2s.py'
+python -I -B $review control de_train $controlWire $controlLog
+python -I -B $review live de_train $liveWire $liveLog
+```
+
+Require two consecutive matching pairs fully inside each four-second
+window. The empty control and the single visitor before practice start at
+`QUERIES_NS` in their respective runs. Later windows start at the independent
+roster marks. Each window ends early if the next phase begins.
+Delays include both responses. Exit 0 confirms the phases, 1 means evidence
+was insufficient and 2 means input was invalid. Inspect incomplete and
+inconsistent samples separately. A transient mismatch can affect a single
+directory scan even if the stable phases pass.
