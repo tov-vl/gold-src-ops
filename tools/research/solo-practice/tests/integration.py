@@ -70,7 +70,7 @@ def inputs(args, work):
     with zipfile.ZipFile(args.team_spawns) as spawns:
         name = 'goldsrcops_team_spawns.amxx'
         (work / name).write_bytes(spawns.read(name))
-    for path in (HERE / 'integration.sh', HERE / 'integration-player.sma',
+    for path in (HERE / 'integration.sh', HERE / 'rollback.sh', HERE / 'integration-player.sma',
                  ROOT / 'samples/amxmodx-game-event-producer/goldsrcops_game_events.sma',
                  ROOT / 'samples/amxmodx-map-menu/goldsrcops_map_menu.sma',
                  ROOT / 'samples/amxmodx-map-menu/goldsrcops-map-menu.txt',
@@ -107,10 +107,16 @@ def unique(text, pattern):
     return hits[0]
 
 
-def check_storage(log, normal, choice):
+def check_storage(log, normal, choice, rollback=False):
     for stem, original in zip(BUNDLE.STEMS, SEED, strict=True):
         content = unique(log, 'VAULT ' + re.escape(stem) + r' ([a-zA-Z0-9+/=]{1,2048})')
-        found = {key: (stamp, value) for stamp, key, value in records(base64.b64decode(content, validate=True))}
+        rows = list(records(base64.b64decode(content, validate=True)))
+        found = {key: (stamp, value) for stamp, key, value in rows}
+        require(len(found) == len(rows), 'Duplicate vault key')
+        if rollback:
+            after = unique(log, 'RESTORED ' + re.escape(stem) + r' ([a-zA-Z0-9+/=]{1,2048})')
+            require(sorted(records(base64.b64decode(after, validate=True))) == sorted(rows),
+                    'Rollback changed player records or timestamps')
         expected = dict(original)
         if normal:
             if stem == BUNDLE.STEMS[0]:
@@ -175,6 +181,11 @@ def check(log, mode, level, import_spool):
     require(not re.search(r'INTEGRATION_FAILED|Run time error|Native error|ML_[A-Z]*NOTFOUND|Host_Error|FATAL ERROR|'
                           r'Load fails|bad load|errors=[1-9]|Invalid (player|entity)|: (?:error|warning) \d+', log, re.I),
             'Runtime failure')
+    rollback = mode == 'rollback'
+    if rollback:
+        unique(log, 'ORIGINAL_PROFILE_OK')
+        unique(log, 'RESTORED_PROFILE_OK')
+        mode = 'stop'
     normal = mode not in ('baseline', 'private', 'ready')
     verdict = mode in ('stop', 'handoff')
     choice = verdict or mode == 'fall'
@@ -184,7 +195,7 @@ def check(log, mode, level, import_spool):
             and 'storage=nvault schema=1 identity=steam loaded=0 errors=0' in log, 'Addon disabled')
     statuses = re.findall(r'^\[GoldSrcOps\] enabled=1 pending=(\d+) max_pending=\d+ emitted=(\d+) failed=0 ignored=(\d+)$', log, re.M)
     require(statuses and statuses[0] == ('0', '0', '0'), 'Startup events')
-    check_storage(log, normal, choice)
+    check_storage(log, normal, choice, rollback)
     if not normal:
         require(len(statuses) == 1 and 'EVENT ' not in log and 'PROBE_' not in log, 'Unexpected cold event')
         require(('PRACTICE_STATUS requested=0 phase=off' in log) == (mode != 'baseline'), 'Wrong addon')
@@ -247,7 +258,7 @@ def execute(work, image, mode, level, order, import_spool):
         return check(log, mode, level, import_spool)
     finally:
         for line in log.splitlines():
-            if not line.startswith(('VAULT ', 'EVENT ')):
+            if not line.startswith(('VAULT ', 'EVENT ', 'RESTORED ')):
                 print(line[:260])
 
 
@@ -264,7 +275,7 @@ def matrix(args):
             for level in maps:
                 if args.map and args.map != level:
                     continue
-                orders = ORDERS if mode in ('stop', 'handoff') else ORDERS[:1]
+                orders = ORDERS if mode in ('stop', 'handoff', 'rollback') else ORDERS[:1]
                 for order in orders:
                     if args.order and args.order != order:
                         continue
@@ -285,7 +296,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ('cache', 'steam-client', 'player-storage', 'team-spawns', 'yapb'):
         parser.add_argument('--' + option, type=Path, required=True)
-    parser.add_argument('--case', choices=CASES, action='append')
+    parser.add_argument('--case', choices=(*CASES, "rollback"), action='append')
     parser.add_argument('--map', choices=MAPS)
     parser.add_argument('--order', choices=ORDERS)
     parser.add_argument('--import-spool', action='store_true', help='Check the real agent with temporary SQLite queues.')
