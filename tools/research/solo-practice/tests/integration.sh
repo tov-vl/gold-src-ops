@@ -3,6 +3,10 @@
 set -Eeuo pipefail
 ulimit -c 0
 mode=$1
+if [[ $1 == rollback ]]; then
+    mode=stop
+    source /inputs/rollback.sh
+fi
 level=$2
 order=$3
 export HOME=/tmp
@@ -35,6 +39,9 @@ sed -i 's|^gamedll_linux .*|gamedll_linux "addons/metamod/metamod_i386.so"|' cst
 printf '%s\n' de_dust2 de_inferno de_nuke de_train cs_office > cstrike/goldsrcops-mapcycle.txt
 cp /inputs/fast-reentry-loadout-v1.cfg cstrike/goldsrcops-fast-reentry-v1.cfg
 printf 'sv_lan 1\nsv_allowdownload 0\nsv_allowupload 0\nexec goldsrcops-fast-reentry-v1.cfg\ngoldsrcops_events_enabled 1\n' > cstrike/server.cfg
+if [[ $1 == rollback ]]; then
+    retain_profile
+fi
 if [[ $mode != no-dictionary ]]; then
     cp /inputs/goldsrcops-practice.txt "$amxx/data/lang/"
 fi
@@ -61,6 +68,10 @@ esac
         ./amxxpc "$1.sma" -iinclude "-o../plugins/$2.amxx" -E "${@:3}"
     }
     compile goldsrcops_map_menu goldsrcops_map_menu
+    if [[ $1 == rollback ]]; then
+        compile goldsrcops_game_events goldsrcops_game_events
+        cp ../plugins/goldsrcops_game_events.amxx /tmp/original/
+    fi
     if [[ $mode == baseline || $mode == old-producer ]]; then
         compile goldsrcops_game_events goldsrcops_game_events
     else
@@ -72,6 +83,11 @@ esac
         *) compile integration-player goldsrcops_weapon_selection GOLDSRCOPS_PRIVATE_PRACTICE=1 ;;
     esac
 )
+if [[ ${4:-} == export && ( $mode == baseline || $mode == ready ) ]]; then
+    cp "$amxx/plugins/goldsrcops_game_events.amxx" "/export/$mode.events"
+    cp "$amxx/plugins/goldsrcops_weapon_selection.amxx" "/export/$mode.player"
+    cp cstrike/addons/metamod/plugins.ini "/export/$mode.loader"
+fi
 player=goldsrcops_weapon_selection.amxx
 events=goldsrcops_game_events.amxx
 {
@@ -129,6 +145,9 @@ take_event() {
     printf 'EVENT %s %s %s\n' "$1" "$(basename "${records[0]}")" "$(base64 -w0 "${records[0]}")"
     mv "${records[0]}" "/tmp/$1.json"
 }
+if [[ $1 == rollback ]]; then
+    rehearse_install
+fi
 boot
 send goldsrcops_weapons_status goldsrcops_maps_status goldsrcops_stats_status goldsrcops_events_status
 if [[ $mode != baseline ]]; then send goldsrcops_practice_status; fi
@@ -178,5 +197,8 @@ if [[ $mode != baseline && $mode != private && $mode != ready ]]; then
     finish
     empty_spool
     echo READBACK_OK
+fi
+if [[ $1 == rollback ]]; then
+    rehearse_rollback
 fi
 echo INTEGRATION_FINISHED

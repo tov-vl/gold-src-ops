@@ -137,9 +137,7 @@ native countdown. An ordinary build has no dependency on either symbol.
    available. An explicit zero is valid. Stale, future, offline and
    inconsistent observations expose no counts. A failed page refresh
    clears the breakdown until the next successful update.
-3. **BOT-38 and BOT-39.** Review licensing, pinned assets and a separate R3 deployment decision.
-   The [paired installer](paired-player-storage-installer.md#refresh-the-accepted-pair-to-0420)
-   checks the existing payload and guards. Cover the new assets and loader
-   in the package, receipt and backup baseline. Rehearse switch-off first,
-   then rollback of the complete file set with current player data intact.
-   Verify the original startup and backup guards and the bot-free profile.
+3. **BOT-38 and BOT-39.** The [installer rehearsal](solo-practice-rollback.md)
+   covered the loader, training assets, paired receipt and both guards in
+   isolation. Directory treatment, a release package and a separate R3
+   decision remain open. The private plan cannot run on the public host.

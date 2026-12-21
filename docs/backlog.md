@@ -48,9 +48,10 @@ retains the previous backlog by revision. See the [release index](release-index.
   distinguish occupied slots, humans, bots and free slots in the API
   and RU/EN guides. Tests cover both A2S formats, missing bot counts,
   inconsistent observations and stale data.
-- **P0 BOT-38 - Next engineering task.** Review YaPB and asset licensing and the three listing
-  policies. Pin the package and loader, cover them in the backup baseline,
-  then rehearse disable and rollback in isolation.
+- **P0 BOT-38 - Verified in isolation.** [Private rollback and directory review](solo-practice-rollback.md)
+  covers both maps and the paired coordinator with startup and backup
+  guards. Resolve directory treatment of the labeled opponent and review
+  a release-specific plan before any public trial.
 - **P0 BOT-39.** After a separate R3 decision, verify truthful counts,
   an isolated drill, a clean guest handoff and ordinary scoring on the
   limited public trial. Disable on misreporting or leaked practice events.

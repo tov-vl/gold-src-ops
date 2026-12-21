@@ -228,6 +228,7 @@ loads the player addon first. Both orders run by default.
 | `ready` | Toggle the uninstrumented pair with YaPB loaded on an empty server. |
 | `off`, `no-graph`, `no-dictionary`, `old-producer` | Verify ordinary scoring with no practice or a refused enable. |
 | `partial` | Fail the second placement after opening the walls. Check cleanup and both ordinary verdicts. |
+| `rollback` (explicit only) | Repeat `stop` between two ordinary boots on the same files. Verify a missing graph blocks admission, restore the original payload, then compare both vaults including timestamps. |
 | `stop`, `handoff`, `fall` | End a drill during a verdict, on a guest join or on a world death. Check voting, scoring, closed vaults and the spool. |
 
 Only the [test player](tests/integration-player.sma) supplies synthetic
@@ -251,3 +252,24 @@ in order. The runner reads the temporary SQLite queue after each import
 and once more after an empty pass. It compares sequence, UTC time, map,
 event type, player and bot counts, pending state and zero delivery attempts.
 The test never submits events to a server.
+
+### Rehearse a private rollback
+
+Use the integration command above with `--case rollback --import-spool`
+in place of `--case handoff --import-spool`. Both practice maps and both
+plugin orders run by default for this case. See the [limits of the fixture](../../../docs/solo-practice-rollback.md).
+
+### Run the paired installer on a disposable root
+
+Use the same five inputs as the integration runner. Set `$runtime` to
+the output directory of the [paired storage rehearsal](../../smoke/paired-storage-rehearsal.py)
+with the pinned `tooling/jq`, `probe-inputs` and `runtime32` files.
+The Python and Engine Smoke images must already be cached. The runner
+only mounts temporary copies. It never mounts a live game installation.
+
+```powershell
+python -I -B tools/research/solo-practice/tests/installer.py --cache $cache --steam-client $steamClient --player-storage $playerStorage --yapb $yapb --team-spawns $teamSpawns --runtime $runtime
+```
+
+Append `--stock` for the original paired installer suite. The private
+plan is confined to the container fixture.

@@ -39,8 +39,9 @@ Keep the public profile bot-free while these steps remain open.
 1. BOT-36 keeps layout C and its regression checks in the research module.
 2. BOT-37 verified separate human, bot and free slot counts locally in
    the public API and both languages on the home and play pages.
-3. BOT-38 reviews listing rules and licenses and rehearses installation,
-   switch-off and rollback with player data intact.
+3. BOT-38 verified [installation and rollback](solo-practice-rollback.md)
+   with updated player data intact in isolation. Confirm how directories
+   count the labeled bot before any public trial.
 4. BOT-39 requires a separate release and deployment decision for a
    bounded public trial. Check the handoff to ordinary play and keep
    a working bot-free fallback. [Trial criteria](solo-practice-integration.md#before-any-public-trial).

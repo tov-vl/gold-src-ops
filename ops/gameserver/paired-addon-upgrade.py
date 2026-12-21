@@ -350,6 +350,12 @@ class Host(base.Host):
                     and p[3] == device and int(p[4]) == info.st_ino for line in engines[0].splitlines()),
                 'Loaded nVault must match the verified installed file.')
 
+    def revalidate(self):
+        validate_plan(self.plan, self.server, self.config_root, self.persistent_guard, self.installed_backup_guard)
+
+    def versions(self):
+        return pair.refresh_versions(self.plan['previous']['sha256']) if self.refresh else ('0.39.0', '0.40.0')
+
     def accept_pair(self, which, phase):
         self.validate_static(which)
         self.guard('running')
@@ -360,8 +366,7 @@ class Host(base.Host):
         base.run(['bash', str(installed_schedule), 'preflight'])
         item = self.plan['candidate' if which == 'candidate' else 'previous']
         result = self.hook('runtime', phase, self.journal.directory, item['sha256'])
-        previous, candidate = (pair.refresh_versions(self.plan['previous']['sha256'])
-                               if self.refresh else ('0.39.0', '0.40.0'))
+        previous, candidate = self.versions()
         require(result.get('manifestSha256') == item['sha256'] and result.get('storageHealthy') is True
                 and result.get('addonVersion') == (candidate if which == 'candidate' else previous)
                 and type(result.get('processContract')) is int
@@ -390,7 +395,7 @@ def execute(plan, journal, host):
         closed, semantic = host.backup('backup-before', plan['previous']['sha256'])
         # Revalidate frozen packages/scripts after the potentially long backup.
         require(policy.read_json(journal.directory / 'plan.json') == plan)
-        validate_plan(plan, host.server, host.config_root, host.persistent_guard, host.installed_backup_guard)
+        host.revalidate()
         host.install('candidate', closed)
         journal.step('starting-candidate')
         host.start()
