@@ -267,6 +267,7 @@ read_persistent_marker() {
     marker_guard_sha256=""
     marker_storage_module_sha256=""
     marker_storage_plugin_sha256=""
+    marker_practice_inventory_sha256=""
     marker_game_drop_in_sha256=""
     marker_agent_drop_in_sha256=""
     marker_pilot_marker_sha256=""
@@ -290,6 +291,7 @@ read_persistent_marker() {
             guard_sha256) marker_guard_sha256="$value" ;;
             storage_module_sha256) marker_storage_module_sha256="$value" ;;
             storage_plugin_sha256) marker_storage_plugin_sha256="$value" ;;
+            practice_inventory_sha256) marker_practice_inventory_sha256="$value" ;;
             game_drop_in_sha256) marker_game_drop_in_sha256="$value" ;;
             agent_drop_in_sha256) marker_agent_drop_in_sha256="$value" ;;
             pilot_marker_sha256) marker_pilot_marker_sha256="$value" ;;
@@ -317,6 +319,11 @@ read_persistent_marker() {
         pair_fields=2
     fi
     [[ "$policy_id" == "$POLICY_ID" ]] || fail "The persistent marker contract is invalid."
+    if [[ -n "$marker_practice_inventory_sha256" ]]; then
+        [[ "$schema_version" == 2 && "$pair_fields" == 2 ]] || fail "Practice requires paired storage."
+        validate_sha256 "$marker_practice_inventory_sha256"
+        pair_fields=3
+    fi
     case "$schema_version" in
         1)
             [[ "${#seen[@]}" -eq $((15 + pair_fields)) && -z "$marker_profile_id" ]] ||
@@ -488,9 +495,33 @@ EOF
     chmod 0644 "$destination"
 }
 
+# The digest covers relative paths and bytes. Never edit the original pilot
+# manifest or its activation state to authorize a different producer.
+verify_practice_inventory() (
+    local tree=cstrike/addons/yapb actual unexpected
+    export LC_ALL=C
+    cd -- "$game_root" || exit 1
+    validate_directory_metadata "$tree" root "$service_group" 750
+    unexpected="$(find "$tree" ! \( -user root -group "$service_group" \( \
+        \( -type d -perm 0750 \) -o \( -type f -perm 0640 -links 1 \) \) \) -print -quit)" || exit 1
+    [[ -z "$unexpected" ]] || fail "Untrusted practice tree."
+    validate_file_metadata cstrike/addons/amxmodx/data/lang/goldsrcops-practice.txt root "$service_group" 640
+    actual="$(
+        {
+            printf '%s\0' cstrike/addons/amxmodx/data/lang/goldsrcops-practice.txt \
+                cstrike/addons/amxmodx/plugins/goldsrcops_game_events.amxx cstrike/addons/metamod/plugins.ini
+            find "$tree" -type f -print0
+        } | sort -z | xargs -0 sha256sum -- | sha256sum | awk '{print $1}'
+    )" || exit 1
+    [[ "$actual" == "$marker_practice_inventory_sha256" ]] || fail "Practice inventory drift."
+)
+
 verify_overlay_payload() {
     local payload_path payload_sha payload_mode destination expected_sha expected_mode
     local module_pins=0
+    if [[ -n "$marker_practice_inventory_sha256" ]]; then
+        verify_practice_inventory
+    fi
     while IFS=$'\t' read -r payload_path payload_sha payload_mode; do
         destination="$game_root/${payload_path#gameserver/}"
         expected_sha="$payload_sha"
@@ -500,6 +531,12 @@ verify_overlay_payload() {
                 -n "$marker_storage_module_sha256" ]]; then
             expected_sha="$marker_storage_module_sha256"
             module_pins=$((module_pins + 1))
+        elif [[ -n "$marker_practice_inventory_sha256" &&
+                ( "$payload_path" == gameserver/cstrike/addons/metamod/plugins.ini ||
+                  "$payload_path" == gameserver/cstrike/addons/amxmodx/plugins/goldsrcops_game_events.amxx ) ]]; then
+            # Both files were checked together with the other practice assets.
+            validate_file_metadata "$destination" root "$service_group" 640
+            continue
         fi
         expected_mode="${payload_mode#0}"
         verify_sha256 "$destination" "$expected_sha"

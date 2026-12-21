@@ -53,9 +53,13 @@ def prepare(args, root):
     return hashlib.sha256(manifest).hexdigest()
 
 
-def test(args, root, pin):
+def test(args, root, pin, *, host=False):
     runtime = json.loads((SMOKE / 'paired-storage-runtime.json').read_bytes())
-    for name in FILES + ([] if args.stock else ['tools/research/solo-practice/tests/installer_fixture.py']):
+    extra = [] if args.stock else ['tools/research/solo-practice/tests/installer_fixture.py']
+    if host:
+        extra += ['tools/research/solo-practice/tests/host_fixture.py',
+                  'ops/gameserver/practice_payload.py', 'ops/gameserver/solo-practice-install.py']
+    for name in FILES + extra:
         target = root / 'repo' / name
         target.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(ROOT / name, target)
@@ -79,7 +83,10 @@ def test(args, root, pin):
             '--env', 'PATH=/tooling:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
             '--env', 'PRACTICE_PIN=' + pin, '--entrypoint', 'python3', runtime['python'], '-IB']
     target = '/repo/tools/research/solo-practice/tests/installer_fixture.py'
-    if args.stock:
+    if host:
+        target = '/repo/tools/research/solo-practice/tests/host_fixture.py'
+    elif args.stock:
+        (root / 'package').mkdir(exist_ok=True)
         target = '/repo/tools/smoke/paired-addon-upgrade.py'
     subprocess.run([*cmd, target, *args.cases], check=True, timeout=600)
 
