@@ -67,11 +67,15 @@ retains the previous backlog by revision. See the [release index](release-index.
   approach target during admission and isolated each console response.
   BOT-42 confirmed one fight and a return to the same team on each of
   Dust2 and Train. No early damage, score carryover or emitted events.
+- **BOT-43 and BOT-44 - [Independent A2S counts verified on Train](solo-practice-trial.md#bot-43-and-bot-44---private-a2s-observations).**
+  Two-second sampling confirmed one visitor, the labeled opponent,
+  ordinary play and an empty server. A single scan can still catch
+  inconsistent counts during a transition.
 - **Public practice - On hold.** Confirm permission, public counts and
-  ranking treatment with all three directories. Check a nonempty A2S
-  response independently. Review the real installer, release and fallback
-  before a separate R3 decision. Verify guest handoff and ordinary scoring
-  with two people. Stop on misleading counts or leaked practice events.
+  ranking treatment with all three directories. Review the real installer,
+  release and fallback before a separate R3 decision. Verify guest handoff
+  and ordinary scoring with two people. Stop on misleading counts or
+  leaked practice events.
 
 ### Technical baseline
 

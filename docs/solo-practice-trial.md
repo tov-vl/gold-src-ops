@@ -26,6 +26,46 @@ point. A missed scan cannot establish exclusion. Keep the real bot flag,
 a visible `[BOT]` name and unmodified query replies. Never simulate human
 connections or extend the drill to get into a sample.
 
+## BOT-43 and BOT-44 - Private A2S observations
+
+On December 21, 2026 the private Train profile answered the Steam
+connection handshake while `-nomaster` suppressed both A2S queries.
+Keep that flag during admission. The lab enabled query handling only
+after removing the external route. An independent container paired
+A2S_INFO with A2S_PLAYER and counted the visible `[BOT]` labels.
+
+At 400 ms per pair, challenge traffic exhausted the per-IP budget of
+180 datagrams per minute. A separate empty control reproduced 113 blocked
+requests. At two seconds, 35 control pairs succeeded without blocking.
+During the faster visit one INFO response briefly reported two occupants
+and zero bots while the player list already contained the labeled bot.
+
+The [two-second check](../tools/research/solo-practice/README.md#independent-practice-counts-on-a-private-bridge)
+confirmed all phases in a separate empty control and one Steam visit.
+Times below measure completion of two successive matching pairs from
+query activation for the first two rows and the independent engine
+observation for each later row. The deadline was four seconds.
+
+| Phase | Humans | Bots | Free of 32 | Second confirmation |
+| --- | ---: | ---: | ---: | ---: |
+| Empty control | 0 | 0 | 32 | 3.015 s |
+| Admitted before practice | 1 | 0 | 31 | 3.974 s |
+| Practice | 1 | 1 | 30 | 2.107 s |
+| Ordinary play | 1 | 0 | 31 | 2.078 s |
+| Empty after departure | 0 | 0 | 32 | 3.398 s |
+
+All 44 complete live pairs agreed, including five during practice.
+One sample crossed query activation. One timed out during shutdown,
+5.365 s after the empty mark. Neither contributed to confirmation.
+The application decoder and RU/EN component replay matched the complete
+responses. The game restored control on the same team, kept the seeded
+values and timestamps and emitted no gameplay events.
+
+**Keep public activation on hold.** The short mismatch from BOT-43
+can still affect an individual poll. A private visit cannot settle
+directory ranking, a second human's arrival or ordinary multiplayer
+scoring. The preview remains ineligible for deployment.
+
 ## Before installation
 
 1. Confirm directory treatment above and review an actual release path.
