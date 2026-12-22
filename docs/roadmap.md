@@ -50,6 +50,12 @@ Keep the public profile bot-free while these steps remain open.
    fixed lost contact and stale console responses. One private Steam visit
    on each map confirmed combat, return to ordinary play and unchanged
    saved scores. Pause further tuning unless a player reports a problem.
+6. [BOT-44](solo-practice-trial.md#bot-43-and-bot-44---private-a2s-observations)
+   confirmed the private Train transitions with independent two-second
+   samples. A single directory poll can still catch a transient mismatch.
+7. [BOT-45](solo-practice-installer.md) adds a separate disabled host
+   profile with installation and removal rehearsed on synthetic data.
+   The production package and host-specific hooks still need review.
 
 Before a public drill, confirm how the three directories count and rank
 the labeled opponent. Review the release path and bot-free fallback, then

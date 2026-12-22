@@ -37,7 +37,11 @@ def persistent_files(plan, config, guard_path, backup_guard_path, new, previous=
     require(set(files) == {'previousGuard', 'previousMarker', 'previousBackupGuard', 'candidateGuard'})
     old_guard, old_marker, old_backup_guard, new_guard = (pair.reference(files[name]) for name in
         ('previousGuard', 'previousMarker', 'previousBackupGuard', 'candidateGuard'))
-    require(new_guard == pair.read(DIRECTORY / 'game-event-persistent.sh'),
+    # A stock refresh may retain the exact pre-practice guard. It may never
+    # replace a newer guard with that predecessor.
+    retain_stock = (plan.get('schema') == 3 and old_guard == new_guard == old_backup_guard
+                    and pair.digest(old_guard) == pair.GUARD_042)
+    require(retain_stock or new_guard == pair.read(DIRECTORY / 'game-event-persistent.sh'),
             'Candidate guard must be the reviewed persistent workflow.')
     require(old_marker.endswith(b'\n'))
     keys = {}
@@ -48,6 +52,7 @@ def persistent_files(plan, config, guard_path, backup_guard_path, new, previous=
     require(keys.get('schema_version') in ('1', '2') and keys.get('policy_id') == 'persistent-gameplay-v1'
             and keys.get('guard_sha256') == pair.digest(old_guard), 'Unexpected predecessor guard.')
     if plan.get('schema') == 3:
+        require('practice_inventory_sha256' not in keys, 'Remove practice before a stock refresh.')
         require(old_guard == old_backup_guard == new_guard
                 and keys.get('storage_module_sha256') == pair.digest(previous[pair.MODULE])
                 and keys.get('storage_plugin_sha256') == pair.digest(previous[pair.PLUGIN]),
@@ -160,6 +165,8 @@ def replace_exact(path, expected, target, metadata, journal, phase):
 
 
 class Host(base.Host):
+    runtime_fields = {'manifestSha256', 'addonVersion', 'storageHealthy', 'processContract'}
+
     def __init__(self, plan, journal):
         super().__init__(plan, journal)
         self.server, self.config_root = base.SERVER, base.CONFIG
@@ -194,7 +201,7 @@ class Host(base.Host):
                     and result.get('planSha256') == self.journal.identity and result.get('phase') == phase)
             common = {'schema', 'state', 'planSha256', 'phase'}
             fields = {'probe': {'samples', 'p99Us', 'maxUs'},
-                'runtime': {'manifestSha256', 'addonVersion', 'storageHealthy', 'processContract'},
+                'runtime': self.runtime_fields,
                 'backup': {'plaintextSha256', 'restoredSha256', 'semanticSha256', 'oldReaderSemanticSha256',
                            'newReaderSemanticSha256', 'encrypted', 'offHost', 'independentRecovery'}}
             require(set(result) == common | (fields[kind] if result['state'] == 'verified' else set()))
@@ -207,7 +214,10 @@ class Host(base.Host):
         return result
 
     def validate_static(self, which=None):
-        expected = {name: h for h, name in pair.baseline_rows(self.before)}
+        self.validate_changes(self.before, which)
+
+    def validate_changes(self, baseline, which):
+        expected = {name: h for h, name in pair.baseline_rows(baseline)}
         changed = {str(path): (old, new) for path, old, new in self.changes}
         for path, old, new in self.changes:
             actual = pair.read(path, 16 * 1024 * 1024)
@@ -326,7 +336,7 @@ class Host(base.Host):
         self.validate_static(which)
         self.guard('quiescent')
 
-    def mapped(self):
+    def engine_maps(self):
         group = base.run(['systemctl', 'show', GAME, '--property=ControlGroup', '--value']).strip()
         require(group.startswith('/system.slice/') and '..' not in Path(group).parts)
         root = Path('/sys/fs/cgroup') / group.lstrip('/')
@@ -343,12 +353,17 @@ class Host(base.Host):
                     require(len(maps) <= 1024 * 1024)
                     engines.append(maps.decode())
         require(len(engines) == 1)
+        return engines[0]
+
+    def mapped(self):
+        maps = self.engine_maps()
         module = self.server / pair.MODULE
         info = module.stat()
         device = f'{os.major(info.st_dev):02x}:{os.minor(info.st_dev):02x}'
         require(any(len(p := line.split(None, 5)) == 6 and p[5] == str(module)
-                    and p[3] == device and int(p[4]) == info.st_ino for line in engines[0].splitlines()),
+                    and p[3] == device and int(p[4]) == info.st_ino for line in maps.splitlines()),
                 'Loaded nVault must match the verified installed file.')
+        return maps
 
     def revalidate(self):
         validate_plan(self.plan, self.server, self.config_root, self.persistent_guard, self.installed_backup_guard)
@@ -446,42 +461,46 @@ def execute(plan, journal, host):
             raise
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(host_type=Host, reader=read_plan, label='PAIRED_ADDON_UPGRADE'):
+    parser = argparse.ArgumentParser(description=host_type.__doc__ or __doc__, allow_abbrev=False)
     parser.add_argument('--plan', type=Path, required=True)
     parser.add_argument('--plan-sha256', required=True)
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
     require(os.geteuid() == 0 and not any(k.startswith('GOLDSRCOPS_') for k in os.environ))
-    plan = read_plan(args.plan, args.plan_sha256)
+    plan = reader(args.plan, args.plan_sha256)
     journal = Journal(policy.private_path(base.STATE, directory=True), args.plan_sha256)
     with policy.lock(base.STATE / 'schedule.lock'):
         with policy.lock(base.CONFIG / 'player-data-backup.lock', shared=True):
             for name in ('pending.json', 'agent-upgrade-pending.json', 'addon-upgrade-pending.json'):
                 require(not (base.STATE / name).exists() and not (base.STATE / name).is_symlink())
             with policy.lock(base.CONFIG / 'game-event-pilot-install.lock', shared=True):
-                host = Host(plan, journal)
+                host = host_type(plan, journal)
                 host.guard('identity')
                 if args.apply:
                     result = execute(plan, journal, host)
-                    print('PAIRED_ADDON_UPGRADE=' + result)
+                    print(label + '=' + result)
                     if result != 'accepted':
                         raise SystemExit(1)
                 else:
                     host.guard('preflight')
                     host.validate_static('previous')
                     host.consumers()
-                    print('PAIRED_ADDON_UPGRADE=verified-plan')
+                    print(label + '=verified-plan')
 
 
-if __name__ == '__main__':
+def cli(host_type=Host, reader=read_plan, label='PAIRED_ADDON_UPGRADE'):
     os.umask(0o077)
     def interrupted(_signal, _frame):
         raise Uncertain('Interrupted transition requires reconciliation.')
     for number in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):
         signal.signal(number, interrupted)
     try:
-        main()
+        main(host_type, reader, label)
     except Exception:
-        print('PAIRED_ADDON_UPGRADE=failed; inspect_private_journal_before_retry', file=sys.stderr)
+        print(label + '=failed; inspect_private_journal_before_retry', file=sys.stderr)
         sys.exit(1)
+
+
+if __name__ == '__main__':
+    cli()

@@ -71,6 +71,10 @@ retains the previous backlog by revision. See the [release index](release-index.
   Two-second sampling confirmed one visitor, the labeled opponent,
   ordinary play and an empty server. A single scan can still catch
   inconsistent counts during a transition.
+- **BOT-45 - [Host installer prepared locally](solo-practice-installer.md).**
+  Test installation and removal with practice disabled, preserve the
+  original pilot and retain current player progress during rollback.
+  Freeze the real host hooks and release inputs separately.
 - **Public practice - On hold.** Confirm permission, public counts and
   ranking treatment with all three directories. Review the real installer,
   release and fallback before a separate R3 decision. Verify guest handoff

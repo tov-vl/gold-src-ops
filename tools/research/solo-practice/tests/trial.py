@@ -107,6 +107,11 @@ def installer(args, root, files):
 def check(args, root):
     raw = PKG['read'](args.package, args.sha256)
     image, expected = PKG['prepare'](args, root)
+    if args.host:
+        require(args.only == 'engine', 'Use host_installer.py for host transactions')
+        host = runpy.run_path(str(LAB['ROOT'] / 'ops/gameserver/practice_payload.py'))
+        expected['manifest.json'] = host['host_manifest'](expected['manifest.json'])
+        host['verify'](raw)
     actual = PKG['verify'](raw, args.sha256, expected)
     print('PASS rebuilt ZIP', len(actual), 'entries', args.sha256, flush=True)
     for name, data in actual.items():
@@ -130,6 +135,7 @@ def check(args, root):
 
 if __name__ == '__main__':
     cli = PKG['parser'](__doc__)
+    cli.add_argument('--host', action='store_true', help='Exercise the host ZIP with --only engine.')
     cli.add_argument('--package', required=True, type=Path)
     cli.add_argument('--sha256', required=True)
     cli.add_argument('--runtime', required=True, type=Path)

@@ -2,8 +2,8 @@
 
 **Hold public activation.** The [R2 release](v2.138-public-counts.md)
 delivered separate human and bot counts. The [game preview](../tools/research/solo-practice/README.md#build-and-check-the-offline-preview)
-is restricted to isolated testing. The [production installer](../ops/gameserver/paired-addon-upgrade.py)
-has no approved plan for this profile.
+is restricted to isolated testing. The [BOT-45 installer](solo-practice-installer.md)
+requires a separate disabled host package and a target-specific R3 decision.
 Run [PLAY-1](gameplay-pilot.md) on the ordinary bot-free profile as soon as
 two people are available.
 

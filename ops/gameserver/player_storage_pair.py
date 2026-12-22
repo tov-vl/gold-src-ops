@@ -17,6 +17,7 @@ DICTIONARY = AMXX + 'data/lang/goldsrcops-player-menu.txt'
 DICTIONARY_SOURCE = 'samples/amxmodx-weapon-selection/goldsrcops-player-menu.txt'
 STABLE_040 = 'c0be1894d1a0f305fde06c6b30a90b0efe37a5b1859165712a167a9b4a3f5039'
 STABLE_041 = '224a2ac196222fc8096833382b0c828cdfc3067cef11e88527f2d173448798b8'
+GUARD_042 = '85e9fa85b7456f3392727687ccf93dfaf50c82e0550339a3fb27ec2faffea63b'
 # Original pilot overlay pin from the signed 0.40.0 manifest. Later
 # predecessors identify the paired module, not the original stock binary.
 STOCK_MODULE = '94dd7affa4bb086196aa4f9250c09267ba7c014b711e356315ffaf613f238aac'
