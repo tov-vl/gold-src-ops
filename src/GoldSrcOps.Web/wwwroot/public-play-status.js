@@ -17,12 +17,12 @@
     let stopped = false;
     let tickId;
 
-    function updateShare(previous) {
+    function updateShare() {
         const share = card.querySelector(".play-share");
         if (!share) return;
         const enabled = panel.dataset.state === "online" && initialAge !== null && initialAge <= 180 &&
             ["empty", "partial"].includes(panel.dataset.occupancy);
-        if (!enabled || panel.dataset.occupancy !== previous) {
+        if (!enabled) {
             if (share.contains(document.activeElement)) button.focus({ preventScroll: true });
             share.querySelector("#play-share-status").textContent = "";
             share.querySelector("[data-share-url]").hidden = true;
@@ -164,12 +164,11 @@
             updateConnection(connection);
             card.querySelector("#join-title").textContent = nextCard.querySelector("#join-title").textContent;
             card.className = `join-panel join-panel--${next.dataset.state}`;
-            const previous = panel.dataset.occupancy;
             panel.replaceWith(document.importNode(next, true));
             panel = card.querySelector("[data-play-status]");
             observedAt = performance.now();
             initialAge = age;
-            updateShare(previous);
+            updateShare();
             updateAge();
             status.textContent = page.dataset.statusDone;
         } catch {

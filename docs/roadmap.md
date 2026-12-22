@@ -1,37 +1,49 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 557542b](https://github.com/tov-vl/gold-src-ops/tree/557542b9d63f5b9d60620be9a754dfbe9120153b), reviewed on 2026-12-22.
+Planning baseline - [main at efd79d8](https://github.com/tov-vl/gold-src-ops/tree/efd79d8e3f88c5fdf4b67543f66011f390834333), reviewed on 2026-12-22.
 The next goal is to help real players find the server, start a useful
-session and choose to return. A solo drill gives the first visitor
-something to do while waiting. Only human visits can show whether it helps.
+session and choose to return. A proposed solo drill could give the first
+visitor something to do while waiting. Only human visits can show whether it helps.
 Keep operations on the existing schedule.
 
 [Project boundaries](project-brief.md) | [Active tasks](backlog.md) |
 [Community sessions](community-growth.md) | [Technical evidence](technical-acceptance.md)
 
-## 1. Reconcile the release baseline
+## 1. Current release baseline
 
 [Team Spawns 0.1.0](team-spawns-0.1.0.md) advertised 32 slots on all five
 maps on the empty public server. The 32-client exercise ran in isolation.
 Performance and balance with 32 people remain open questions.
 [Player storage 0.42.0](round-scoring-0.42.0.md) governs round scoring.
-[API and Web v2.138.0](v2.138-public-counts.md) show how many slots
-are occupied and how many are free. All three monitored listings showed
-32 slots on December 15.
+[API v2.138.0](v2.138-public-counts.md) supplies public counts.
+[Web v2.139.0](v2.139-public-search.md) explains how to join friends and
+how ranks differ from positions. All three monitored listings showed 32
+slots on December 22.
 
 ## 2. Make the first visit easy
 
-Two P0 tracks can proceed independently. If two people are available,
-run PLAY-1 first on the accepted public profile. Neither track blocks it.
+**P0. Get to a shared round.** Invite one volunteer for a specific time
+with a time zone and the localized play link. The host joins first.
+Observe where the guest needs help, from opening the page to moving and
+playing on opposite teams. Record the first obstacle before offering help.
+Use the [gameplay review](gameplay-product-review-ru.md) to choose what
+to observe. Search results and directory replies do not block PLAY-1.
 [PLAY-0](gameplay-pilot.md#server-preflight-evidence-on-2026-12-15)
 verified the 32-slot preflight. Repeat it immediately before the pilot.
 
+**Before the pilot.** [JOIN-4 and ROUND-1](backlog.md#before-the-pilot)
+passed local checks. The pending Web patch lets the host copy the link
+after joining. On isolated Dust2, movement resumed
+after about a second in both tests. When the kill decided the round,
+movement in an undecided round took about ten seconds. Keep the timers
+and ask players when they felt back in play. PLAY-1 can proceed on the
+current release.
+
 **P0. Discovery.** [INDEX-1](backlog.md#discovery-and-outreach) covers all
-six public URLs. Follow up on Yandex inclusion, then compare impressions,
-clicks and directory referrals where available. Check the three listings
-for accurate counts and working links. Invite one volunteer directly for
-PLAY-1 while the directory questions remain open. Review the pilot before
-broader outreach.
+six public URLs. Google and Yandex already listed them before the Web
+update. Check the first crawl after release for each page, then compare
+visibility of the play guide by language and query type. Keep page requests,
+joins and voluntary returns separate. Review PLAY-2 before broader outreach.
 
 **P0. Solo practice.** [Private trials](solo-practice-lab.md#bot-24-to-bot-36)
 reached the Dust2 gate layout C with Train as a control. Close position
@@ -59,8 +71,10 @@ Keep the public profile bot-free while these steps remain open.
    checked the stock server without changes and rehearsed backup, recovery
    and rollback in isolation.
 9. [BOT-48](solo-practice-installer.md#build-and-verify-the-host-package)
-   reproduced the disabled ZIP locally. Next, verify the downloaded CI
-   artifact against the reviewed bytes before signing a candidate.
+   reproduced the disabled ZIP locally. BOT-49 and BOT-50 verified the
+   downloaded CI package and [signed candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.1).
+10. BOT-51 prepared the R3 plan. BOT-52 covers follow-up with HSZN
+    and CS-Trackers. See [open decisions](backlog.md#private-practice-and-public-trial-criteria).
 
 Settle the [directory questions](solo-practice-trial.md) about permission,
 counts and ranking before installation. Review the target hooks, repeat
@@ -68,7 +82,11 @@ preflight and obtain an R3 decision for the disabled profile. Public
 activation is a separate step. Live handoff and ordinary scoring with two
 people still need evidence.
 
-During the pilot, note whether each player can share the page, join,
+## Gameplay pilot and follow-up
+
+### 3. Observe two people playing
+
+**P0.** During the pilot, note whether each player can share the page, join,
 find the next action and use the console fallback if the Steam handoff
 fails. Measure time to first movement separately from the earlier
 single-client connection timing.
@@ -77,10 +95,6 @@ Run the [first-spawn regression](../tools/client-lab/README.md#first-spawn-with-
 when entry changes and the [map-cycle regression](../tools/client-lab/README.md#isolated-map-cycle)
 when re-entry changes. The [December map-cycle result](client-lab.md#map-cycle-steam-acceptance-on-2026-12-09)
 is a single-client technical baseline.
-
-## P1. Gameplay pilot and voluntary return
-
-### 3. Observe two people playing
 
 Prioritize this session as soon as two people with independent Steam accounts
 are available and the fresh preflight passes. No new
@@ -99,7 +113,7 @@ inviting more people.
 
 ### 4. Test voluntary return
 
-After a usable pilot, run a [small session series](community-growth.md).
+**P1.** After a usable pilot, run a [small session series](community-growth.md).
 The proposed starting sample is 3-5 sessions with 4-8 distinct human players
 across the series. Look for independent returns, ask why people came back
 or stopped and decide whether to repeat the series or fix one obstacle.

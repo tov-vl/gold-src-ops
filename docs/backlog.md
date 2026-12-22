@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-22 at [main 557542b](https://github.com/tov-vl/gold-src-ops/tree/557542b9d63f5b9d60620be9a754dfbe9120153b).
+Reviewed on 2026-12-22 at [main efd79d8](https://github.com/tov-vl/gold-src-ops/tree/efd79d8e3f88c5fdf4b67543f66011f390834333).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -9,7 +9,7 @@ retains the previous backlog by revision. See the [release index](release-index.
 
 ### First priority when a second player is available
 
-- **PLAY-1 - Complete the [pilot](gameplay-pilot.md).** Two humans, two
+- **P0 PLAY-1 - Complete the [pilot](gameplay-pilot.md).** Two humans, two
   independent Steam accounts, 30-45 minutes and a fresh
   [preflight](gameplay-pilot.md#freeze-immediately-before-playing).
   If the first player joins alone, note whether the [welcome hint](solo-welcome-0.41.0.md)
@@ -19,34 +19,49 @@ retains the previous backlog by revision. See the [release index](release-index.
   [offline verifier](../tools/release/check-gameplay-pilot-report.py).
   The owner reviews the underlying observations and classifies the session
   as `Core passed with limits`, `Partial` or `Failed`.
-- **PLAY-2 - Review the result.** Preserve any limitations. Stop on a
+- **P0 PLAY-2 - Review the result.** Preserve any limitations. Stop on a
   critical defect, record its impact and verify a correction before inviting
   more people. Select at most one follow-up, or record `No change selected`.
   Do not infer multiplayer balance from two participants.
 
+### Before the pilot
+
+The [gameplay review in Russian](gameplay-product-review-ru.md) records
+the local checks and individual timings. Neither task blocks PLAY-1.
+
+- **P0 JOIN-4 - Local Web patch verified.** Extend the [original rule](v2.134-play-invite.md)
+  to keep the localized link on wide screens while seats remain and
+  status is fresh. Only an empty server gets the invitation prompt.
+  Chromium covered both languages, five widths, keyboard focus, manual
+  copying and loss of availability. Next, review and release Web, then
+  check whether the host can share the link unaided after joining.
+- **P0 ROUND-1 - Isolated comparison complete.** Twelve pre-plant deaths
+  on Dust2, three per side in each format, with native timers. Median
+  time to movement in an undecided round was 10.06 s after the last
+  player on a side died in 1v1 and 1.03 s when a teammate survived in
+  1v2. First movement alone took about 1.03 s in both. Leave settings
+  unchanged. P03-P05 still need humans. Record time to contact separately.
+
 ### Discovery and outreach
 
-- **P0 INDEX-1 - Site checked December 21, 2026.** The [sitemap](https://goldsrcops.com/sitemap.xml)
-  contains six URLs. All six returned HTTP 200 with matching canonical
-  URLs on December 21. The robots file permits crawling. The last search
-  console review was December 20. Google processed the sitemap on
-  December 18. Individual inspections confirmed all six URLs were indexed
-  with their own canonical.
-  Yandex processed all six requests on December 14. The crawler received
-  HTTP 200 for each URL. The search and exclusion lists were empty.
-  Sitemap processing in Yandex is unconfirmed.
-  Recheck both lists and the sitemap after the next data refresh. Investigate
-  any explicit exclusion before requesting another crawl.
-- **P0 OUTREACH-1.** Review CS-Trackers, HSZN and FragFPS for accurate
-  capacity, description, links and available traffic data. Questions about
-  practice opponents went to all three on December 21. CS-Trackers permits
-  the short drill. [Display and ranking questions](solo-practice-trial.md)
-  remain open. A cached CS-Trackers mention showed 32 slots.
-  An older SOURHOST listing showed four. Verify the current cards before
-  reporting an error. Neither a cached count nor silence grants permission.
-  Use the [personal invitation](community-outreach-ru.md) to recruit one
-  volunteer for the ordinary bot-free profile. Record the source where
-  known and keep search clicks separate from joins. Broader posts follow PLAY-2.
+- **P0 INDEX-1 - Check the next crawl.** Yandex listed the six
+  [sitemap](https://goldsrcops.com/sitemap.xml) pages on December 21.
+  Google also indexed all six. On December 22, [Web v2.139.0](v2.139-public-search.md)
+  passed ten production URL checks. Both engines accepted six crawl
+  requests each. The four history variants share home page canonicals.
+  Between December 29, 2026 and January 5, 2027, check the last crawl against
+  the release time, selected canonicals, exclusions and visible snippets.
+  Verify Yandex sitemap processing separately. A queued request does not
+  prove a new crawl. Compare 28 full days after each guide is crawled
+  with a comparable earlier period if available. Split by engine, language
+  and branded or unbranded queries. Leave hidden queries unclassified.
+- **P0 OUTREACH-1 - Arrange one ordinary session.** The December 22
+  review found 0/32 on CS-Trackers, HSZN and FragFPS. The first two
+  linked to the guide. FragFPS showed Steam and returned a count after
+  refresh. A cached four-slot SOURHOST result remains unverified.
+  Use the [personal invitation](community-outreach-ru.md) with a proposed
+  time, zone and link. Record whether the guest reached the page, joined
+  and played a round. Broader posts follow PLAY-2.
 
 ### Private practice and public trial criteria
 
@@ -76,15 +91,23 @@ retains the previous backlog by revision. See the [release index](release-index.
   [PR #673](https://github.com/tov-vl/gold-src-ops/pull/673) added the
   installer. The stock host passed read-only checks. Six isolated cases
   covered installation, removal, rollback and refusal with synthetic data.
-- **BOT-48 - [Disabled package reproduced locally](solo-practice-installer.md#build-and-verify-the-host-package).**
-  Compare the downloaded CI ZIP and manifest with the reviewed digests.
-  Verify a signed candidate separately and freeze the target hooks before
-  requesting an R3 installation.
+- **BOT-48 to BOT-50 - Disabled candidate verified.** [PR #674](https://github.com/tov-vl/gold-src-ops/pull/674)
+  added the [package check](solo-practice-installer.md#build-and-verify-the-host-package).
+  The ZIP inside the [CI artifact](https://github.com/tov-vl/gold-src-ops/actions/runs/51027194103)
+  and the independently downloaded [signed candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.1)
+  matched the reviewed bytes. This is a prerelease only.
+- **BOT-51 and BOT-52 - R3 plan prepared, directory decisions pending.**
+  Track the HSZN chat and the existing CS-Trackers conversation.
+  CS-Trackers permits the short drill. Its display and ranking treatment
+  remain open. HSZN and FragFPS still need an applicable rule or answer.
+  Record [each decision](solo-practice-trial.md) separately. Stop if a
+  bot counts as a human. Silence grants no permission.
 - **Public practice - On hold.** Confirm permission, public counts and
   ranking treatment with all three directories. Review the real installer,
-  release and fallback before a separate R3 decision. Verify guest handoff
-  and ordinary scoring with two people. Stop on misleading counts or
-  leaked practice events.
+  release and fallback and repeat preflight before an R3 decision for
+  installation with practice disabled. Decide activation separately.
+  Verify guest handoff and ordinary scoring with two people. Stop on
+  misleading counts or leaked practice events.
 
 ### Technical baseline
 
@@ -140,6 +163,10 @@ retains the previous backlog by revision. See the [release index](release-index.
   problem from PLAY-2 or GROUP-1. Compare the same scenario before and after,
   test the relevant technical boundary and record player confirmation and
   rollback criteria. A pilot blocker can advance ahead of GROUP-1.
+  If players miss their personal progress, try a short summary in the
+  existing profile. If coordination fails, try a timed invitation mockup.
+  Keep both ideas conditional. Preserve rank thresholds and combat rewards
+  unless repeated observations justify a separate comparison.
 
 ## Decisions and maintenance
 

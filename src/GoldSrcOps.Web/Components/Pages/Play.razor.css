@@ -145,13 +145,18 @@
 .join-panel--online .join-panel__detail,
 .play-share[hidden],
 .play-share__pc,
-[data-occupancy="partial"] + [data-play-connection] .play-share .play-share__invite,
-[data-occupancy="partial"] + [data-play-connection] .play-share {
+[data-occupancy="partial"] + [data-play-connection] .play-share .play-share__invite {
     display: none;
 }
 
+@media (min-width: 921px) {
+    [data-occupancy="partial"] + [data-play-connection] .play-share {
+        padding: 0;
+        background: transparent;
+    }
+}
+
 @media (max-width: 920px) {
-    [data-occupancy="partial"] + [data-play-connection] .play-share,
     [data-occupancy="partial"] + [data-play-connection] .play-share .play-share__pc {
         display: block;
     }
@@ -160,6 +165,7 @@
 .play-share {
     margin: 12px 0;
     padding: 12px;
+    overflow-wrap: anywhere;
     background: #e8f4ec;
     color: #12392a;
     line-height: 1.35;
