@@ -2,17 +2,21 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PlayTitle" xml:space="preserve"><value>Играть в CS 1.6 на GoldSrcOps - быстрый респавн и ранги</value></data>
-  <data name="PlayDescription" xml:space="preserve"><value>Играй с друзьями или против них. Быстрый респавн, знакомые карты, персональная статистика и ранги. Проверь свободные места и подключись через Steam.</value></data>
-  <data name="PlayHeading" xml:space="preserve"><value>Динамичная CS 1.6</value></data>
+  <data name="PlayTitle" xml:space="preserve"><value>Как играть в CS 1.6 с друзьями через Steam | GoldSrcOps</value></data>
+  <data name="PlayDescription" xml:space="preserve"><value>Зови друзей на публичный сервер GoldSrcOps. Проверь свободные места, отправь ссылку и подключись через Steam или консоль CS 1.6. Свой сервер не нужен.</value></data>
+  <data name="PlayHeading" xml:space="preserve"><value>Как играть в CS&#160;1.6 с друзьями</value></data>
+  <data name="GroupHeading" xml:space="preserve"><value>Как попасть на один сервер</value></data>
+  <data name="GroupShare" xml:space="preserve"><value>Проверь, хватит ли свободных мест для вашей компании. Скопируй адрес этой страницы из браузера и отправь его в общий чат вместе со временем игры.</value></data>
+  <data name="GroupJoin" xml:space="preserve"><value>В назначенное время открой ссылку на своем ПК с установленной CS 1.6 и нажми "Подключиться через Steam". Если игра не открылась, запусти ее вручную и вставь команду connect со страницы в консоль игры.</value></data>
+  <data name="GroupNote" xml:space="preserve"><value>Сервер открыт для всех. Ссылка не бронирует места для вашей компании.</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>Пока пусто. Позови друга.</value></data>
   <data name="OpenOnPc" xml:space="preserve"><value>Открой эту страницу на ПК со Steam.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Скопировать ссылку</value></data>
   <data name="InviteCopied" xml:space="preserve"><value>Ссылка на страницу игры скопирована.</value></data>
   <data name="InviteFallback" xml:space="preserve"><value>Скопируй ссылку вручную.</value></data>
   <data name="FullServer" xml:space="preserve"><value>Все места заняты. Проверь статус позже.</value></data>
-  <data name="HomePlay" xml:space="preserve"><value>Перейти к игре</value></data>
-  <data name="PlayLede" xml:space="preserve"><value>Играй с друзьями или против них. Быстрый респавн, знакомые карты, персональная статистика и ранги.</value></data>
+  <data name="HomePlay" xml:space="preserve"><value>Как подключиться к серверу</value></data>
+  <data name="PlayLede" xml:space="preserve"><value>Пригласи друзей по ссылке.</value></data>
   <data name="IntroBefore" xml:space="preserve"><value>После подключения выбери сторону. Введи</value></data>
   <data name="IntroAfter" xml:space="preserve"><value>в чате, чтобы открыть меню.</value></data>
   <data name="HowToStart" xml:space="preserve"><value>Как начать игру</value></data>
@@ -42,7 +46,7 @@
   <data name="FirstConnection" xml:space="preserve"><value>Первое подключение</value></data>
   <data name="ThreeSteps" xml:space="preserve"><value>Три шага до первого боя</value></data>
   <data name="ChooseTeam" xml:space="preserve"><value>Подключись и выбери команду</value></data>
-  <data name="ChooseTeamDetail" xml:space="preserve"><value>Запусти CS 1.6, используй кнопку Steam или команду подключения выше. В игре выбери сторону.</value></data>
+  <data name="ChooseTeamDetail" xml:space="preserve"><value>После входа выбери сторону. Если есть места, можешь играть в одной команде с друзьями или против них.</value></data>
   <data name="ChooseWeapons" xml:space="preserve"><value>Выбери свое оружие</value></data>
   <data name="Write" xml:space="preserve"><value>Напиши</value></data>
   <data name="WeaponsAfter" xml:space="preserve"><value>в чате. MP5, AK-47 или M4A1 и выбранный пистолет выдаются при следующем возрождении.</value></data>
@@ -79,12 +83,12 @@
   <data name="UnknownDetail" xml:space="preserve"><value>Свежих данных пока нет. Подключение можно попробовать, но доступность сервера не подтверждена.</value></data>
   <data name="NoDataYet" xml:space="preserve"><value>Данных пока нет</value></data>
   <data name="NoFreshData" xml:space="preserve"><value>Нет свежих данных</value></data>
-  <data name="LeaderboardTitle" xml:space="preserve"><value>Топ-10 игроков - GoldSrcOps</value></data>
-  <data name="LeaderboardDescription" xml:space="preserve"><value>Сохраненный топ-10 игроков CS 1.6: ранги, убийства и смерти. Тот же рейтинг, что и /topall на игровом сервере.</value></data>
+  <data name="LeaderboardTitle" xml:space="preserve"><value>Рейтинг игроков CS 1.6 - топ-10 GoldSrcOps</value></data>
+  <data name="LeaderboardDescription" xml:space="preserve"><value>Посмотри топ-10 игроков GoldSrcOps по убийствам, сравни ранги и узнай, как определяется место при равном счете. В игре этот рейтинг открывает /topall.</value></data>
   <data name="PlayerRanking" xml:space="preserve"><value>Рейтинг игроков</value></data>
-  <data name="TopTen" xml:space="preserve"><value>Топ-10 игроков</value></data>
-  <data name="LeaderboardBefore" xml:space="preserve"><value>Тот же сохраненный рейтинг, что и</value></data>
-  <data name="LeaderboardAfter" xml:space="preserve"><value>в игре. Сначала больше убийств, при равенстве - меньше смертей.</value></data>
+  <data name="TopTen" xml:space="preserve"><value>Топ-10 игроков GoldSrcOps</value></data>
+  <data name="LeaderboardBefore" xml:space="preserve"><value>Здесь те же сохраненные результаты, что и по команде</value></data>
+  <data name="LeaderboardAfter" xml:space="preserve"><value>на сервере. Выше тот, у кого больше убийств. При равенстве выше игрок с меньшим числом смертей.</value></data>
   <data name="PlayOnServer" xml:space="preserve"><value>Играть на сервере</value></data>
   <data name="Refresh" xml:space="preserve"><value>Обновить</value></data>
   <data name="RefreshHint" xml:space="preserve"><value>Для нового снимка нажми "Обновить".</value></data>
@@ -129,10 +133,10 @@
   <data name="Language" xml:space="preserve"><value>Язык страницы</value></data>
   <data name="PlayNav" xml:space="preserve"><value>Играть</value></data>
   <data name="TopNav" xml:space="preserve"><value>Топ-10</value></data>
-  <data name="StatusTitle" xml:space="preserve"><value>Сервер CS 1.6 GoldSrcOps - статус, карта и игроки</value></data>
-  <data name="StatusDescription" xml:space="preserve"><value>GoldSrcOps - динамичная CS 1.6 с быстрым респавном и рангами. Проверь статус сервера, карту и число игроков перед входом.</value></data>
-  <data name="FleetEyebrow" xml:space="preserve"><value>Динамичная CS 1.6</value></data>
-  <data name="StatusLede" xml:space="preserve"><value>Играй с друзьями или против них. Быстрый респавн, знакомые карты, персональная статистика и ранги. Меньше ожидания - больше игры.</value></data>
+  <data name="StatusTitle" xml:space="preserve"><value>Сервер CS 1.6 GoldSrcOps - онлайн, карта и быстрый респавн</value></data>
+  <data name="StatusDescription" xml:space="preserve"><value>Проверь, какая карта на GoldSrcOps и сколько игроков на сервере. До 32 игроков, быстрый респавн и ранги. Подключайся к CS 1.6 через Steam.</value></data>
+  <data name="FleetEyebrow" xml:space="preserve"><value>Публичный сервер CS 1.6</value></data>
+  <data name="StatusLede" xml:space="preserve"><value>Играй с друзьями или против них. После гибели ты быстро возвращаешься в бой. Твой ранг сохраняется при смене карты.</value></data>
   <data name="LoadingStatus" xml:space="preserve"><value>Загружаем текущий статус</value></data>
   <data name="LoadingStatusDetail" xml:space="preserve"><value>Получаем последние результаты мониторинга.</value></data>
   <data name="StatusUnavailable" xml:space="preserve"><value>Статус недоступен</value></data>
@@ -222,7 +226,7 @@
   <data name="RankThresholds" xml:space="preserve"><value>Пороги рангов</value></data>
   <data name="SavedEnemyKills" xml:space="preserve"><value>Убийств противников, от</value></data>
   <data name="RankThresholdsDetail" xml:space="preserve"><value>Учитываются сохраненные убийства противников за все подключения, а не только текущая карта. Смерти не уменьшают ранг. Легенда - высший ранг.</value></data>
-  <data name="RankVsPosition" xml:space="preserve"><value>Ранг зависит от числа убийств. Место в топ-10 зависит от результатов других игроков: больше убийств, при равенстве - меньше смертей. Одинаковый ранг не означает одинаковое место.</value></data>
+  <data name="RankVsPosition" xml:space="preserve"><value>Почему ранг одинаковый, а места разные? Ранг растет по мере накопления убийств. Место зависит еще и от результатов соперников. Смерти могут повлиять на место при равенстве убийств, но не снижают ранг.</value></data>
   <data name="RankGuideLink" xml:space="preserve"><value>Все ранги и условия перехода</value></data>
   <data name="KillsToFighter" xml:space="preserve"><value>До Бойца: {0}</value></data>
   <data name="KillsToVeteran" xml:space="preserve"><value>До Ветерана: {0}</value></data>

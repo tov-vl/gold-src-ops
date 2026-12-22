@@ -35,6 +35,7 @@ document of that type in this index.
 
 | Milestone | Scope and evidence | Readiness | Notes |
 | --- | --- | --- | --- |
+| v2.139 | [Finding and joining the server](v2.139-public-search.md) | Web pending | [Notes](release-notes-v2.139.md) |
 | v2.138 | [Public server counts](v2.138-public-counts.md) | API and Web verified | [Notes](release-notes-v2.138.md) |
 | v2.137 | [Live server capacity](v2.137-play-capacity.md) | Web verified | [Notes](release-notes-v2.137.md) |
 | v2.136 | [Community pages](v2.136-community-site.md) | Web verified | [Notes](release-notes-v2.136.md) |

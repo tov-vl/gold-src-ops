@@ -6,11 +6,11 @@ namespace GoldSrcOps.WebTests.Pages;
 public sealed class PublicStatusLanguageIntegrationTests
 {
     [Theory]
-    [InlineData("", "ru", "24h", "Сервер CS 1.6 GoldSrcOps - статус, карта и игроки")]
-    [InlineData("lang=en&range=7d", "en", "7d", "GoldSrcOps CS 1.6 server - status, map and players")]
-    [InlineData("lang=EN&range=24h", "en", "24h", "GoldSrcOps CS 1.6 server - status, map and players")]
-    [InlineData("lang=unknown&range=invalid", "ru", "24h", "Сервер CS 1.6 GoldSrcOps - статус, карта и игроки")]
-    [InlineData("lang=en&lang=ru&range=7d", "en", "7d", "GoldSrcOps CS 1.6 server - status, map and players")]
+    [InlineData("", "ru", "24h", "Сервер CS 1.6 GoldSrcOps - онлайн, карта и быстрый респавн")]
+    [InlineData("lang=en&range=7d", "en", "7d", "GoldSrcOps CS 1.6 server - players, map and fast respawns")]
+    [InlineData("lang=EN&range=24h", "en", "24h", "GoldSrcOps CS 1.6 server - players, map and fast respawns")]
+    [InlineData("lang=unknown&range=invalid", "ru", "24h", "Сервер CS 1.6 GoldSrcOps - онлайн, карта и быстрый респавн")]
+    [InlineData("lang=en&lang=ru&range=7d", "en", "7d", "GoldSrcOps CS 1.6 server - players, map and fast respawns")]
     public async Task Status_language_and_history_window_are_bounded_and_preserved(
         string query, string language, string window, string title)
     {
@@ -27,8 +27,8 @@ public sealed class PublicStatusLanguageIntegrationTests
             .And.Contain($"<html lang=\"{language}\">")
             .And.Contain($"class=\"site-shell\" lang=\"{language}\"")
             .And.Contain($"class=\"status-page\" lang=\"{language}\"")
-            .And.Contain($"href=\"/?range={window}&lang=en\"")
-            .And.Contain($"href=\"/?range={window}\"")
+            .And.NotContain("href=\"/?range=24h")
+            .And.Contain(english ? "href=\"/?range=7d&lang=en\"" : "href=\"/?range=7d\"")
             .And.Contain("connect play.example.test:27015")
             .And.Contain("99.5%").And.Contain("UTC")
             .And.NotContain(PublicDashboardWebApplicationFactory.PrivateDataSentinel)

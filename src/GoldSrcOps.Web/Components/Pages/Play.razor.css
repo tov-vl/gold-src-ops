@@ -34,6 +34,7 @@
 }
 
 .play-intro h1 {
+    text-wrap: balance;
     margin-bottom: 12px;
     font-size: clamp(2rem, 3.8vw, 3.5rem);
     letter-spacing: -0.035em;
@@ -269,6 +270,21 @@
     margin-bottom: 0;
     color: var(--ink-muted);
     line-height: 1.65;
+}
+
+.group-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 16px 48px;
+    margin: 0;
+    padding-inline-start: 1.4em;
+    color: var(--ink-soft);
+    line-height: 1.65;
+}
+
+.group-steps li::marker {
+    color: var(--signal-green);
+    font-weight: 760;
 }
 
 .first-steps {

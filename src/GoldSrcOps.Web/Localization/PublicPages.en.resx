@@ -2,17 +2,21 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PlayTitle" xml:space="preserve"><value>Play CS 1.6 on GoldSrcOps - fast respawns and ranks</value></data>
-  <data name="PlayDescription" xml:space="preserve"><value>Play with friends or against them. Fast respawns, familiar maps, personal stats and ranks. Check open slots and join through Steam.</value></data>
-  <data name="PlayHeading" xml:space="preserve"><value>Fast-paced CS 1.6</value></data>
+  <data name="PlayTitle" xml:space="preserve"><value>How to play CS 1.6 with friends on Steam | GoldSrcOps</value></data>
+  <data name="PlayDescription" xml:space="preserve"><value>Join friends on the same public CS 1.6 server. Check open slots, share the link and connect via Steam or the game console. No server setup required.</value></data>
+  <data name="PlayHeading" xml:space="preserve"><value>How to play CS&#160;1.6 with friends</value></data>
+  <data name="GroupHeading" xml:space="preserve"><value>Joining the same server</value></data>
+  <data name="GroupShare" xml:space="preserve"><value>Check that there are enough open slots for your group. Copy this page's address from your browser and send it to the group chat with a time to play.</value></data>
+  <data name="GroupJoin" xml:space="preserve"><value>When it's time, open the link on a PC with CS 1.6 installed and select "Connect via Steam". If the game doesn't open, start it manually and paste the full connect command from this page into the game console.</value></data>
+  <data name="GroupNote" xml:space="preserve"><value>Anyone can join this public server. Sharing the link doesn't reserve spots for your group.</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>No players yet. Invite a friend.</value></data>
   <data name="OpenOnPc" xml:space="preserve"><value>Open this page on a PC with Steam.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Copy page link</value></data>
   <data name="InviteCopied" xml:space="preserve"><value>Play page link copied.</value></data>
   <data name="InviteFallback" xml:space="preserve"><value>Copy the link manually.</value></data>
   <data name="FullServer" xml:space="preserve"><value>The server is full. Check again later.</value></data>
-  <data name="HomePlay" xml:space="preserve"><value>Join the game</value></data>
-  <data name="PlayLede" xml:space="preserve"><value>Play with friends or against them. Fast respawns, familiar maps, personal stats and ranks.</value></data>
+  <data name="HomePlay" xml:space="preserve"><value>How to join the server</value></data>
+  <data name="PlayLede" xml:space="preserve"><value>Share this page with friends.</value></data>
   <data name="IntroBefore" xml:space="preserve"><value>Choose a side after joining. Type</value></data>
   <data name="IntroAfter" xml:space="preserve"><value>in chat to open the menu.</value></data>
   <data name="HowToStart" xml:space="preserve"><value>How to start</value></data>
@@ -42,7 +46,7 @@
   <data name="FirstConnection" xml:space="preserve"><value>Your first connection</value></data>
   <data name="ThreeSteps" xml:space="preserve"><value>Three steps to your first match</value></data>
   <data name="ChooseTeam" xml:space="preserve"><value>Connect and choose a team</value></data>
-  <data name="ChooseTeamDetail" xml:space="preserve"><value>Start CS 1.6 and use the Steam button or the connection command above. Choose a side in the game.</value></data>
+  <data name="ChooseTeamDetail" xml:space="preserve"><value>Pick a side when you join. Play on the same team if there's room, or face off against each other.</value></data>
   <data name="ChooseWeapons" xml:space="preserve"><value>Choose your weapons</value></data>
   <data name="Write" xml:space="preserve"><value>Type</value></data>
   <data name="WeaponsAfter" xml:space="preserve"><value>in chat. Your MP5, AK-47 or M4A1 and selected pistol are given at the next respawn.</value></data>
@@ -79,12 +83,12 @@
   <data name="UnknownDetail" xml:space="preserve"><value>No fresh data is available. You can try connecting, but server availability is unconfirmed.</value></data>
   <data name="NoDataYet" xml:space="preserve"><value>No data yet</value></data>
   <data name="NoFreshData" xml:space="preserve"><value>No fresh data</value></data>
-  <data name="LeaderboardTitle" xml:space="preserve"><value>Top 10 players - GoldSrcOps</value></data>
-  <data name="LeaderboardDescription" xml:space="preserve"><value>The saved CS 1.6 top 10: ranks, kills and deaths. The same leaderboard as /topall on the game server.</value></data>
+  <data name="LeaderboardTitle" xml:space="preserve"><value>CS 1.6 player rankings - GoldSrcOps top 10</value></data>
+  <data name="LeaderboardDescription" xml:space="preserve"><value>See the top 10 players on GoldSrcOps, compare kills, deaths and ranks, and find out how ties are broken. Type /topall in CS 1.6 to see the same standings.</value></data>
   <data name="PlayerRanking" xml:space="preserve"><value>Player rankings</value></data>
-  <data name="TopTen" xml:space="preserve"><value>Top 10 players</value></data>
-  <data name="LeaderboardBefore" xml:space="preserve"><value>The same saved leaderboard as</value></data>
-  <data name="LeaderboardAfter" xml:space="preserve"><value>in the game. More kills first, with fewer deaths breaking ties.</value></data>
+  <data name="TopTen" xml:space="preserve"><value>GoldSrcOps top 10 players</value></data>
+  <data name="LeaderboardBefore" xml:space="preserve"><value>These are the saved standings you see with</value></data>
+  <data name="LeaderboardAfter" xml:space="preserve"><value>in game. Players with more kills come first. Fewer deaths break a tie.</value></data>
   <data name="PlayOnServer" xml:space="preserve"><value>Play on the server</value></data>
   <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="RefreshHint" xml:space="preserve"><value>Select "Refresh" to load a new snapshot.</value></data>
@@ -129,10 +133,10 @@
   <data name="Language" xml:space="preserve"><value>Page language</value></data>
   <data name="PlayNav" xml:space="preserve"><value>Play</value></data>
   <data name="TopNav" xml:space="preserve"><value>Top 10</value></data>
-  <data name="StatusTitle" xml:space="preserve"><value>GoldSrcOps CS 1.6 server - status, map and players</value></data>
-  <data name="StatusDescription" xml:space="preserve"><value>GoldSrcOps is a fast-paced CS 1.6 server with quick respawns and ranks. Check server status, the current map and player count before joining.</value></data>
-  <data name="FleetEyebrow" xml:space="preserve"><value>Fast-paced CS 1.6</value></data>
-  <data name="StatusLede" xml:space="preserve"><value>Play with friends or against them. Fast respawns, familiar maps, personal stats and ranks. Less waiting, more playing.</value></data>
+  <data name="StatusTitle" xml:space="preserve"><value>GoldSrcOps CS 1.6 server - players, map and fast respawns</value></data>
+  <data name="StatusDescription" xml:space="preserve"><value>Check the current map and player count on GoldSrcOps. Join a public CS 1.6 server on Steam with up to 32 players, fast respawns and persistent ranks.</value></data>
+  <data name="FleetEyebrow" xml:space="preserve"><value>Public CS 1.6 server</value></data>
+  <data name="StatusLede" xml:space="preserve"><value>Team up with friends or play against them. Get back into the fight quickly after each death and keep your rank across maps.</value></data>
   <data name="LoadingStatus" xml:space="preserve"><value>Loading current status</value></data>
   <data name="LoadingStatusDetail" xml:space="preserve"><value>Reading the latest monitoring observations.</value></data>
   <data name="StatusUnavailable" xml:space="preserve"><value>Status unavailable</value></data>
@@ -222,7 +226,7 @@
   <data name="RankThresholds" xml:space="preserve"><value>Rank thresholds</value></data>
   <data name="SavedEnemyKills" xml:space="preserve"><value>Enemy kills, at least</value></data>
   <data name="RankThresholdsDetail" xml:space="preserve"><value>Ranks use saved enemy kills across sessions, not just the current map. Deaths do not lower your rank. Legend is the highest rank.</value></data>
-  <data name="RankVsPosition" xml:space="preserve"><value>Your rank depends on your kill count. Your top-10 position depends on other players: more kills first, then fewer deaths. Players with the same rank can have different positions.</value></data>
+  <data name="RankVsPosition" xml:space="preserve"><value>Why do players with the same rank place differently? Your rank grows with your total kills. Your position also depends on other players' scores. Deaths can break a tie without lowering your rank.</value></data>
   <data name="RankGuideLink" xml:space="preserve"><value>All ranks and unlock requirements</value></data>
   <data name="KillsToFighter" xml:space="preserve"><value>To Fighter: {0}</value></data>
   <data name="KillsToVeteran" xml:space="preserve"><value>To Veteran: {0}</value></data>
