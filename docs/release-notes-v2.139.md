@@ -8,4 +8,6 @@ explains how rank and position differ.
 This Web update gives each public page a distinct search title and description
 in Russian and English. Existing links to daily and weekly history still work.
 
-[Verification](v2.139-public-search.md)
+Only Web changed in production. API remains on v2.138.0.
+
+[Verification](v2.139-public-search.md) | [GitHub Release](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.139.0)
