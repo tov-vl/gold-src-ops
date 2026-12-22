@@ -16,9 +16,9 @@ maps on the empty public server. The 32-client exercise ran in isolation.
 Performance and balance with 32 people remain open questions.
 [Player storage 0.42.0](round-scoring-0.42.0.md) governs round scoring.
 [API v2.138.0](v2.138-public-counts.md) supplies public counts.
-[Web v2.139.0](v2.139-public-search.md) explains how to join friends and
-how ranks differ from positions. All three monitored listings showed 32
-slots on December 22.
+[Web v2.140.0](v2.140-play-sharing.md) keeps the localized play link
+available after joining while the server reports free places.
+All three monitored listings showed 32 slots on December 22.
 
 ## 2. Make the first visit easy
 
@@ -32,8 +32,8 @@ to observe. Search results and directory replies do not block PLAY-1.
 verified the 32-slot preflight. Repeat it immediately before the pilot.
 
 **Before the pilot.** [JOIN-4 and ROUND-1](backlog.md#before-the-pilot)
-passed local checks. The pending Web patch lets the host copy the link
-after joining. On isolated Dust2, movement resumed
+are ready for human observation. Check whether the host can share the
+link unaided after joining. On isolated Dust2, movement resumed
 after about a second in both tests. When the kill decided the round,
 movement in an undecided round took about ten seconds. Keep the timers
 and ask players when they felt back in play. PLAY-1 can proceed on the

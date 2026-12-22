@@ -29,12 +29,14 @@ retains the previous backlog by revision. See the [release index](release-index.
 The [gameplay review in Russian](gameplay-product-review-ru.md) records
 the local checks and individual timings. Neither task blocks PLAY-1.
 
-- **P0 JOIN-4 - Local Web patch verified.** Extend the [original rule](v2.134-play-invite.md)
-  to keep the localized link on wide screens while seats remain and
-  status is fresh. Only an empty server gets the invitation prompt.
+- **P0 JOIN-4 - [Web v2.140.0 shipped](v2.140-play-sharing.md).** Web now
+  keeps the link visible on wide screens after joining while fresh status
+  confirms free places. Only an empty server gets the invitation prompt.
+  See the [original rule](v2.134-play-invite.md) for prior behavior.
   Chromium covered both languages, five widths, keyboard focus, manual
-  copying and loss of availability. Next, review and release Web, then
-  check whether the host can share the link unaided after joining.
+  copying and loss of availability. Both public guides passed with an
+  empty server. In PLAY-1 check whether the host can share the link
+  unaided after joining.
 - **P0 ROUND-1 - Isolated comparison complete.** Twelve pre-plant deaths
   on Dust2, three per side in each format, with native timers. Median
   time to movement in an undecided round was 10.06 s after the last

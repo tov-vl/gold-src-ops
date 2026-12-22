@@ -7,4 +7,4 @@ manually. Sharing a link does not reserve a place.
 
 Game rules and respawn timers stay the same.
 
-[Verification](v2.140-play-sharing.md)
+[Verification](v2.140-play-sharing.md) | [GitHub Release](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.140.0)
