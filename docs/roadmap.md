@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 20520ca](https://github.com/tov-vl/gold-src-ops/tree/20520ca10eb8c86408497723160f55554d7899cf), reviewed on 2026-12-21.
+Planning baseline - [main at 557542b](https://github.com/tov-vl/gold-src-ops/tree/557542b9d63f5b9d60620be9a754dfbe9120153b), reviewed on 2026-12-22.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A solo drill gives the first visitor
 something to do while waiting. Only human visits can show whether it helps.
@@ -55,12 +55,18 @@ Keep the public profile bot-free while these steps remain open.
    samples. A single directory poll can still catch a transient mismatch.
 7. [BOT-45](solo-practice-installer.md) adds a separate disabled host
    profile with installation and removal rehearsed on synthetic data.
-   The production package and host-specific hooks still need review.
+8. [BOT-46 and BOT-47](solo-practice-installer.md#host-review-and-local-rehearsal)
+   checked the stock server without changes and rehearsed backup, recovery
+   and rollback in isolation.
+9. [BOT-48](solo-practice-installer.md#build-and-verify-the-host-package)
+   reproduced the disabled ZIP locally. Next, verify the downloaded CI
+   artifact against the reviewed bytes before signing a candidate.
 
-Before a public drill, confirm how the three directories count and rank
-the labeled opponent. Review the release path and bot-free fallback, then
-request a separate R3 decision. Live handoff and ordinary scoring with
-two people still need evidence.
+Settle the [directory questions](solo-practice-trial.md) about permission,
+counts and ranking before installation. Review the target hooks, repeat
+preflight and obtain an R3 decision for the disabled profile. Public
+activation is a separate step. Live handoff and ordinary scoring with two
+people still need evidence.
 
 During the pilot, note whether each player can share the page, join,
 find the next action and use the console fallback if the Steam handoff

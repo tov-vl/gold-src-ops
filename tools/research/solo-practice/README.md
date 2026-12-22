@@ -4,7 +4,8 @@ The [isolated experiment](../../../docs/solo-practice-lab.md) separates
 [round and session transitions](controller/practice-controller.inc),
 [private hints](practice-visuals.inc) and [end feedback](controller/practice-feedback.inc).
 Both message paths use the same [translations](goldsrcops-practice.txt).
-No public plugin, server configuration or release package loads them.
+The [separate host package](../../../docs/solo-practice-installer.md)
+starts disabled. The stock public profile does not load the practice module.
 
 ## Stop and resume on one map
 

@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-21 at [main 20520ca](https://github.com/tov-vl/gold-src-ops/tree/20520ca10eb8c86408497723160f55554d7899cf).
+Reviewed on 2026-12-22 at [main 557542b](https://github.com/tov-vl/gold-src-ops/tree/557542b9d63f5b9d60620be9a754dfbe9120153b).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -39,8 +39,9 @@ retains the previous backlog by revision. See the [release index](release-index.
   any explicit exclusion before requesting another crawl.
 - **P0 OUTREACH-1.** Review CS-Trackers, HSZN and FragFPS for accurate
   capacity, description, links and available traffic data. Questions about
-  practice opponents went to all three on December 21. No replies were
-  found at review time. A cached CS-Trackers mention showed 32 slots.
+  practice opponents went to all three on December 21. CS-Trackers permits
+  the short drill. [Display and ranking questions](solo-practice-trial.md)
+  remain open. A cached CS-Trackers mention showed 32 slots.
   An older SOURHOST listing showed four. Verify the current cards before
   reporting an error. Neither a cached count nor silence grants permission.
   Use the [personal invitation](community-outreach-ru.md) to recruit one
@@ -71,10 +72,14 @@ retains the previous backlog by revision. See the [release index](release-index.
   Two-second sampling confirmed one visitor, the labeled opponent,
   ordinary play and an empty server. A single scan can still catch
   inconsistent counts during a transition.
-- **BOT-45 - [Host installer prepared locally](solo-practice-installer.md).**
-  Test installation and removal with practice disabled, preserve the
-  original pilot and retain current player progress during rollback.
-  Freeze the real host hooks and release inputs separately.
+- **BOT-45 to BOT-47 - [Installer accepted and rehearsed](solo-practice-installer.md#host-review-and-local-rehearsal).**
+  [PR #673](https://github.com/tov-vl/gold-src-ops/pull/673) added the
+  installer. The stock host passed read-only checks. Six isolated cases
+  covered installation, removal, rollback and refusal with synthetic data.
+- **BOT-48 - [Disabled package reproduced locally](solo-practice-installer.md#build-and-verify-the-host-package).**
+  Compare the downloaded CI ZIP and manifest with the reviewed digests.
+  Verify a signed candidate separately and freeze the target hooks before
+  requesting an R3 installation.
 - **Public practice - On hold.** Confirm permission, public counts and
   ranking treatment with all three directories. Review the real installer,
   release and fallback before a separate R3 decision. Verify guest handoff

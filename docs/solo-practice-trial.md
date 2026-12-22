@@ -7,19 +7,19 @@ requires a separate disabled host package and a target-specific R3 decision.
 Run [PLAY-1](gameplay-pilot.md) on the ordinary bot-free profile as soon as
 two people are available.
 
-## Directory review on 2026-12-21
+## Directory review on 2026-12-22
 
 One human and one labeled opponent occupy two of 32 slots. A directory
 may show both occupied slots if it distinguishes the bot. It must not
 present the bot as a second person or credit it as human activity.
-Questions went to all three on December 21. No reply was found at review
-time. Leave activation on hold pending explicit evidence.
+Questions went to all three on December 21. Delivery to HSZN was deferred.
+No FragFPS reply was found by December 22. Keep public activation on hold.
 
-| Directory | Published evidence | Still to confirm |
+| Directory | Evidence | Still to confirm |
 | --- | --- | --- |
 | [FragFPS](https://www.fragfps.com/trust.html) | Reads the bot field and weights sustained human activity at 40%. [Section 3](https://www.fragfps.com/terms.html) prohibits deceptive activity and scanner manipulation. | Confirm acceptance, how the card distinguishes the two occupants and whether a bot affects either human activity or populated samples. |
 | [HSZN](https://hszn.ru/legal/terms) | Section 5.3 prohibits inflated online counts. Section 6.1 links online counts to ranking. [Developer methods](https://hszn.ru/developers/methods) describe current, average and peak counts. | Confirm permission, the human count in each metric, the impact on ranking and any required label. |
-| [CS-Trackers](https://cs-trackers.ru/terms) | Section 6.3.8 concerns automated access to the site. It does not settle the treatment of an in-game opponent. | Confirm permission, displayed online count, ranking treatment and any required label. |
+| [CS-Trackers](https://cs-trackers.ru/terms) | Support confirmed on December 21 that one labeled opponent may join the first human for a short drill and leave when a second human joins. A poll can show 2/32. A listing note is optional. | Confirm whether the card distinguishes the bot and whether it affects ranking. |
 
 Record a dated answer or a specific published rule for each outstanding
 point. A missed scan cannot establish exclusion. Keep the real bot flag,
