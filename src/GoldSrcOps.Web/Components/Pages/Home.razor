@@ -207,10 +207,10 @@
                 </div>
                 <nav class="range-switch" aria-label="@Text["HistoryWindow"]">
                     <a class="@GetRangeClass(PublicStatusClient.Last24HoursWindow)"
-                       href="@Text.Link("/?range=24h")"
+                       href="@Text.Link("/")"
                        aria-current="@GetRangeAriaCurrent(PublicStatusClient.Last24HoursWindow)">@Text["Hours24"]</a>
                     <a class="@GetRangeClass(PublicStatusClient.Last7DaysWindow)"
-                       href="@Text.Link("/?range=7d")"
+                       href="@Text.Link(WeekPath)"
                        aria-current="@GetRangeAriaCurrent(PublicStatusClient.Last7DaysWindow)">@Text["Days7"]</a>
                 </nav>
             </div>
@@ -281,7 +281,8 @@
 
     private PublicPageText Text => PublicPageText.For(Language);
 
-    private string HistoryPath => $"/?range={SelectedWindow}";
+    private const string WeekPath = "/?range=7d";
+    private string HistoryPath => SelectedWindow == PublicStatusClient.Last7DaysWindow ? WeekPath : "/";
 
     [Parameter]
     [SupplyParameterFromQuery(Name = "range")]
