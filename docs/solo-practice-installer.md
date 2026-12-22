@@ -114,3 +114,61 @@ The installer fixture used synthetic vaults, simulated service state,
 process maps and runtime responses. Transport stayed local with encrypted
 readback and two native readers. Live host admission, real external Recover,
 directory policy and multiplayer evidence remain open.
+
+## Host review and local rehearsal
+
+On December 22, 2026, BOT-46 passed 23 read-only checks against the stock
+0.42.0 profile with Team Spawns. All 28 distinct baseline files and eight
+installation targets matched. YaPB was absent. Only vault metadata was
+inspected. Two A2S samples two seconds apart agreed with the API and both
+languages of the home and play pages on de_nuke (0 humans, 0 bots, 32 free).
+Repeat admission before any stop.
+
+BOT-47 exercised six isolated cases on the same day. Installation and
+removal preserved newly earned points. A rejected reopen restored stock.
+An occupied server refused the stop. An uncertain transition retained the
+claim for reconciliation. A changed reader receipt blocked replacement.
+Failed removal returned to disabled practice with current progress intact.
+
+The lab ran 19 runtime checks against ReHLDS and recovered 14 encrypted
+backups through a separate container with read-only repository access.
+Every archive matched its SHA-256 and both native readers passed. The
+longest backup took 9.02 seconds against a 120-second hook budget. These
+measurements used synthetic data, local storage and simulated service and
+agent state. The target still requires real hooks and off-host recovery.
+
+## Build and verify the host package
+
+BOT-48 proposes `solo-practice-v0.1.0-rc.1.zip` for the disabled profile.
+The [build tool](../tools/research/solo-practice/trial/release.py) uses the
+reviewed hashes above. Use Python 3.11 or later and Docker with Linux
+containers. Run from the repository root with a new output directory.
+
+```sh
+tool=tools/research/solo-practice/trial/release.py
+python3 -IB "$tool" build ./package
+python3 -IB "$tool" verify ./package
+```
+
+The [package workflow](../.github/workflows/solo-practice.yml) builds on
+relevant pull requests and pushes to main. It retains a ZIP and checksum
+for seven days. A separate runner downloads that build by artifact ID.
+To repeat the check, extract the Actions artifact into a fresh directory
+containing only the inner ZIP and its checksum. Run the same rehearsal
+on that directory.
+
+```sh
+python3 -IB tools/research/solo-practice/trial/release.py rehearse ./download
+```
+
+`verify` works offline and checks both files against the source pins,
+the manifest, inventory and plugin contents. `rehearse` checks these
+before fetching dependencies, rebuilding and running the downloaded
+package on the isolated engine. Both build and rehearsal accept an
+optional `--cache` directory and recheck cached inputs by digest.
+
+On December 22 the local build matched the BOT-45 ZIP and manifest.
+The rebuilt package passed all 16 engine cases. The workflow has read-only
+repository access. It cannot publish a release or install the package.
+Verify the main artifact independently before signing any candidate.
+Check the published asset again before planning the target operation.

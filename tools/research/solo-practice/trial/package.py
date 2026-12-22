@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import shutil
@@ -54,7 +55,9 @@ def read(path, pin=None):
 
 
 def run(image, work, mounts, script, *args, timeout=100):
-    cmd = ['docker', 'run', '--rm', '--pull=never', '--network=none', '--user=1000:1000', '--cap-drop=ALL',
+    # The compiler must be able to write its bind-mounted export on Linux runners.
+    user = f'{os.getuid()}:{os.getgid()}' if os.name == 'posix' and os.getuid() else '1000:1000'
+    cmd = ['docker', 'run', '--rm', '--pull=never', '--network=none', '--user=' + user, '--cap-drop=ALL',
            '--security-opt=no-new-privileges', '--cpus=1', '--memory=1g', '--pids-limit=128']
     for path, target in [(work, '/inputs'), *mounts]:
         cmd += ['--mount', f'type=bind,source={path},target={target}' + ('' if target == '/export' else ',readonly')]

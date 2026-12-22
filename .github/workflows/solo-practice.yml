@@ -1,0 +1,75 @@
+name: Solo practice package
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &inputs
+      - '.github/workflows/solo-practice.yml'
+      - 'tools/research/solo-practice/**'
+      - 'tools/smoke/engine-ci*'
+      - 'tools/smoke/paired-storage-rehearsal.py'
+      - 'tools/player-data-recovery/**'
+      - 'samples/amxmodx-*/**'
+      - 'ops/gameserver/player-data-bundle.py'
+      - 'ops/gameserver/practice_payload.py'
+      - 'ops/gameserver/player_storage_pair.py'
+      - 'ops/gameserver/game-event-persistent.sh'
+      - 'ops/gameserver/fast-reentry-loadout-v1.cfg'
+      - 'ops/gameserver/solo-practice-install.py'
+  push:
+    branches: [main]
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build disabled practice package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test archive admission
+        run: |
+          python3 -IB tools/research/solo-practice/tests/test_trial_package.py
+          python3 -IB tools/research/solo-practice/tests/test_release.py
+      - name: Compile from pinned inputs
+        run: python3 -IB tools/research/solo-practice/trial/release.py build "$RUNNER_TEMP/package"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: solo-practice-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/package/
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    name: Verify downloaded ZIP and run isolated engine
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require this build's artifact
+        env:
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact }}
+        run: '[[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/download
+      - name: Check release pins, rebuild and exercise the downloaded bytes
+        run: python3 -IB tools/research/solo-practice/trial/release.py rehearse "$RUNNER_TEMP/download"
