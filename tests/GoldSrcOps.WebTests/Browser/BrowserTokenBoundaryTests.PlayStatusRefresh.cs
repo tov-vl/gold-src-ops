@@ -132,6 +132,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Свежий статус не подтвержден");
         await Expect(Page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("Нет свежих данных");
+        await Expect(Page.Locator("[data-copy-invite]")).ToBeHiddenAsync();
         release.SetResult();
         await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Сервер отвечает");
         requests.Should().Be(1);
@@ -248,11 +249,15 @@ public sealed partial class BrowserTokenBoundaryTests
     private static PublicServerJoinResponse PlayServer(string state) => new(
         "GoldSrcOps", "play.example.test", 27015, state, "de_new", 2, 20, DateTimeOffset.UtcNow);
 
-    private static async Task<string> PlayBodyAsync(PublicServerJoinResponse? server, HttpStatusCode? failure = null)
+    private static async Task<string> PlayBodyAsync(
+        PublicServerJoinResponse? server,
+        HttpStatusCode? failure = null,
+        string path = "/play")
     {
-        await using var factory = new PublicDashboardWebApplicationFactory(serverJoinResponse: server, serverJoinFailureStatus: failure);
+        var factory = new PublicDashboardWebApplicationFactory(serverJoinResponse: server, serverJoinFailureStatus: failure);
+        await using var lifetime = factory.ConfigureAwait(false);
         using var client = factory.CreateClient();
-        return await client.GetStringAsync("/play");
+        return await client.GetStringAsync(path).ConfigureAwait(false);
     }
 
     private async Task AssertPlayRefreshAsync(Uri expected, string stage, int status, string label)
