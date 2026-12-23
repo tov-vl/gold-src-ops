@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at efd79d8](https://github.com/tov-vl/gold-src-ops/tree/efd79d8e3f88c5fdf4b67543f66011f390834333), reviewed on 2026-12-22.
+Planning baseline - [main at 1a1db36](https://github.com/tov-vl/gold-src-ops/tree/1a1db369c8afa8b2825d6d7c14e7e897cfc0ed01), reviewed on 2026-12-23.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -15,6 +15,8 @@ Keep operations on the existing schedule.
 maps on the empty public server. The 32-client exercise ran in isolation.
 Performance and balance with 32 people remain open questions.
 [Player storage 0.42.0](round-scoring-0.42.0.md) governs round scoring.
+[Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md) shortens the transition
+after a scored win in small matches on bomb maps.
 [API v2.138.0](v2.138-public-counts.md) supplies public counts.
 [Web v2.140.0](v2.140-play-sharing.md) keeps the localized play link
 available after joining while the server reports free places.
@@ -31,13 +33,11 @@ to observe. Search results and directory replies do not block PLAY-1.
 [PLAY-0](gameplay-pilot.md#server-preflight-evidence-on-2026-12-15)
 verified the 32-slot preflight. Repeat it immediately before the pilot.
 
-**Before the pilot.** [JOIN-4 and ROUND-1](backlog.md#before-the-pilot)
-are ready for human observation. Check whether the host can share the
-link unaided after joining. On isolated Dust2, movement resumed
-after about a second in both tests. When the kill decided the round,
-movement in an undecided round took about ten seconds. Keep the timers
-and ask players when they felt back in play. PLAY-1 can proceed on the
-current release.
+**During the pilot.** Check whether the host can share the link unaided
+after joining. On Dust2, observe the win message and camera after a
+decisive kill. Measure time to control in the next live round and time
+to first contact separately. The [earlier ten-second result](backlog.md#before-the-pilot)
+used native timers. The new timings still need human observation.
 
 **P0. Discovery.** [INDEX-1](backlog.md#discovery-and-outreach) covers all
 six public URLs. Google and Yandex already listed them before the Web
@@ -77,7 +77,8 @@ Keep the public profile bot-free while these steps remain open.
     and CS-Trackers. See [open decisions](backlog.md#private-practice-and-public-trial-criteria).
 
 Settle the [directory questions](solo-practice-trial.md) about permission,
-counts and ranking before installation. Review the target hooks, repeat
+counts and ranking before installation. Rehearse compatibility and rollback
+with Adaptive Rounds, update the baseline used by BOT-51, repeat
 preflight and obtain an R3 decision for the disabled profile. Public
 activation is a separate step. Live handoff and ordinary scoring with two
 people still need evidence.

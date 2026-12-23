@@ -56,8 +56,9 @@ existing control-plane RCON path with fixed read-only status, version and CVAR
 queries. Both A2S_INFO samples must show the same allowed map, 32 slots,
 zero players and zero bots. The accepted backup baseline must pin the
 [Team Spawns 0.1.0](team-spawns-0.1.0.md) plugin and loader, and both
-installed files must match the release. Use the post-install baseline
-digest in the private profile. Finish this check before the players join.
+installed files must match the release. Use the baseline digest accepted
+after [Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md) in the private
+profile. Finish this check before the players join.
 
 The check reads at most 2,000 journal entries from the current service
 invocation. It requires one Team Spawns marker after the last ReGameDLL
@@ -157,7 +158,7 @@ possible and retain both observations.
 | --- | --- | --- |
 | P01 | A/B join normally with separate accounts; capture initial `/profile`, `/ranks` and `/rules` | Both can play; views are private/readable and initial values are recorded |
 | P02 | While alive, choose a different primary/pistol in `/guns`; inspect `/profile`, then die and respawn normally | Selection describes the next spawn, does not immediately replace the alive inventory and is applied on the next spawn; other actor is unchanged |
-| P03 | A kills enemy B; observe death, new spawn and first controllable frame; repeat with roles exchanged | Automatic return works; record at least three timings if time permits, using the same measurement boundaries; do not equate animation time with the configured one second |
+| P03 | A kills enemy B. Observe the win message, camera, next spawn and first controllable frame of the next live round. Repeat with roles exchanged | Automatic return works. Record at least three timings if time permits. Distinguish a round-deciding kill from a combat respawn. Record time to first contact separately |
 | P04 | Immediately after a spawn, the protected actor stands/moves without attacking while the enemy attempts controlled damage; repeat after protection expires | Damage is blocked during protection and works afterward; movement alone does not cancel mode-2 protection; visuals alone do not prove immunity |
 | P05 | On separate fresh spawns, use primary and secondary attack while protection is active; enemy then attempts damage | Each supported attack removes protection early; record weapon/action and observed damage; inability to arrange the timing is `Not tested` |
 | P06 | An alive human attacker below 100 HP, with a depleted owned reserve, kills the enemy after protection expires; record HP, active weapon, clip and reserve | Enabled healing adds the effective eligible amount up to 100; enabled reserves top up to their loadout limits. A disabled reward leaves its value unchanged. No automatic clip reload or active-weapon replacement; account for the killing shot's normal clip consumption |

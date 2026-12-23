@@ -2,8 +2,9 @@
 
 The default build runs only with a 32-slot engine bound to IPv4 loopback
 in LAN mode. The [host installer](../../../docs/adaptive-rounds-installer.md)
-requires a separate build for stock player storage. Public activation remains
-pending. The separate test plugins simulate players and must stay in the lab.
+requires a separate build for stock player storage. The public server runs
+[Adaptive Rounds 0.1.0](../../../docs/adaptive-rounds-0.1.0.md).
+The separate test plugins simulate players and must stay in the lab.
 
 ## Policy
 
