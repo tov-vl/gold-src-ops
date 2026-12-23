@@ -49,6 +49,9 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   pause and 2 s freeze. Five players retain 5 + 5 s. All 16 local cases
   passed on Train and Dust2, including practice handoff and administrative
   resets. Public settings remain unchanged pending a separate rollout decision.
+- **ROUND-8 - Local installer rehearsal.** The [stock-profile installer](adaptive-rounds-installer.md)
+  passed installation and rollback with synthetic data. Keep the 32-slot
+  service and bot-free profile unchanged until separate release and R3 approval.
 
 ### Discovery and outreach
 

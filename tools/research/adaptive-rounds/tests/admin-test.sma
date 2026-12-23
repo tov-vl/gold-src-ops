@@ -44,7 +44,7 @@ Join(TeamName:side)
 
 public Begin()
 {
-    if (ct || get_playersnum(1) || MaxClients != 32 || !get_cvar_num("sv_lan")
+    if (ct || get_playersnum(1) || MaxClients != 32 || get_cvar_num("sv_lan") != ROUNDS_LAN
         || get_cvar_num("mp_freezetime") != 5 || get_cvar_num("mp_forcerespawn") != 1)
     {
         set_fail_state("Wrong initial profile");
