@@ -104,14 +104,20 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   The ZIP inside the [CI artifact](https://github.com/tov-vl/gold-src-ops/actions/runs/51027194103)
   and the independently downloaded [signed candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.1)
   matched the reviewed bytes. This is a prerelease only.
-- **BOT-51 and BOT-52 - Refresh the plan, directory decisions pending.**
-  The previous plan predates Adaptive Rounds. Verify compatibility and
-  rehearse rollback against the new baseline before requesting installation.
+- **BOT-51 and BOT-52 - Retire the old plan, directory decisions pending.**
+  The original plan predates Adaptive Rounds. Its weapon replacement
+  fails the startup check and the stock rounds plugin declines adaptation
+  even with the practice controller switched off.
   Track the HSZN chat and the existing CS-Trackers conversation.
   CS-Trackers permits the short drill. Its display and ranking treatment
   remain open. HSZN and FragFPS still need an applicable rule or answer.
   Record [each decision](solo-practice-trial.md) separately. Stop if a
   bot counts as a human. Silence grants no permission.
+- **BOT-53 - [Combined profile](solo-practice-installer.md#bot-53-compatibility-rehearsal).**
+  Schema 5 pairs the frozen practice ZIP with a separate rounds build
+  that respects the scoring gate. Keep the existing stock release.
+  Qualify the companion through CI, update the runtime hook, then freeze
+  new installation and removal plans before any host operation.
 - **Public practice - On hold.** Confirm permission, public counts and
   ranking treatment with all three directories. Review the real installer,
   release and fallback and repeat preflight before an R3 decision for

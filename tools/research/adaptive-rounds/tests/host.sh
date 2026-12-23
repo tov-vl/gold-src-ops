@@ -3,12 +3,14 @@
 set -Eeuo pipefail
 ulimit -c 0
 source /inputs/stage.sh
-if [[ $1 == build ]]; then
+if [[ $1 == build || $1 == practice ]]; then
     cd "$amxx/scripting"
     chmod +x amxxpc
     export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$PWD"
     cp /inputs/goldsrcops_adaptive_rounds.sma .
-    ./amxxpc goldsrcops_adaptive_rounds.sma GOLDSRCOPS_ROUNDS_HOST=1 -d1 -iinclude -E -orounds.amxx
+    flags=(GOLDSRCOPS_ROUNDS_HOST=1)
+    if [[ $1 == practice ]]; then flags+=(GOLDSRCOPS_ROUNDS_PRACTICE=1); fi
+    ./amxxpc goldsrcops_adaptive_rounds.sma "${flags[@]}" -d1 -iinclude -E -orounds.amxx
     printf 'HOST_BINARY '
     base64 -w0 rounds.amxx
     echo
@@ -20,6 +22,22 @@ cp /inputs/plugins-goldsrcops-rounds.ini "$amxx/configs/"
 printf '%s\n' goldsrcops_weapon_selection.amxx goldsrcops_team_spawns.amxx > "$amxx/configs/plugins.ini"
 sed -i 's/^sv_lan 1$/sv_lan 0/' cstrike/server.cfg
 source /inputs/console.sh
+if [[ $1 == missing-gate ]]; then
+    ./hlds_linux -norestart -nobreakpad -insecure -game cstrike -console -strictportbind \
+        -ip 0.0.0.0 -port 27025 +maxplayers 32 +map de_train <&3 > "$log" 2>&1 &
+    pid=$!
+    # This failure is intentional. Wait for the console before inspecting the exact missing native.
+    for ((i=0; i<160; i++)); do
+        if grep -q 'Executing AMX Mod X Configuration File' "$log"; then break; fi
+        sleep 0.1
+    done
+    grep -q 'Executing AMX Mod X Configuration File' "$log"
+    send quit
+    wait "$pid"
+    grep -i 'goldsrcops_practice_gate_v1' "$log"
+    if grep -q 'ADAPTIVE_READY' "$log"; then exit 1; fi
+    exit 0
+fi
 ./hlds_linux -norestart -nobreakpad -insecure -game cstrike -console -strictportbind \
     -ip 0.0.0.0 -port 27025 +maxplayers 32 +map "$1" <&3 > "$log" 2>&1 &
 pid=$!

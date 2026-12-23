@@ -9,6 +9,8 @@ if [[ $1 == rollback ]]; then
 fi
 level=$2
 order=$3
+profile=${4:-}
+lan=1
 source /inputs/stage.sh
 if [[ $1 == rollback ]]; then
     retain_profile
@@ -19,8 +21,15 @@ fi
 if [[ $mode != baseline && ($level == de_train || $level == de_dust2) ]]; then
     printf 'gso_lab_readiness 1\n' >> cstrike/server.cfg
 fi
-case $mode in
-    baseline|private|off) ;;
+case $profile:$mode in
+    combined:stop|combined:handoff|combined:fall)
+        lan=0
+        sed -i 's/^sv_lan 1$/sv_lan 0/' cstrike/server.cfg
+        cp -R /preview/cstrike/. cstrike/
+        chmod -R a-w cstrike/addons/yapb
+        ;;
+    combined:*) exit 2 ;;
+    *:baseline|*:private|*:off) ;;
     *)
         cp -R /inputs/addons/yapb cstrike/addons/
         if [[ $mode == no-graph ]]; then
@@ -39,6 +48,11 @@ esac
         ./amxxpc "$1.sma" -iinclude "-o../plugins/$2.amxx" -E "${@:3}"
     }
     compile goldsrcops_map_menu goldsrcops_map_menu
+    if [[ $profile == combined ]]; then
+        # Keep the packaged producer. Only the player fixture supplies synthetic identities.
+        compile integration-player goldsrcops_weapon_selection GOLDSRCOPS_TRIAL_PRACTICE=1
+        exit 0
+    fi
     if [[ $1 == rollback ]]; then
         compile goldsrcops_game_events goldsrcops_game_events
         cp ../plugins/goldsrcops_game_events.amxx /tmp/original/
@@ -65,13 +79,13 @@ events=goldsrcops_game_events.amxx
     if [[ $order == player ]]; then printf '%s\n' "$player" "$events"; else printf '%s\n' "$events" "$player"; fi
     printf 'goldsrcops_map_menu.amxx\ngoldsrcops_team_spawns.amxx\n'
 } > "$amxx/configs/plugins.ini"
-if [[ ${4:-} == adaptive ]]; then
+if [[ $profile == adaptive || $profile == combined ]]; then
     source /inputs/adaptive.sh
 fi
 source /inputs/console.sh
 boot() {
     ./hlds_linux -norestart -nobreakpad -insecure -game cstrike -console -strictportbind \
-        +ip 127.0.0.1 -port 27025 +sv_lan 1 +maxplayers 32 +map "$level" <&3 > "$log" 2>&1 &
+        +ip 127.0.0.1 -port 27025 +sv_lan "$lan" +maxplayers 32 +map "$level" <&3 > "$log" 2>&1 &
     pid=$!
     wait_for 'Executing AMX Mod X Configuration File' 16
     if [[ $mode != baseline && ($level == de_train || $level == de_dust2) ]]; then
@@ -123,6 +137,10 @@ if [[ $mode == baseline || $mode == private || $mode == ready ]]; then
     finish
     empty_spool
 else
+    if [[ $profile == combined ]]; then
+        send goldsrcops_practice_arm
+        wait_for 'PRACTICE_ARM rejected=0' 5
+    fi
     send "test_practice_begin $mode"
     wait_for PROBE_CLEAN 41
     send goldsrcops_events_status 'echo CHECK_CLEAN'

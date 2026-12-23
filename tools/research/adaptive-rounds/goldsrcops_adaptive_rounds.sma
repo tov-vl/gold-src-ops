@@ -4,13 +4,19 @@
 #include <fakemeta>
 #include <reapi>
 
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
+#if defined GOLDSRCOPS_ROUNDS_PRACTICE
+    #if !defined GOLDSRCOPS_ROUNDS_HOST
+        #error Practice host requires the dedicated server profile
+    #endif
+#endif
+
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_ROUNDS_PRACTICE
     native goldsrcops_practice_gate_v1();
 #endif
 
 #if defined GOLDSRCOPS_ROUNDS_HOST
     #if defined GOLDSRCOPS_PRIVATE_PRACTICE
-        #error Host profile requires stock player storage
+        #error Private fixtures cannot be used on a dedicated host
     #endif
     #define ROUNDS_LAN 0
 #else
@@ -53,6 +59,9 @@ public plugin_init()
 #if defined GOLDSRCOPS_ROUNDS_HOST
 public RoundsStatus()
 {
+#if defined GOLDSRCOPS_ROUNDS_PRACTICE
+    server_print("ADAPTIVE_GATE version=1 blocked=%d", goldsrcops_practice_gate_v1() != 0);
+#endif
     server_print("ADAPTIVE_STATUS version=0.1.0 slots=%d lan=%d practice=%d bomb=%d", MaxClients,
         get_cvar_num("sv_lan"), cvar_exists("goldsrcops_practice_enabled"), get_member_game(m_bMapHasBombTarget));
 }
@@ -64,8 +73,9 @@ bool:Eligible()
     if (get_cvar_num("sv_lan") != ROUNDS_LAN || get_cvar_num("mp_round_infinite")
         || !get_member_game(m_bGameStarted) || get_member_game(m_bFreezePeriod)
         || !get_member_game(m_bMapHasBombTarget)) { return false; }
-#if defined GOLDSRCOPS_PRIVATE_PRACTICE
-    return goldsrcops_practice_gate_v1() == 0;
+#if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_ROUNDS_PRACTICE
+    // The host keeps the controller loaded even when the drill is disarmed.
+    return cvar_exists("goldsrcops_practice_enabled") && goldsrcops_practice_gate_v1() == 0;
 #else
     // A practice host requires the build with the mandatory scoring gate.
     return !cvar_exists("goldsrcops_practice_enabled");
