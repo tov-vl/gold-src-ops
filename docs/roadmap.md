@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 1a1db36](https://github.com/tov-vl/gold-src-ops/tree/1a1db369c8afa8b2825d6d7c14e7e897cfc0ed01), reviewed on 2026-12-23.
+Planning baseline - [main at 7155cd3](https://github.com/tov-vl/gold-src-ops/tree/7155cd3fc34732e84c790be7fff747a68598500e), reviewed on 2026-12-23.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -45,46 +45,30 @@ update. Check the first crawl after release for each page, then compare
 visibility of the play guide by language and query type. Keep page requests,
 joins and voluntary returns separate. Review PLAY-2 before broader outreach.
 
-**P0. Solo practice.** [Private trials](solo-practice-lab.md#bot-24-to-bot-36)
-reached the Dust2 gate layout C with Train as a control. Close position
-tuning here unless a reproducible problem or player feedback warrants it.
-Keep the public profile bot-free while these steps remain open.
+**P0. Solo practice - hold installation.** The public server still runs
+stock Adaptive Rounds without bots. The proposed drill gives one visitor
+a labeled opponent for up to 24 seconds. The bot leaves when a second
+person joins. An empty server must stay empty.
 
-1. BOT-36 keeps layout C and its regression checks in the research module.
-2. BOT-37 shipped [separate counts](v2.138-public-counts.md). The API and
-   RU/EN pages matched a live empty-server poll. Nonzero counts were
-   verified in isolation.
-3. BOT-38 verified [installation and rollback](solo-practice-rollback.md)
-   with updated player data intact in isolation.
-4. BOT-39 has an [offline preview](solo-practice-trial.md) that starts
-   disabled on every map.
-5. [BOT-40 to BOT-42](solo-practice-trial.md#private-steam-acceptance)
-   fixed lost contact and stale console responses. One private Steam visit
-   on each map confirmed combat, return to ordinary play and unchanged
-   saved scores. Pause further tuning unless a player reports a problem.
-6. [BOT-44](solo-practice-trial.md#bot-43-and-bot-44---private-a2s-observations)
-   confirmed the private Train transitions with independent two-second
-   samples. A single directory poll can still catch a transient mismatch.
-7. [BOT-45](solo-practice-installer.md) adds a separate disabled host
-   profile with installation and removal rehearsed on synthetic data.
-8. [BOT-46 and BOT-47](solo-practice-installer.md#host-review-and-local-rehearsal)
-   checked the stock server without changes and rehearsed backup, recovery
-   and rollback in isolation.
-9. [BOT-48](solo-practice-installer.md#build-and-verify-the-host-package)
-   reproduced the disabled ZIP locally. BOT-49 and BOT-50 verified the
-   downloaded CI package and [signed candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.1).
-10. BOT-51 prepared the R3 plan. BOT-52 covers follow-up with HSZN
-    and CS-Trackers. See [open decisions](backlog.md#private-practice-and-public-trial-criteria).
-11. [BOT-53](solo-practice-installer.md#bot-53-compatibility-rehearsal)
-    adds a separate practice build of Adaptive Rounds and replaces the
-    old installer contract. Schema 4 plans cannot be reused.
+The [private trials](solo-practice-lab.md#bot-24-to-bot-36) settled on
+Dust2 layout C with Train as the control. Keep that layout unless a player
+reports a problem or a test reproduces one. The [schema 5 installer](solo-practice-installer.md)
+pairs the two verified candidates. A private Steam session and isolated
+engine tests covered the transition back to ordinary play. The December 23
+read-only check confirmed the expected stock host. A two-person handoff
+and ordinary scoring still need live evidence.
 
-Settle the [directory questions](solo-practice-trial.md) about permission,
-counts and ranking before installation. Verify the companion artifact,
-qualify the new runtime hook, refresh the BOT-51 baseline and rehearse
-both plans with the final bytes. Repeat preflight and obtain an R3
-decision for the disabled profile. Public activation is a separate step.
-Live handoff and ordinary scoring with two people still need evidence.
+1. Close the [remaining directory questions](backlog.md#private-practice-and-public-trial-criteria).
+   HSZN counts one human. CS-Trackers shows two occupied slots without
+   a ranking benefit. Clarify its bot label, online sorting and historical
+   counts. Confirm with FragFPS through private support whether the
+   drill is allowed and how each metric treats a labeled bot.
+2. Once the directory decisions are recorded, repeat preflight and seek
+   R3 approval to install with practice disabled and zero bot quota.
+   Preserve the stock fallback. Retire both directions of the schema 4 plan.
+3. Decide activation separately. Stop if a bot counts as a human or
+   practice changes persistent scores or telemetry. Keep PLAY-1 available
+   on the ordinary server while these questions are open.
 
 ## Gameplay pilot and follow-up
 
