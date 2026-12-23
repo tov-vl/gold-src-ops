@@ -1,6 +1,7 @@
 # ROUND-8 - Adaptive rounds host installer
 
-Local qualification only. No signed release or installation on a game host.
+See [0.1.0 release and production acceptance](adaptive-rounds-0.1.0.md)
+for the signed package and the outcome of the R3 rollout.
 The [module](../tools/research/adaptive-rounds/README.md) shortens the transition
 on bomb maps for two to four joined humans across both teams. The normal
 one-second combat respawn remains enabled. After a scored win, eligible auto-respawns

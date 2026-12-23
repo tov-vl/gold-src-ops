@@ -18,6 +18,7 @@ document of that type in this index.
 - Game addon - [solo welcome 0.41.0 and production acceptance](solo-welcome-0.41.0.md)
   and [round scoring 0.42.0 and production acceptance](round-scoring-0.42.0.md).
 - Team Spawns - [0.1.0 release and 32-slot acceptance](team-spawns-0.1.0.md).
+- Adaptive Rounds - [0.1.0 release and production acceptance](adaptive-rounds-0.1.0.md).
 - Client Lab - [readiness](client-lab-readiness.md), [controller](client-controller.md),
   [controller acceptance](client-controller-readiness.md) and [updater](client-updater-recovery.md).
 

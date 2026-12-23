@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-22 at [main efd79d8](https://github.com/tov-vl/gold-src-ops/tree/efd79d8e3f88c5fdf4b67543f66011f390834333).
+Reviewed on 2026-12-23 at [main 1a1db36](https://github.com/tov-vl/gold-src-ops/tree/1a1db369c8afa8b2825d6d7c14e7e897cfc0ed01).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -41,17 +41,14 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   on Dust2, three per side in each format, with native timers. Median
   time to movement in an undecided round was 10.06 s after the last
   player on a side died in 1v1 and 1.03 s when a teammate survived in
-  1v2. First movement alone took about 1.03 s in both. Leave settings
-  unchanged. P03-P05 still need humans. Record time to contact separately.
-- **ROUND-7 - Isolated adaptive timers.** The [research module](../tools/research/adaptive-rounds/README.md)
-  keeps combat respawn and holds automatic respawn after a scored win.
-  At two to four players with humans on both sides, the lab uses a 0.8 s
-  pause and 2 s freeze. Five players retain 5 + 5 s. All 16 local cases
-  passed on Train and Dust2, including practice handoff and administrative
-  resets. Public settings remain unchanged pending a separate rollout decision.
-- **ROUND-8 - Local installer rehearsal.** The [stock-profile installer](adaptive-rounds-installer.md)
-  passed installation and rollback with synthetic data. Keep the 32-slot
-  service and bot-free profile unchanged until separate release and R3 approval.
+  1v2. First movement alone took about 1.03 s in both. These measurements
+  predate Adaptive Rounds.
+- **ROUND-7 to ROUND-12 - [Adaptive Rounds 0.1.0 released](adaptive-rounds-0.1.0.md).**
+  The empty 32-slot server passed R3 acceptance. Combat respawn remains
+  enabled. A scored win with two to four players across both teams on
+  a bomb map uses a 0.8 s pause and 2 s freeze. For PLAY-1, refresh the
+  private preflight baseline and check P03-P05 with both players. Record
+  the camera, win message, return of control and time to contact.
 
 ### Discovery and outreach
 
@@ -107,7 +104,9 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   The ZIP inside the [CI artifact](https://github.com/tov-vl/gold-src-ops/actions/runs/51027194103)
   and the independently downloaded [signed candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.1)
   matched the reviewed bytes. This is a prerelease only.
-- **BOT-51 and BOT-52 - R3 plan prepared, directory decisions pending.**
+- **BOT-51 and BOT-52 - Refresh the plan, directory decisions pending.**
+  The previous plan predates Adaptive Rounds. Verify compatibility and
+  rehearse rollback against the new baseline before requesting installation.
   Track the HSZN chat and the existing CS-Trackers conversation.
   CS-Trackers permits the short drill. Its display and ranking treatment
   remain open. HSZN and FragFPS still need an applicable rule or answer.
