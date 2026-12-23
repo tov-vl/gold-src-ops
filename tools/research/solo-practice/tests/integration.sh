@@ -65,6 +65,9 @@ events=goldsrcops_game_events.amxx
     if [[ $order == player ]]; then printf '%s\n' "$player" "$events"; else printf '%s\n' "$events" "$player"; fi
     printf 'goldsrcops_map_menu.amxx\ngoldsrcops_team_spawns.amxx\n'
 } > "$amxx/configs/plugins.ini"
+if [[ ${4:-} == adaptive ]]; then
+    source /inputs/adaptive.sh
+fi
 source /inputs/console.sh
 boot() {
     ./hlds_linux -norestart -nobreakpad -insecure -game cstrike -console -strictportbind \
@@ -80,7 +83,7 @@ boot() {
 finish() {
     send quit
     wait "$pid"
-    grep -E '^(PRACTICE_|PROBE_|[A-Z_]+_STATUS |\[GoldSrcOps\] enabled=|TEAM_SPAWNS )' "$log"
+    grep -E '^(PRACTICE_|PROBE_|ADAPTIVE_|[A-Z_]+_STATUS |\[GoldSrcOps\] enabled=|TEAM_SPAWNS )' "$log"
     if grep -Eqi 'INTEGRATION_FAILED|Run time error|Native error|Host_Error|FATAL ERROR|bad load|load fails|ML_[A-Z]*NOTFOUND|invalid (player|entity)|errors=[1-9]' "$log" || compgen -G "$amxx/logs/error_*.log" >/dev/null; then
         tail -n 75 "$log"
         exit 1

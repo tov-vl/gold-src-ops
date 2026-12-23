@@ -27,7 +27,7 @@ retains the previous backlog by revision. See the [release index](release-index.
 ### Before the pilot
 
 The [gameplay review in Russian](gameplay-product-review-ru.md) records
-the local checks and individual timings. Neither task blocks PLAY-1.
+the local checks and individual timings. These tasks do not block PLAY-1.
 
 - **P0 JOIN-4 - [Web v2.140.0 shipped](v2.140-play-sharing.md).** Web now
   keeps the link visible on wide screens after joining while fresh status
@@ -43,6 +43,12 @@ the local checks and individual timings. Neither task blocks PLAY-1.
   player on a side died in 1v1 and 1.03 s when a teammate survived in
   1v2. First movement alone took about 1.03 s in both. Leave settings
   unchanged. P03-P05 still need humans. Record time to contact separately.
+- **ROUND-7 - Isolated adaptive timers.** The [research module](../tools/research/adaptive-rounds/README.md)
+  keeps combat respawn and holds automatic respawn after a scored win.
+  At two to four players with humans on both sides, the lab uses a 0.8 s
+  pause and 2 s freeze. Five players retain 5 + 5 s. All 16 local cases
+  passed on Train and Dust2, including practice handoff and administrative
+  resets. Public settings remain unchanged pending a separate rollout decision.
 
 ### Discovery and outreach
 
