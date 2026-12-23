@@ -5,6 +5,10 @@ ulimit -c 0
 mode=$1
 shift
 source /inputs/stage.sh
+if [[ $mode == dedicated && -f /inputs/goldsrcops_adaptive_rounds.amxx ]]; then
+    cp /inputs/goldsrcops_adaptive_rounds.amxx "$amxx/plugins/"
+    cp /inputs/plugins-goldsrcops-rounds.ini "$amxx/configs/"
+fi
 cp -R /preview/cstrike/. cstrike/
 cp /reference/menu.amxx "$amxx/plugins/goldsrcops_map_menu.amxx"
 player=goldsrcops_weapon_selection.amxx
@@ -62,6 +66,10 @@ for level in "$@"; do
     fi
     # Observe past YaPB's default five-second join delay, including cold failure cases.
     sleep 5.3
+    if [[ -f "$amxx/configs/plugins-goldsrcops-rounds.ini" ]]; then
+        send goldsrcops_rounds_status
+        wait_for 'ADAPTIVE_GATE version=1 blocked=0' 5
+    fi
     send status 'meta list' sv_lan goldsrcops_weapons_status goldsrcops_stats_status goldsrcops_maps_status \
         goldsrcops_events_status goldsrcops_practice_status 'echo COLD_CHECK'
     wait_for COLD_CHECK 5
@@ -89,6 +97,7 @@ for level in "$@"; do
     send goldsrcops_practice_status 'echo END_CHECK'
     wait_for END_CHECK 5
     printf 'OBSERVED %s %s\n' "$index" "$level"
+    if [[ -f "$amxx/configs/plugins-goldsrcops-rounds.ini" ]]; then grep -E '^ADAPTIVE_(GATE|READY) ' "$log"; fi
     if grep -Eqi 'Run time error|Native error|Host_Error|FATAL ERROR|bad load|load fails|ML_[A-Z]*NOTFOUND|invalid (player|entity)|errors=[1-9]' "$log"; then
         tail -n 40 "$log"
         exit 1

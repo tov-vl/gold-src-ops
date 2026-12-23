@@ -61,7 +61,7 @@ def verify_map(mode, level, block):
     require('PRACTICE_START' not in block and 'PRACTICE_FRESH' not in block, 'Unexpected training cycle')
 
 
-def engine(root, image, mode, levels):
+def engine(root, image, mode, levels, *, rounds=False):
     mounts = [(root / 'compiled', '/reference'), (root / 'preview', '/preview')]
     log = PKG['run'](image, root / 'engine', mounts, 'trial.sh', mode, *levels, timeout=110 + 25 * len(levels))
     require(log.count('TRIAL_FINISHED') == 1 and 'Unknown command' not in log, 'Engine error')
@@ -71,6 +71,11 @@ def engine(root, image, mode, levels):
         index, name, block = sections[1 + i * 3:4 + i * 3]
         require(int(index) == i + 1 and name == level, 'Wrong map sequence')
         verify_map(mode, level, block)
+        if rounds:
+            LAB['unique'](block, 'ADAPTIVE_READY hooks=5')
+            LAB['unique'](block, 'ADAPTIVE_GATE version=1 blocked=0')
+            LAB['unique'](block, r'ADAPTIVE_STATUS version=0\.1\.0 slots=32 lan=0 practice=1 bomb='
+                          + str(int(level.startswith('de_'))))
     LAB['check_storage'](log, False, False)
     print('PASS', mode, *levels, flush=True)
 

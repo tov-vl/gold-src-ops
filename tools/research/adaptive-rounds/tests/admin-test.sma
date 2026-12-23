@@ -16,6 +16,9 @@ new bool:inRestart;
 
 public plugin_cfg()
 {
+#if defined GOLDSRCOPS_ROUNDS_PRACTICE
+    register_srvcmd("test_round_release", "ReleaseTeams");
+#endif
     register_srvcmd("test_round_admin", "Begin");
     RegisterHookChain(RG_RoundEnd, "Verdict", true);
     RegisterHookChain(RG_CSGameRules_RestartRound, "Entering");
@@ -23,6 +26,29 @@ public plugin_cfg()
     RegisterHookChain(RG_CSGameRules_OnRoundFreezeEnd, "Thaw", true);
     register_forward(FM_StartFrame, "Frame");
 }
+
+#if defined GOLDSRCOPS_ROUNDS_PRACTICE
+new bool:draining;
+
+public ReleaseTeams()
+{
+    if (step != 5 || resets != 2 || !inRestart || spawns != 2 || get_playersnum(1) != 4)
+    {
+        set_fail_state("Unexpected final roster");
+    }
+    for (new id = 1; id <= MaxClients; id++)
+    {
+        if (!is_user_connected(id)) { continue; }
+        if (!is_user_bot(id) || get_user_userid(id) != serial[id]) { set_fail_state("Unknown actor"); }
+        server_cmd("kick #%d", serial[id]);
+    }
+    // Disconnecting the last member of a team can itself issue a new verdict.
+    // Close the five completed cases before removing the synthetic roster.
+    step = ct = mate = 0;
+    draining = true;
+    server_exec();
+}
+#endif
 
 Join(TeamName:side)
 {
@@ -59,6 +85,13 @@ public Begin()
 
 public Frame()
 {
+#if defined GOLDSRCOPS_ROUNDS_PRACTICE
+    if (draining && !get_playersnum(1))
+    {
+        draining = false;
+        server_print("ADAPTIVE_EMPTY players=0");
+    }
+#endif
     // Fake clients need movement ticks to exercise the normal respawn path.
     new Float:idle[3];
     for (new id = 1; id <= MaxClients; id++)

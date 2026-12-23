@@ -1,9 +1,11 @@
-# BOT-45 - Install or remove disabled solo practice
+# Install or remove disabled solo practice with Adaptive Rounds
 
 **Local qualification only.** No release, host change or public session is
 authorized by a successful build or rehearsal. Follow the [trial gates](solo-practice-trial.md)
 and [R3 procedure](release-process.md). Keep the original 0.42.0 profile
-until the directory decisions, release, target checks and rollback are approved.
+with stock Adaptive Rounds 0.1.0 until the directory decisions, release,
+target checks and rollback are approved. The previous schema 4 plans predate
+Adaptive Rounds. Retire both directions of those plans.
 
 ## Build and rehearse offline
 
@@ -18,7 +20,8 @@ $inputs = @('--cache', $cache, '--steam-client', $steamClient, '--player-storage
             '--team-spawns', $spawns, '--yapb', $yapb, '--notices', $notices)
 $lab = 'tools/research/solo-practice'
 python -I -B "$lab/trial/host_package.py" @inputs --output $zip
-python -I -B "$lab/tests/host_installer.py" @inputs --runtime $runtime --package $zip --previous-guard $guard
+python -I -B "$lab/tests/combined.py" @inputs --package $zip --stock-rounds $stockRounds --output $companion
+python -I -B "$lab/tests/host_installer.py" @inputs --runtime $runtime --package $zip --previous-guard $guard --stock-rounds $stockRounds --rounds $companion
 python -I -B "$lab/tests/trial.py" @inputs --runtime $runtime --package $zip --sha256 $zipHash --host --only engine
 ```
 
@@ -29,22 +32,27 @@ preview. Only the exact outer host profile, starting off at quota zero, binds
 the approved game bytes, predecessor and new startup guard. The installer
 never extracts arbitrary paths. It checks all 23 members including the notices.
 Preserve the notices with the archive. Keep the installer sources and guard
-frozen alongside the ZIP.
+frozen alongside the ZIP. Supply the verified [Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md)
+archive as `$stockRounds`. The combined test independently rebuilds stock,
+requires an exact match and writes the separate practice companion only
+after engine acceptance. The installer fixture rebuilds both variants again.
+Keep the companion out of the stock installer.
 
 ## Plan contract
 
 [solo-practice-install.py](../ops/gameserver/solo-practice-install.py) uses the
 [paired coordinator](../ops/gameserver/paired-addon-upgrade.py). Its separate
-entry point accepts only schema 4. Prepare two **different** hash-bound plans
+entry point accepts only schema 5. Prepare two **different** hash-bound plans
 in a protected operator directory. Do not copy fixture receipts or hook scripts.
 
 | Field | Required input |
 | --- | --- |
-| `schema`, `operationId`, `action` | Integer 4, unique lowercase identifier, `install` or `remove` |
+| `schema`, `operationId`, `action` | Integer 5, unique lowercase identifier, `install` or `remove` |
 | `previous`, `candidate` | Stock then practice for installation. Reverse them for removal. |
 | Stock descriptor | `directory` of the verified 0.42.0 pair and `sha256` of its manifest |
 | Practice descriptor | `archive` file reference and `sha256` of the host manifest inside it |
-| `stockInputs` | File references for the original `producer`, Metamod `loader`, `guard`, persistent `marker` and backup `baseline`. Reuse these exact files for removal. |
+| `rounds` | File reference for the complete practice companion ZIP, bound to the reviewed Solo Practice archive. |
+| `stockInputs` | File references for the original `producer`, Metamod `loader`, `guard`, persistent `marker`, backup `baseline` after ROUND-11 and stock `rounds` AMXX extracted from the verified stock ZIP. Reuse these exact files for removal. |
 | `hooks` | File references for reviewed `probe`, `backup` and `runtime` scripts |
 
 Each file reference contains only an absolute `path` and lowercase `sha256`.
@@ -54,6 +62,14 @@ actual loader bytes, plugin ownership, 32-slot team spawns, nVault module,
 marker and both guard copies. The private journal and both game destinations
 must share a filesystem. Reject any preexisting unmanaged YaPB or dictionary
 path. Preserve the original pilot manifest, activation state and agent.
+
+Stage both package readers (`adaptive_rounds_package.py` and
+`team_spawn_package.py`) alongside the installer. Preserve the two loaders
+and service overrides. Derive all eight entries of `adaptive-rounds.sha256`
+from the frozen baseline in their original order. Change just the rounds
+and weapon plugin hashes in that file and track the new file and both
+plugins in the backup baseline. Replace them under the same closed-server
+claim. Never disable the checksum condition or derive pins from modified files.
 
 Run the entry point with `python3 -IB`, `--plan` and `--plan-sha256` in the
 reviewed operator context. The default checks identity, locks, pending state,
@@ -72,6 +88,13 @@ Only an approved R3 operation may add `--apply`. The installer has no arm action
   `disabled` on Dust2 and Train and `unavailable` on the other rotation maps.
   Require a zero request, off phase, no owned restart and enabled scoring.
   An unavailable controller on a supported map fails admission.
+- Require `roundsHooks=5` and a fresh `goldsrcops_rounds_status` from the
+  same engine. Verify version 0.1.0, 32 slots, LAN zero and the map's bomb
+  flag. Stock requires `practice=0`, no gate line, `roundsProfile=stock`
+  and `roundsGate=absent`. Combined requires `practice=1` (controller present),
+  exactly one `ADAPTIVE_GATE version=1 blocked=0`, `roundsProfile=practice`
+  and `roundsGate=open`. Reject absent, duplicate or stale evidence.
+  Update the operator hook before preparing a new plan.
 - Verify one live engine in the service cgroup and match the mapped nVault
   and YaPB device, inode and path. Reject stale or unexpected mappings.
   Check the agent identity across the transition. Refuse an occupied server.
@@ -89,6 +112,48 @@ Only an approved R3 operation may add `--apply`. The installer has no arm action
   baseline and closed data. Reconcile against both pinned sets and actual
   process state. Do not replay a claimed operation or clear its marker
   automatically. Resolve partial state under a separate reviewed decision.
+
+## BOT-53 compatibility rehearsal
+
+The original plan predates Adaptive Rounds. Its weapon replacement breaks
+one of the eight startup checks. The stock rounds plugin also declines
+adaptation whenever the practice switch exists, including when off.
+On the isolated 2v2 fixture that gave a 5 s pause, a 5 s freeze and two
+intermediate spawns on both Train and Dust2.
+
+The new companion keeps the 0.1.0 timing policy and requires the same
+scoring native as the practice producer. An unknown or blocked gate
+cannot opt into shorter timers. The stock archive rebuild is identical.
+The [combined test](../tools/research/solo-practice/tests/combined.py)
+loads the real plugin and loader over five maps, rejects a missing
+native and runs two kinds of instrumented matches on Train and Dust2.
+
+- A live YaPB opponent and simulated team members exercise manual stop
+  and handoff. The packaged producer must omit practice results. The
+  ordinary elimination and defuse must both score, emit events and
+  restore 0.8 s + 2 s. The fixture checks the vaults after a fresh start.
+- A separate match with the packaged player and event plugins counts
+  the synthetic roster as humans only inside the rounds test. It checks
+  four to five to four participants, both admin reset commands, combat
+  respawn, absence of intermediate spawns and both timer profiles.
+  The unmodified server still reports synthetic clients as bots.
+
+On December 23 the two 2v2 transitions per map took 2.802-2.807 s on
+Train and 2.810-2.813 s on Dust2 from verdict to thaw, with zero
+intermediate spawns. Five players retained 5 s + 5 s. Combat respawn
+took 1.000-1.009 s. The training restart kept its own delay of 0.60 s
+for handoff and 0.65 s for manual stop. The local companion ZIP matched
+the installer input byte for byte with SHA-256
+`4e4833f7341718eecbdfa0eed6bb7c233a428450e4e16934ef6d423d3563052e`.
+
+All 22 installer cases passed with synthetic services, local recovery,
+real file replacements, native readers and the exact checksum command.
+The offline projection preserved every old baseline path, including
+duplicate rows. Install expanded 34 rows to 53 and removal restored all
+34. Missing dependencies, stale pins and damaged inputs must fail.
+The operator must still qualify a fresh target plan and runtime hook.
+These checks do not establish Steam client behavior, public player counts
+or directory eligibility.
 
 ## Local results on 2026-12-21
 

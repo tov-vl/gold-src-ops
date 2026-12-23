@@ -11,6 +11,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import practice_payload as payload
+import adaptive_rounds_package as rounds
+import team_spawn_package as team
 
 spec = importlib.util.spec_from_file_location('paired', HERE / 'paired-addon-upgrade.py')
 u = importlib.util.module_from_spec(spec)
@@ -22,6 +24,10 @@ LOADER = 'cstrike/addons/metamod/plugins.ini'
 LANG = p.AMXX + 'data/lang/goldsrcops-practice.txt'
 BOT = 'cstrike/addons/yapb'
 LIBRARY = BOT + '/bin/yapb.so'
+ROUNDS = p.AMXX + 'plugins/' + rounds.PLUGIN
+ROUND_LOADER = p.AMXX + 'configs/' + rounds.LOADER
+TEAM_LOADER = p.AMXX + 'configs/' + team.LOADER
+OVERRIDES = Path('/etc/systemd/system/goldsrcops-gameserver.service.d')
 
 
 def read_plan(path, expected):
@@ -40,9 +46,39 @@ def replace_pin(marker, key, old, new):
     return marker.replace(line, f'{key}_sha256={p.digest(new)}\n'.encode())
 
 
+def rounds_changes(plan, server, config, tracked, player):
+    """Derive both startup inventories from the frozen predecessor, never from live edits."""
+    stock = p.reference(plan['stockInputs']['rounds'])
+    require(p.digest(stock) == rounds.BINARY, 'Expected Adaptive Rounds 0.1.0')
+    descriptor = plan['rounds']
+    gated, loader = rounds.verify(p.reference(descriptor), descriptor['sha256'], practice=True)
+    require('goldsrcops_practice_gate_v1' in p.native_names(gated, expected_version='0.1.0'))
+    checks = config / 'adaptive-rounds.sha256'
+    drop = OVERRIDES / '60-adaptive-rounds.conf'
+    condition = f'[Service]\nExecCondition=/usr/bin/sha256sum --strict --check --status {checks}\n'.encode()
+    require(tracked.get(str(drop)) == p.digest(condition)
+            and tracked.get(str(server / ROUND_LOADER)) == p.digest(loader)
+            and tracked.get(str(server / TEAM_LOADER)) == p.digest((team.PLUGIN + '\n').encode())
+            and tracked.get(str(server / SPAWNS)) == team.PLUGIN_SHA256
+            and tracked.get(str(server / p.PLUGIN)) == rounds.WEAPONS
+            and tracked.get(str(server / p.MODULE)) == rounds.NVAULT, 'Unexpected rounds predecessor')
+    paths = (server / ROUNDS, server / ROUND_LOADER, server / SPAWNS, server / TEAM_LOADER,
+             config / 'team-spawns.sha256', OVERRIDES / '50-team-spawns.conf',
+             server / p.PLUGIN, server / p.MODULE)
+    require(all(str(path) in tracked for path in paths), 'Incomplete rounds baseline')
+
+    def render(pins):
+        return ''.join(f'{pins[str(path)]}  {path}\n' for path in paths).encode()
+
+    updated = dict(tracked)
+    updated[str(server / ROUNDS)] = p.digest(gated)
+    updated[str(server / p.PLUGIN)] = p.digest(player)
+    return [(server / ROUNDS, stock, gated), (checks, render(tracked), render(updated))]
+
+
 def transition(plan, server, config, guard, backup_guard):
     require(set(plan) == {'schema', 'operationId', 'action', 'previous', 'candidate',
-                          'stockInputs', 'hooks'} and type(plan['schema']) is int and plan['schema'] == 4)
+                          'stockInputs', 'hooks', 'rounds'} and type(plan['schema']) is int and plan['schema'] == 5)
     require(re.fullmatch('[a-z0-9][a-z0-9-]{0,63}', plan['operationId']))
     require(plan['action'] in ('install', 'remove'))
     remove = plan['action'] == 'remove'
@@ -51,14 +87,16 @@ def transition(plan, server, config, guard, backup_guard):
     require(stable['sha256'] == payload.STABLE)
     _, stock = p.package(stable, True, version='0.42.0')
     require(set(practice) == {'sha256', 'archive'})
-    build, files = payload.verify(p.reference(practice['archive'], payload.LIMIT))
+    archive = p.reference(practice['archive'], payload.LIMIT)
+    require(p.digest(archive) == rounds.PRACTICE_ZIP, 'Unreviewed practice archive')
+    build, files = payload.verify(archive)
     require(practice['sha256'] == p.digest(payload.host_manifest(payload.encode(build))),
             'Wrong practice manifest')
     require(set(plan['hooks']) == set(u.HOOKS))
     for hook in plan['hooks'].values():
         p.reference(hook)
     refs = plan['stockInputs']
-    require(set(refs) == {'producer', 'loader', 'guard', 'marker', 'baseline'})
+    require(set(refs) == {'producer', 'loader', 'guard', 'marker', 'baseline', 'rounds'})
     producer = p.reference(refs['producer'], payload.LIMIT)
     loader, original, marker, baseline = [p.reference(refs[key]) for key in ('loader', 'guard', 'marker', 'baseline')]
     require(p.digest(original) == p.GUARD_042 and marker.endswith(b'\n')
@@ -95,6 +133,9 @@ def transition(plan, server, config, guard, backup_guard):
     # rows, including repeated profile checks, and extend coverage where absent.
     controls = [guard_change, marker_change]
     controls.extend(change for change in (changes[1], changes[2], changes[4]) if str(change[0]) in tracked)
+    adaptive = rounds_changes(plan, server, config, tracked, files[p.PLUGIN])
+    controls.extend(adaptive)
+    changes.extend(adaptive)
     after = p.transition(baseline, server, config, stock, {**stock, p.PLUGIN: files[p.PLUGIN]},
                          old, new, controls)
     assets = {k: v for k, v in extra.items() if k not in (LOADER, EVENTS)}
@@ -142,7 +183,8 @@ def verify_mappings(maps, library, installed):
 
 class PracticeHost(u.Host):
     """Plan a disabled solo practice install or removal. Only --apply can claim it."""
-    runtime_fields = u.Host.runtime_fields | {'map', 'practiceState', 'botQuota', 'botCount', 'maxPlayers'}
+    runtime_fields = u.Host.runtime_fields | {'map', 'practiceState', 'botQuota', 'botCount', 'maxPlayers',
+                                             'roundsProfile', 'roundsHooks', 'roundsGate'}
 
     def frozen(self):
         return transition(self.plan, self.server, self.config_root, self.persistent_guard,
@@ -187,6 +229,10 @@ class PracticeHost(u.Host):
             level = result['map']
             require(level in ('de_dust2', 'de_inferno', 'de_nuke', 'de_train', 'cs_office'))
             expected = 'disabled' if level in ('de_train', 'de_dust2') else 'unavailable'
+            require(result['roundsProfile'] == ('practice' if self.in_practice else 'stock')
+                    and type(result['roundsHooks']) is int and result['roundsHooks'] == 5
+                    and result['roundsGate'] == ('open' if self.in_practice else 'absent'),
+                    'Adaptive rounds runtime mismatch')
             require(result['practiceState'] == (expected if self.in_practice else 'absent')
                     and all(type(result[k]) is int and result[k] == v
                             for k, v in [('botQuota', 0), ('botCount', 0), ('maxPlayers', 32)]),

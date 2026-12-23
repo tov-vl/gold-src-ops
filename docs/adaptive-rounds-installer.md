@@ -28,8 +28,9 @@ The builder starts the exact plugin through its loader on five maps with
 networking disabled. It expects one status response and all five hooks.
 The host build requires 32 slots and checks `sv_lan 0` for each decision.
 The unit pins `-ip`. The console variable `ip` can still read `localhost`.
-A practice build cannot be combined with the host flag. Keep the bot-free
-profile until a combined package has its own acceptance and rollback.
+This installer accepts only the stock build. The [practice installer](solo-practice-installer.md)
+owns the companion variant, its scoring dependency and both changes to
+the startup checksum file. Keep the bot-free profile until R3 approval.
 
 Full CI runs the Linux installer suite with a synthetic plugin. Supply
 `--archive` as shown above to test the candidate ZIP instead.

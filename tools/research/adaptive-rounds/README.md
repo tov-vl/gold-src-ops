@@ -26,6 +26,11 @@ The separate test plugins simulate players and must stay in the lab.
   `GOLDSRCOPS_PRIVATE_PRACTICE=1` for the private practice build. Its
   scoring gate owns the entire drill, including the handoff. The plain
   build declines adaptation when the practice switch exists.
+- The [combined host profile](../../../docs/solo-practice-installer.md)
+  uses both `GOLDSRCOPS_ROUNDS_HOST=1` and `GOLDSRCOPS_ROUNDS_PRACTICE=1`.
+  It requires the scoring native, checks for a controller and adapts
+  only when the native returns zero. This includes ordinary play while
+  practice is installed but disabled. The private flag remains lab-only.
 
 ## Local verification
 

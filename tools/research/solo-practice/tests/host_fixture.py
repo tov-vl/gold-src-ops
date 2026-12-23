@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -15,10 +16,14 @@ if __name__ == '__main__' and sys.argv[1:2] == ['--runtime']:
     root = Path(os.environ['PAIR_FIXTURE'])
     practice = manifest == (root / 'candidate-hash').read_text()
     quota = int(practice and (root / 'unexpected-quota').exists())
+    gate = 'open' if practice else 'absent'
+    if practice and (root / 'blocked-gate').exists():
+        gate = 'blocked'
     print(json.dumps(dict(schema=1, phase=phase, state='verified', planSha256=identity,
                           manifestSha256=manifest, processContract=1, addonVersion='0.42.0',
                           storageHealthy=True, map='de_train', practiceState='disabled' if practice else 'absent',
-                          botQuota=quota, botCount=0, maxPlayers=32)))
+                          botQuota=quota, botCount=0, maxPlayers=32, roundsHooks=5,
+                          roundsProfile='practice' if practice else 'stock', roundsGate=gate)))
     sys.exit(0)
 
 lab = runpy.run_path(str(HERE / 'installer_fixture.py'))
@@ -44,7 +49,12 @@ def ref(path):
 
 class Host(host):
     adapter = fixture['FixtureHost']
-    unit, empty, start, stop = adapter.unit, adapter.empty, adapter.start, adapter.stop
+    unit, empty, stop = adapter.unit, adapter.empty, adapter.stop
+
+    def start(self):
+        subprocess.run(['/usr/bin/sha256sum', '--strict', '--check', '--status',
+                        str(self.config_root / 'adaptive-rounds.sha256')], check=True)
+        self.adapter.start(self)
 
     def engine_maps(self):
         rows = []
@@ -98,6 +108,26 @@ class HostTests(fixture['InstallationFixture']):
         lab['owned'](self.server / module['SPAWNS'], lab['checked'](package / 'spawns.amxx'))
         changes = [(path, lab['checked'](path), lab['checked'](path))
                    for path in (self.persistent_guard, marker, self.server / module['SPAWNS'])]
+        drops = self.root / 'overrides'
+        overrides = patch.dict(module['rounds_changes'].__globals__, OVERRIDES=drops)
+        overrides.start()
+        self.addCleanup(overrides.stop)
+        checks = self.config / 'adaptive-rounds.sha256'
+        self.condition = drops / '60-adaptive-rounds.conf'
+        self.entries = [self.server / module['ROUNDS'], self.server / module['ROUND_LOADER'],
+                        self.server / module['SPAWNS'], self.server / module['TEAM_LOADER'],
+                        self.config / 'team-spawns.sha256', drops / '50-team-spawns.conf',
+                        self.server / p.PLUGIN, self.server / p.MODULE]
+        for path, data in [(self.entries[0], lab['checked'](package / 'stock.amxx')),
+                           (self.entries[1], b'goldsrcops_adaptive_rounds.amxx\n'),
+                           (self.entries[3], b'goldsrcops_team_spawns.amxx\n'),
+                           (self.entries[4], b'team checks fixture\n'), (self.entries[5], b'team override fixture\n'),
+                           (self.condition, f'[Service]\nExecCondition=/usr/bin/sha256sum --strict --check --status {checks}\n'.encode())]:
+            lab['owned'](path, data)
+            changes.append((path, data, data))
+        self.startup = ''.join(f'{ref(path)["sha256"]}  {path}\n' for path in self.entries).encode()
+        put(checks, self.startup)
+        changes.append((checks, self.startup, self.startup))
         return profile, changes
 
     def refresh(self):
@@ -105,10 +135,11 @@ class HostTests(fixture['InstallationFixture']):
         put(self.root / 'marker-stock', p.read(marker))
         inputs = dict(marker=ref(self.root / 'marker-stock'), guard=ref(package / 'guard'),
                       loader=ref(package / 'baseline.loader'), producer=ref(package / 'baseline.amxx'),
-                      baseline=ref(self.root / 'baseline-before'))
+                      baseline=ref(self.root / 'baseline-before'), rounds=ref(package / 'stock.amxx'))
         runtime = self.root / 'runtime.sh'
         put(runtime, f'#!/bin/sh\nexec python3 -IB {Path(__file__).resolve()} --runtime "$@"\n')
-        self.plan = dict(schema=4, operationId='install', action='install', stockInputs=inputs,
+        self.plan = dict(schema=5, operationId='install', action='install', stockInputs=inputs,
+                         rounds=ref(package / 'rounds.zip'),
                          previous=self.previous, candidate=self.candidate,
                          hooks=dict(self.plan['hooks'], runtime=ref(runtime)))
         self.open_plan()
@@ -142,7 +173,11 @@ class HostTests(fixture['InstallationFixture']):
 
     def test_round_trip(self):
         self.prepare_removal()
+        profile = p.read(self.config / 'adaptive-rounds.sha256').splitlines()
+        self.assertEqual(len(profile), 8)
+        self.assertEqual([i for i, row in enumerate(self.startup.splitlines()) if row != profile[i]], [0, 6])
         self.terminal('accepted', 'candidate')
+        self.assertEqual(p.read(self.config / 'adaptive-rounds.sha256'), self.startup)
         self.assert_guards(True)
         self.assertEqual(self.immutable, [p.read(path) for path in self.controls])
         self.assertEqual(p.read(self.base), self.before)
@@ -215,6 +250,62 @@ class HostTests(fixture['InstallationFixture']):
         self.plan['candidate']['sha256'] = self.candidate['archive']['sha256']
         with self.assertRaisesRegex(ValueError, 'Wrong practice manifest'):
             self.open_plan()
+
+    def test_require_matched_rounds(self):
+        self.plan['schema'] = 4
+        with self.assertRaises(ValueError):
+            self.open_plan()
+        self.plan['schema'] = 5
+        stock = module['rounds'].build(p.read(package / 'stock.amxx'))
+        self.assertRaises(ValueError, module['rounds'].verify, p.read(package / 'rounds.zip'),
+                          self.plan['rounds']['sha256'])
+        for bad in (stock, p.read(package / 'rounds.zip') + b'!'):
+            path = self.root / 'mismatch.zip'
+            path.write_bytes(bad)
+            self.plan['rounds'] = ref(path)
+            with self.assertRaises(ValueError):
+                self.open_plan()
+        self.assertFalse(self.journal.pending.exists())
+
+    def test_reject_stale_rounds_before_stop(self):
+        self.condition.write_bytes(b'[Service]\n')
+        self.assertEqual(self.execute(), 'refused')
+        self.assertEqual(self.host.calls, [])
+
+    def test_checksum_guard_covers_all_eight_inputs(self):
+        self.terminal('accepted', 'candidate')
+        checks = self.config / 'adaptive-rounds.sha256'
+        for path in self.entries + [checks]:
+            with self.subTest(path=path):
+                original = lab['checked'](path)
+                try:
+                    path.write_bytes(self.startup if path == checks else original + b'!')
+                    with self.assertRaises(ValueError):
+                        self.host.validate_static('candidate')
+                    self.assertEqual(subprocess.run(['/usr/bin/sha256sum', '--strict', '--check',
+                                                     '--status', str(checks)]).returncode, 1)
+                finally:
+                    path.write_bytes(original)
+        self.host.validate_static('candidate')
+
+    def test_wrong_gate_rolls_back(self):
+        (self.root / 'blocked-gate').touch()
+        self.terminal('rolled-back', 'previous')
+        self.assertEqual(p.read(self.config / 'adaptive-rounds.sha256'), self.startup)
+        self.assertEqual(self.host.calls, ['stop', 'start', 'stop', 'start'])
+
+    def test_partial_rounds_transition(self):
+        replace = u.replace_exact
+
+        def reject(path, old, target, metadata, journal, phase):
+            replace(path, old, target, metadata, journal, phase)
+            if path == self.entries[0] and phase.startswith('candidate'):
+                raise ValueError('Interrupted before checks')
+
+        with patch.object(u, 'replace_exact', reject):
+            self.terminal('rolled-back', 'previous')
+        self.assertEqual(self.host.calls, ['stop', 'start'])
+        self.assertEqual(p.read(self.base), self.before)
 
     def test_stock_refresh_cannot_drop_practice_pins(self):
         guard = ref(package / 'guard')

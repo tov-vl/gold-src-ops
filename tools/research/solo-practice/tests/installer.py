@@ -58,6 +58,7 @@ def test(args, root, pin, *, host=False):
     extra = [] if args.stock else ['tools/research/solo-practice/tests/installer_fixture.py']
     if host:
         extra += ['tools/research/solo-practice/tests/host_fixture.py',
+                  'ops/gameserver/adaptive_rounds_package.py', 'ops/gameserver/team_spawn_package.py',
                   'ops/gameserver/practice_payload.py', 'ops/gameserver/solo-practice-install.py']
     for name in FILES + extra:
         target = root / 'repo' / name

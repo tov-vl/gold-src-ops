@@ -204,8 +204,16 @@ public BeginProbe()
     partial = bool:equal(mode, "partial");
     drill = handoff || fall || bool:equal(mode, "stop");
     ownerCT = bool:equal(map, "de_train");
-    Check(PracticeLoopback() && !get_playersnum() && !get_cvar_num("sv_allowdownload")
-        && !get_cvar_num("sv_allowupload") && !practiceRequested && !cycle, "bad fixture start");
+#if defined GOLDSRCOPS_TRIAL_PRACTICE
+    new address[48];
+    get_cvar_string("ip", address, charsmax(address));
+    Check(equal(address, "127.0.0.1") && !get_cvar_num("sv_lan") && PracticeTrialHost()
+        && drill && practiceRequested && PracticeWindowOpen(get_gametime()), "missing isolated admission");
+#else
+    Check(PracticeLoopback() && !practiceRequested, "bad private fixture start");
+#endif
+    Check(!get_playersnum() && !get_cvar_num("sv_allowdownload")
+        && !get_cvar_num("sv_allowupload") && !cycle, "bad fixture start");
     // Let the two vote attempts test the practice policy in isolation.
     set_cvar_num("mp_votemap_min_time", 0);
     get_cvar_string("mp_vote_flags", voteFlags, charsmax(voteFlags));
@@ -214,7 +222,9 @@ public BeginProbe()
     if (drill || partial)
     {
         Check(practiceEnabled && PracticePeerReady(), "admission unavailable");
+#if !defined GOLDSRCOPS_TRIAL_PRACTICE
         set_pcvar_string(practiceSwitch, "1");
+#endif
         Check(practiceRequested, "admission rejected");
     }
     else if (!equal(mode, "off"))

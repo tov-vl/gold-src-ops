@@ -75,13 +75,16 @@ Keep the public profile bot-free while these steps remain open.
    downloaded CI package and [signed candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.1).
 10. BOT-51 prepared the R3 plan. BOT-52 covers follow-up with HSZN
     and CS-Trackers. See [open decisions](backlog.md#private-practice-and-public-trial-criteria).
+11. [BOT-53](solo-practice-installer.md#bot-53-compatibility-rehearsal)
+    adds a separate practice build of Adaptive Rounds and replaces the
+    old installer contract. Schema 4 plans cannot be reused.
 
 Settle the [directory questions](solo-practice-trial.md) about permission,
-counts and ranking before installation. Rehearse compatibility and rollback
-with Adaptive Rounds, update the baseline used by BOT-51, repeat
-preflight and obtain an R3 decision for the disabled profile. Public
-activation is a separate step. Live handoff and ordinary scoring with two
-people still need evidence.
+counts and ranking before installation. Verify the companion artifact,
+qualify the new runtime hook, refresh the BOT-51 baseline and rehearse
+both plans with the final bytes. Repeat preflight and obtain an R3
+decision for the disabled profile. Public activation is a separate step.
+Live handoff and ordinary scoring with two people still need evidence.
 
 ## Gameplay pilot and follow-up
 

@@ -58,6 +58,17 @@ def prepare(args, work):
     return lock['images']['engine']['reference']
 
 
+def compile_archive(image, work, *, practice=False):
+    log = run(image, work, 'practice' if practice else 'build')
+    binary = base64.b64decode(fixture['unique'](log, r'HOST_BINARY (\S+)'), validate=True)
+    raw = package.build(binary, practice=practice)
+    plugin, _ = package.verify(raw, digest(raw), practice=practice)
+    natives = native_names(plugin, expected_version='0.1.0')
+    require('is_user_bot' in natives and ('goldsrcops_practice_gate_v1' in natives) == practice,
+            'Wrong build profile')
+    return raw
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('cache', 'steam-client', 'player-storage', 'team-spawns', 'output'):
@@ -67,12 +78,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='rounds-host-') as name:
         work = Path(name).resolve()
         image = prepare(args, work)
-        log = run(image, work, 'build')
-        binary = base64.b64decode(fixture['unique'](log, r'HOST_BINARY (\S+)'), validate=True)
-        raw = package.build(binary)
+        raw = compile_archive(image, work)
         plugin, loader = package.verify(raw, digest(raw))
-        natives = native_names(plugin, expected_version='0.1.0')
-        require('is_user_bot' in natives and 'goldsrcops_practice_gate_v1' not in natives, 'Wrong build profile')
         (work / package.PLUGIN).write_bytes(plugin)
         (work / package.LOADER).write_bytes(loader)
         for level in team.MAPS:
