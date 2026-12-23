@@ -213,17 +213,20 @@ containers. Run from the repository root with a new output directory.
 tool=tools/research/solo-practice/trial/release.py
 python3 -IB "$tool" build ./package
 python3 -IB "$tool" verify ./package
+python3 -IB tools/research/solo-practice/trial/companion.py build ./rounds --practice ./package
 ```
 
 The [package workflow](../.github/workflows/solo-practice.yml) builds on
-relevant pull requests and pushes to main. It retains a ZIP and checksum
-for seven days. A separate runner downloads that build by artifact ID.
-To repeat the check, extract the Actions artifact into a fresh directory
-containing only the inner ZIP and its checksum. Run the same rehearsal
-on that directory.
+relevant pull requests and pushes to main. It retains two artifacts for
+seven days. One runner checks Solo Practice on its own. Another downloads
+both artifacts by distinct IDs from the same build. Extract each into a
+fresh directory with just its ZIP and checksum. Keep the two directories
+separate even when repeating the checks locally.
 
 ```sh
 python3 -IB tools/research/solo-practice/trial/release.py rehearse ./download
+python3 -IB tools/research/solo-practice/trial/companion.py verify ./download-rounds --practice ./download
+python3 -IB tools/research/solo-practice/trial/companion.py rehearse ./download-rounds --practice ./download
 ```
 
 `verify` works offline and checks both files against the source pins,
@@ -231,6 +234,14 @@ the manifest, inventory and plugin contents. `rehearse` checks these
 before fetching dependencies, rebuilding and running the downloaded
 package on the isolated engine. Both build and rehearsal accept an
 optional `--cache` directory and recheck cached inputs by digest.
+
+The paired rehearsal also checks the published stock rounds ZIP against
+an independent rebuild and compares the practice companion byte for byte
+before loading the downloaded plugin and loader. Require the missing-gate
+refusal, five map starts and the Train and Dust2 transition tests. Record
+the source revision, run, artifact IDs and both ZIP hashes together.
+The [companion](../tools/research/solo-practice/trial/companion.py) is
+for schema 5 only. Keep the stock ZIP for removal.
 
 On December 22 the local build matched the BOT-45 ZIP and manifest.
 The rebuilt package passed all 16 engine cases. The workflow has read-only
