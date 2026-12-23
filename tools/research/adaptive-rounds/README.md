@@ -1,8 +1,9 @@
 # Adaptive round timers (ROUND-7)
 
-This research module runs only with a 32-slot engine bound to IPv4 loopback
-in LAN mode. No installer, server config, CI matrix or release bundle enables
-it. The separate test plugins simulate players and must stay in the lab.
+The default build runs only with a 32-slot engine bound to IPv4 loopback
+in LAN mode. The [host installer](../../../docs/adaptive-rounds-installer.md)
+requires a separate build for stock player storage. Public activation remains
+pending. The separate test plugins simulate players and must stay in the lab.
 
 ## Policy
 
@@ -44,7 +45,7 @@ Filter with `--map de_train` or `--map de_dust2`, and optionally `--case`:
 | --- | --- |
 | `baseline`, `ready` | Both uninstrumented plugin builds load with their matching addon. |
 | `stop`, `handoff`, `fall` | Real YaPB session ends without a scored practice event. Ordinary elimination and defuse each get one short transition. Verify storage after process restart and check the event spool. |
-| `admin` | Five consecutive rounds with 4, 5, 5, 4 and 4 participants. Check combat respawn, two simultaneous deaths, one spawn each at restart, both reset commands, score reset and return to short rounds. |
+| `admin`, `admin-host` | Five consecutive rounds with 4, 5, 5, 4 and 4 participants. Check combat respawn, two simultaneous deaths, one spawn each at restart, both reset commands, score reset and return to short rounds with the LAN and host build settings. |
 
 The tests use disposable, networkless containers with read-only inputs.
 The admin fixture times `sv_restart 1` against the native polling interval

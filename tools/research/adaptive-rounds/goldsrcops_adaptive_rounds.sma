@@ -8,6 +8,15 @@
     native goldsrcops_practice_gate_v1();
 #endif
 
+#if defined GOLDSRCOPS_ROUNDS_HOST
+    #if defined GOLDSRCOPS_PRIVATE_PRACTICE
+        #error Host profile requires stock player storage
+    #endif
+    #define ROUNDS_LAN 0
+#else
+    #define ROUNDS_LAN 1
+#endif
+
 const Float:SHORT_PAUSE = 0.8;
 const SHORT_FREEZE = 2;
 const Float:DEFAULT_TIME = 5.0;
@@ -20,13 +29,13 @@ new Float:original[MAX_PLAYERS + 1], Float:deferred[MAX_PLAYERS + 1];
 public plugin_init()
 {
     register_plugin("GoldSrcOps adaptive rounds", "0.1.0", "GoldSrcOps");
-    new address[48];
-    get_cvar_string("ip", address, charsmax(address));
-    // server.cfg can set sv_lan after plugin_init. Check it at each decision.
-    if (!equal(address, "127.0.0.1") || MaxClients != 32)
-    {
-        return;
-    }
+    if (MaxClients != 32) { return; }
+    // The host installer checks -ip in the unit. Only the lab sets +ip.
+    #if !defined GOLDSRCOPS_ROUNDS_HOST
+        new address[48];
+        get_cvar_string("ip", address, charsmax(address));
+        if (!equal(address, "127.0.0.1")) { return; }
+    #endif
     if (RegisterHookChain(RG_RoundEnd, "ChooseTimers") == INVALID_HOOKCHAIN
         || RegisterHookChain(RG_RoundEnd, "LatchTimers", true) == INVALID_HOOKCHAIN
         || RegisterHookChain(RG_CSGameRules_RestartRound, "BeforeRestart") == INVALID_HOOKCHAIN
@@ -35,12 +44,24 @@ public plugin_init()
     {
         set_fail_state("Missing adaptive round hooks");
     }
+    #if defined GOLDSRCOPS_ROUNDS_HOST
+        register_srvcmd("goldsrcops_rounds_status", "RoundsStatus");
+    #endif
     server_print("ADAPTIVE_READY hooks=5");
 }
 
+#if defined GOLDSRCOPS_ROUNDS_HOST
+public RoundsStatus()
+{
+    server_print("ADAPTIVE_STATUS version=0.1.0 slots=%d lan=%d practice=%d bomb=%d", MaxClients,
+        get_cvar_num("sv_lan"), cvar_exists("goldsrcops_practice_enabled"), get_member_game(m_bMapHasBombTarget));
+}
+#endif
+
 bool:Eligible()
 {
-    if (get_cvar_num("sv_lan") != 1 || get_cvar_num("mp_round_infinite")
+    // server.cfg can set sv_lan after plugin_init.
+    if (get_cvar_num("sv_lan") != ROUNDS_LAN || get_cvar_num("mp_round_infinite")
         || !get_member_game(m_bGameStarted) || get_member_game(m_bFreezePeriod)
         || !get_member_game(m_bMapHasBombTarget)) { return false; }
 #if defined GOLDSRCOPS_PRIVATE_PRACTICE

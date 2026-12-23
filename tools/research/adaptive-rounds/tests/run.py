@@ -12,12 +12,12 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 PRACTICE = runpy.run_path(str(HERE.parents[1] / 'solo-practice/tests/integration.py'))
 require = PRACTICE['require']
-CASES = ('baseline', 'ready', 'admin', 'stop', 'handoff', 'fall')
+CASES = ('baseline', 'ready', 'admin', 'admin-host', 'stop', 'handoff', 'fall')
 
 
 def exercise(work, image, case):
     mode, level, order = case
-    admin = mode == 'admin'
+    admin = mode in ('admin', 'admin-host')
     script = '/inputs/admin.sh' if admin else '/inputs/integration.sh'
     cmd = [
         'docker', 'run', '--rm', '--pull=never', '--network=none', '--user=1000:1000',

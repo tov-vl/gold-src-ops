@@ -1,0 +1,41 @@
+"""Closed adaptive rounds package for the stock 32-slot profile."""
+import io
+import json
+import zipfile
+
+from team_spawn_package import digest, require
+
+PLUGIN = 'goldsrcops_adaptive_rounds.amxx'
+LOADER = 'plugins-goldsrcops-rounds.ini'
+BINARY = '7753952a2c4ab89adfdb990599317b7ef30f705973ab7f661c6c9e712352215b'
+WEAPONS = '76d4223379bfcfa66f94c2b9f3daec8211657e8d318319afce5e103dd8e54298'
+NVAULT = 'e6a24a81b205410e9b5eb62ca3b1e2bb8f49a0480d5e84b177d7a57c512a0af6'
+
+
+def build(plugin):
+    require(digest(plugin) == BINARY, 'Expected the reviewed host binary')
+    files = {PLUGIN: plugin, LOADER: (PLUGIN + '\n').encode()}
+    manifest = dict(schema=1, purpose='adaptive-rounds', version='0.1.0', slots=32,
+                    playerStorage='0.42.0', teamSpawns='0.1.0', practice=False,
+                    compiler='1.10.0.5481', reapi='5.24.0.300', debugLevel=1,
+                    payload={name: digest(raw) for name, raw in files.items()})
+    files['manifest.json'] = (json.dumps(manifest, separators=(',', ':')) + '\n').encode()
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, 'w') as archive:
+        for name, raw in files.items():
+            entry = zipfile.ZipInfo(name)
+            entry.create_system = 3
+            entry.external_attr = 0o100640 << 16
+            archive.writestr(entry, raw)
+    return output.getvalue()
+
+
+def verify(raw, expected):
+    require(len(raw) < 65536 and digest(raw) == expected, 'Unexpected archive identity')
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        require(archive.namelist() == [PLUGIN, LOADER, 'manifest.json'], 'Unexpected members')
+        require(all(0 < item.file_size == item.compress_size < 32768 and item.compress_type == zipfile.ZIP_STORED
+                    for item in archive.infolist()), 'Unexpected entry')
+        plugin = archive.read(PLUGIN)
+        require(raw == build(plugin), 'Noncanonical archive')
+        return plugin, archive.read(LOADER)
