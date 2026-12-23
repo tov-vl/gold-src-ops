@@ -30,7 +30,9 @@ The unit pins `-ip`. The console variable `ip` can still read `localhost`.
 A practice build cannot be combined with the host flag. Keep the bot-free
 profile until a combined package has its own acceptance and rollback.
 
-The Linux installer suite uses a temporary filesystem, simulated guards,
+Full CI runs the Linux installer suite with a synthetic plugin. Supply
+`--archive` as shown above to test the candidate ZIP instead.
+Both runs use a temporary filesystem, simulated guards,
 synthetic predecessor binaries, maps and vaults. It checks systemd syntax
 with an isolated root when systemd-analyze is available. The separate engine
 suite simulates human participants in instrumented builds. These tests do
