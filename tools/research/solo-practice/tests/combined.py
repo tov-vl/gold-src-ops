@@ -15,7 +15,7 @@ pkg = trial['PKG']
 require = pkg['require']
 
 
-def check(args, root):
+def check(args, root, *, downloaded=None):
     image, files = pkg['prepare'](args, root)
     package = rounds['package']
     files['manifest.json'] = builder['host']['host_manifest'](files['manifest.json'])
@@ -34,6 +34,9 @@ def check(args, root):
     stock = rounds['compile_archive'](image, work)
     require(args.stock_rounds.read_bytes() == stock, 'Stock artifact drift')
     gated = rounds['compile_archive'](image, work, practice=True)
+    if downloaded is not None:
+        require(downloaded == gated, 'Downloaded companion differs from independent rebuild')
+        gated = downloaded
     plugin, loader = package.verify(gated, pkg['digest'](gated), practice=True)
     (work / package.PLUGIN).write_bytes(plugin)
     (work / package.LOADER).write_bytes(loader)
@@ -65,9 +68,10 @@ def check(args, root):
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(drill, [(level, mode) for mode in ('handoff', 'stop') for level in trial['LAB']['PRACTICE']]))
         list(pool.map(match, trial['LAB']['PRACTICE']))
-    with args.output.open('xb') as output:
-        output.write(gated)
-    package.verify(args.output.read_bytes(), pkg['digest'](gated), practice=True)
+    if downloaded is None:
+        with args.output.open('xb') as output:
+            output.write(gated)
+        package.verify(args.output.read_bytes(), pkg['digest'](gated), practice=True)
     print('Practice companion SHA-256', pkg['digest'](gated))
 
 

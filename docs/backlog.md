@@ -116,8 +116,12 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 - **BOT-53 - [Combined profile](solo-practice-installer.md#bot-53-compatibility-rehearsal).**
   Schema 5 pairs the frozen practice ZIP with a separate rounds build
   that respects the scoring gate. Keep the existing stock release.
-  Qualify the companion through CI, update the runtime hook, then freeze
-  new installation and removal plans before any host operation.
+- **BOT-54/55 - Steam acceptance and paired artifacts.** A private Train
+  run with one Steam client confirmed the gate during practice, return
+  to the same team, unchanged scores and separate human and bot counts.
+  Qualify both ZIPs from one [workflow](../.github/workflows/solo-practice.yml)
+  run, update the runtime hook and freeze new schema 5 installation and
+  removal plans before any host operation.
 - **Public practice - On hold.** Confirm permission, public counts and
   ranking treatment with all three directories. Review the real installer,
   release and fallback and repeat preflight before an R3 decision for

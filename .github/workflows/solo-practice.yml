@@ -6,6 +6,9 @@ on:
     paths: &inputs
       - '.github/workflows/solo-practice.yml'
       - 'tools/research/solo-practice/**'
+      - 'tools/research/adaptive-rounds/**'
+      - 'ops/gameserver/adaptive_rounds_package.py'
+      - 'ops/gameserver/team_spawn_package.py'
       - 'tools/smoke/engine-ci*'
       - 'tools/smoke/paired-storage-rehearsal.py'
       - 'tools/player-data-recovery/**'
@@ -35,6 +38,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       artifact: ${{ steps.upload.outputs.artifact-id }}
+      companion: ${{ steps.rounds.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -43,13 +47,23 @@ jobs:
         run: |
           python3 -IB tools/research/solo-practice/tests/test_trial_package.py
           python3 -IB tools/research/solo-practice/tests/test_release.py
+          python3 -IB tools/research/solo-practice/tests/test_companion.py
       - name: Compile from pinned inputs
-        run: python3 -IB tools/research/solo-practice/trial/release.py build "$RUNNER_TEMP/package"
+        run: |
+          python3 -IB tools/research/solo-practice/trial/release.py build "$RUNNER_TEMP/package" --cache "$RUNNER_TEMP/inputs"
+          python3 -IB tools/research/solo-practice/trial/companion.py build "$RUNNER_TEMP/rounds" --practice "$RUNNER_TEMP/package" --cache "$RUNNER_TEMP/inputs"
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: solo-practice-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/package/
+          if-no-files-found: error
+          retention-days: 7
+      - id: rounds
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: adaptive-rounds-practice-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rounds/
           if-no-files-found: error
           retention-days: 7
 
@@ -73,3 +87,30 @@ jobs:
           path: ${{ runner.temp }}/download
       - name: Check release pins, rebuild and exercise the downloaded bytes
         run: python3 -IB tools/research/solo-practice/trial/release.py rehearse "$RUNNER_TEMP/download"
+
+  verify-rounds:
+    name: Verify the downloaded pair on the isolated engine
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require two distinct artifacts from this build
+        env:
+          PRACTICE: ${{ needs.build.outputs.artifact }}
+          ROUNDS: ${{ needs.build.outputs.companion }}
+        run: '[[ "$PRACTICE" =~ ^[1-9][0-9]*$ && "$ROUNDS" =~ ^[1-9][0-9]*$ && "$PRACTICE" != "$ROUNDS" ]]'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/practice
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.companion }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/rounds
+      - name: Rebuild both profiles and exercise the downloaded pair
+        run: python3 -IB tools/research/solo-practice/trial/companion.py rehearse "$RUNNER_TEMP/rounds" --practice "$RUNNER_TEMP/practice"
