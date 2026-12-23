@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-23 at [main 1a1db36](https://github.com/tov-vl/gold-src-ops/tree/1a1db369c8afa8b2825d6d7c14e7e897cfc0ed01).
+Reviewed on 2026-12-23 at [main 7155cd3](https://github.com/tov-vl/gold-src-ops/tree/7155cd3fc34732e84c790be7fff747a68598500e).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -104,30 +104,55 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   The ZIP inside the [CI artifact](https://github.com/tov-vl/gold-src-ops/actions/runs/51027194103)
   and the independently downloaded [signed candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.1)
   matched the reviewed bytes. This is a prerelease only.
-- **BOT-51 and BOT-52 - Retire the old plan, directory decisions pending.**
+- **BOT-51 and BOT-52 - Original plan retired, inquiries sent.**
   The original plan predates Adaptive Rounds. Its weapon replacement
   fails the startup check and the stock rounds plugin declines adaptation
-  even with the practice controller switched off.
-  Track the HSZN chat and the existing CS-Trackers conversation.
-  CS-Trackers permits the short drill. Its display and ranking treatment
-  remain open. HSZN and FragFPS still need an applicable rule or answer.
-  Record [each decision](solo-practice-trial.md) separately. Stop if a
-  bot counts as a human. Silence grants no permission.
+  even with the practice controller switched off. Do not reuse the
+  schema 4 installation or removal plan.
 - **BOT-53 - [Combined profile](solo-practice-installer.md#bot-53-compatibility-rehearsal).**
   Schema 5 pairs the frozen practice ZIP with a separate rounds build
   that respects the scoring gate. Keep the existing stock release.
 - **BOT-54/55 - Steam acceptance and paired artifacts.** A private Train
   run with one Steam client confirmed the gate during practice, return
   to the same team, unchanged scores and separate human and bot counts.
-  Qualify both ZIPs from one [workflow](../.github/workflows/solo-practice.yml)
-  run, update the runtime hook and freeze new schema 5 installation and
-  removal plans before any host operation.
-- **Public practice - On hold.** Confirm permission, public counts and
-  ranking treatment with all three directories. Review the real installer,
-  release and fallback and repeat preflight before an R3 decision for
-  installation with practice disabled. Decide activation separately.
-  Verify guest handoff and ordinary scoring with two people. Stop on
-  misleading counts or leaked practice events.
+  [PR #682](https://github.com/tov-vl/gold-src-ops/pull/682) integrated
+  the two profiles. [PR #683](https://github.com/tov-vl/gold-src-ops/pull/683)
+  added the paired build. Both schema 5 plans and the updated runtime
+  checks passed offline qualification.
+- **BOT-56 - Signed companion published.** [Main CI](https://github.com/tov-vl/gold-src-ops/actions/runs/51369894272)
+  and the [paired build](https://github.com/tov-vl/gold-src-ops/actions/runs/51369894197)
+  passed. Both downloads matched the private trial inputs. The isolated
+  engine covered all five maps and the return to ordinary play on Train
+  and Dust2. The [Adaptive Rounds practice candidate](https://github.com/tov-vl/gold-src-ops/releases/tag/adaptive-rounds-practice-v0.1.0-rc.1)
+  matched the signed hashes after download. Keep stock 0.1.0 for rollback.
+- **BOT-57 - Stock preflight passed.** On December 23 the read-only
+  check confirmed all three startup conditions in order. The host,
+  control plane and public API agreed on Train with 32 free slots and
+  no bots. The practice controller remains absent.
+- **BOT-58 - Directory review, December 23.** The following updates
+  supersede the [December 22 review](solo-practice-trial.md#directory-review-on-2026-12-22).
+  They apply to one labeled bot for up to 24 seconds with one human.
+  Remove the bot on the next human join. Keep A2S replies unmodified.
+  - **HSZN - confirmed.** Support permits the drill while the bot is
+    identified as a bot. A sample contributes one human to current,
+    average and peak online counts and ranking. The bot is listed
+    separately. A description note is optional.
+  - **CS-Trackers - partial.** Support permits the drill and confirmed
+    that 2/32 means occupied slots. The bot adds no ranking points and
+    does not affect default placement. A follow-up asked about the bot
+    label, sorting by online count, the chart, average and peak.
+  - **FragFPS - pending.** The December 21 email remained unanswered
+    at review time. Confirm through
+    [private support](https://www.fragfps.com/support.html#support-desk)
+    how the rules cover permission, labeling, counts and both
+    [ranking factors](https://www.fragfps.com/trust.html) for human
+    activity and consistency of populated samples.
+- **Public practice - on hold.** Record the remaining answers or
+  applicable rules before installation. Silence grants no permission.
+  Repeat preflight immediately before requesting R3 approval for the
+  disabled profile. Decide activation separately. Verify guest handoff
+  and ordinary scoring with two people. Stop if a bot counts as a human
+  or practice events reach permanent scores or telemetry.
 
 ### Technical baseline
 
