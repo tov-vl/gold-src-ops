@@ -147,6 +147,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     how the rules cover permission, labeling, counts and both
     [ranking factors](https://www.fragfps.com/trust.html) for human
     activity and consistency of populated samples.
+- **BOT-62 to BOT-64 - [One invitation verified in isolation](solo-practice-trial.md#single-use-steam-invitation).**
+  One real Steam account completed one drill on Train. Its next
+  connection reached ordinary play. A separate mismatched invitation
+  stayed closed. Two independent people still need to exercise handoff.
+- **BOT-65 - [Paired rc.2 inputs](solo-practice-installer.md#build-and-verify-the-host-package).**
+  Verify both downloaded archives from the merged revision before signing.
+  The rc.1 host package admits an uninvited player. Exclude it from this trial.
 - **Public practice - on hold.** Record the remaining answers or
   applicable rules before installation. Silence grants no permission.
   Repeat preflight immediately before requesting R3 approval for the

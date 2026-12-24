@@ -50,7 +50,7 @@ esac
     compile goldsrcops_map_menu goldsrcops_map_menu
     if [[ $profile == combined ]]; then
         # Keep the packaged producer. Only the player fixture supplies synthetic identities.
-        compile integration-player goldsrcops_weapon_selection GOLDSRCOPS_TRIAL_PRACTICE=1
+        compile integration-player goldsrcops_weapon_selection GOLDSRCOPS_TRIAL_PRACTICE=1 TEST_INVITATION=1
         exit 0
     fi
     if [[ $1 == rollback ]]; then
@@ -138,11 +138,25 @@ if [[ $mode == baseline || $mode == private || $mode == ready ]]; then
     empty_spool
 else
     if [[ $profile == combined ]]; then
-        send goldsrcops_practice_arm
-        wait_for 'PRACTICE_ARM rejected=0' 5
+        source /inputs/invite.sh
+        if [[ ${5:-} == wrong ]]; then invite 989899; else invite 989898; fi
+        if [[ -n ${5:-} && $5 != rejoin ]]; then
+            send "test_practice_invitation $5"
+            wait_for 'PROBE_REFUSED' 12
+            finish
+            empty_spool
+            exit 0
+        fi
     fi
     send "test_practice_begin $mode"
     wait_for PROBE_CLEAN 41
+    if [[ ${5:-} == rejoin ]]; then
+        send 'test_practice_invitation rejoin'
+        wait_for 'PROBE_REFUSED' 12
+        finish
+        empty_spool
+        exit 0
+    fi
     send goldsrcops_events_status 'echo CHECK_CLEAN'
     wait_for CHECK_CLEAN 4
     empty_spool

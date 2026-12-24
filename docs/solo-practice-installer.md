@@ -204,9 +204,22 @@ agent state. The target still requires real hooks and off-host recovery.
 
 ## Build and verify the host package
 
-BOT-48 proposes `solo-practice-v0.1.0-rc.1.zip` for the disabled profile.
-The [build tool](../tools/research/solo-practice/trial/release.py) uses the
-reviewed hashes above. Use Python 3.11 or later and Docker with Linux
+BOT-65 targets `solo-practice-v0.1.0-rc.2.zip` and
+`adaptive-rounds-practice-v0.1.0-rc.2.zip` together for schema 5.
+The earlier rehearsal hashes above describe rc.1. Its open admission
+policy is unsuitable for an invited player. The [new build](../tools/research/solo-practice/trial/release.py)
+starts off with zero quota. Only the player binary and manifest changed
+inside Solo Practice. The companion manifest binds the new ZIP while its
+plugin and loader remain identical. Never mix the two generations.
+
+| Reviewed input | SHA-256 |
+| --- | --- |
+| Solo Practice rc.2 | `90ffd176fad94d82b9691c4870c4796bcfc3b6e0b0918d80cd419ba4448c9ad6` |
+| Host manifest | `1da055bbc3f396c98e5cae7057857a21cb1e600d86778fdd05417f56fefc1e52` |
+| Practice-aware Adaptive Rounds rc.2 | `65253c5d1595af3cb0ad6ca6a9db8201e0c79735228e42a197d0d0f096ee9365` |
+
+Require the [invitation checks](solo-practice-trial.md#single-use-steam-invitation)
+before planning any host change. Use Python 3.11 or later and Docker with Linux
 containers. Run from the repository root with a new output directory.
 
 ```sh
@@ -227,6 +240,7 @@ separate even when repeating the checks locally.
 python3 -IB tools/research/solo-practice/trial/release.py rehearse ./download
 python3 -IB tools/research/solo-practice/trial/companion.py verify ./download-rounds --practice ./download
 python3 -IB tools/research/solo-practice/trial/companion.py rehearse ./download-rounds --practice ./download
+python3 -IB tools/research/solo-practice/tests/invitation.py --rounds ./download-rounds --practice ./download --cache ./inputs
 ```
 
 `verify` works offline and checks both files against the source pins,
