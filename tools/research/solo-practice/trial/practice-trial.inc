@@ -81,28 +81,3 @@ bool:PracticeTrialFiles()
         && PracticeFile("addons/yapb/bin/yapb.so",
             "624519512b30bde6ce1d2c9937ae39195fcbdb24458614af21e91ac862dda275");
 }
-
-bool:PracticeWindowOpen(Float:now)
-{
-    // One admission per console request. The drill keeps its own 24 s deadline.
-    return stage == PracticeTraining || (cycle == practiceArmCycle && now < practiceArmUntil);
-}
-
-public PracticeArm()
-{
-    // One console action on an empty, already initialized map. No startup autoexec.
-    if (read_argc() != 1 || !practiceEnabled || practiceClosed || practiceRequested || practiceGate
-        || get_playersnum(1) || !get_cvar_num("goldsrcops_maps_enabled")
-        || !PracticeHostAllowed() || !PracticeTrialFiles() || !PracticeAssets())
-    {
-        server_print("PRACTICE_ARM rejected=1");
-        return PLUGIN_HANDLED;
-    }
-    practiceArmCycle = cycle;
-    practiceArmUntil = get_gametime() + PRACTICE_ARM_SECONDS;
-    practiceArming = true;
-    set_pcvar_string(practiceSwitch, "1");
-    practiceArming = false;
-    server_print("PRACTICE_ARM rejected=%d", !practiceRequested);
-    return PLUGIN_HANDLED;
-}

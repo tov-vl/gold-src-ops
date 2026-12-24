@@ -319,8 +319,63 @@ A different loader needs a separate reviewed plan. Never overwrite it
 from the preview.
 
 The window test compares the world-space approach target before arming,
-after arming and on the next admission on both maps. To isolate that
-check, add `--only window` to the last command.
+after arming and after the invitation closes on both maps. To isolate
+that check, add `--only window` to the last command.
+
+### BOT-62 - Invite one account on the isolated server
+
+Solo Practice rc.2 compiles the [invitation policy](invitation/admission.inc)
+into the player addon. The published rc.1 accepted the first eligible player.
+Keep it out of an invitation-only pilot. The [runner](tests/invitation.py)
+checks both ZIPs, rebuilds the player and compares it with the exact
+[private Steam build](../../../docs/solo-practice-trial.md#single-use-steam-invitation).
+The matching Adaptive Rounds companion binds the new Solo Practice digest.
+
+Run from the repository root with the two release directories (each ZIP and
+its checksum) and the existing engine asset cache.
+
+```sh
+python -IB tools/research/solo-practice/tests/test_invite.py
+python -IB tools/research/solo-practice/tests/invitation.py \
+  --practice <practice-directory> --rounds <companion-directory> --cache <cache-directory>
+```
+
+In the isolated variant, use the server console on an empty, ready Train or
+Dust2 map. Run `goldsrcops_practice_arm challenge`. This prints a fresh salt
+and leaves admission off. Within 60 seconds, run
+`python -IB tools/research/solo-practice/invitation/invite.py` in a private
+terminal, enter the salt and supply the consenting player's Steam ID at the
+hidden prompt. Enter only the resulting command in the server console.
+Keep both values private. A salted comparison limits reuse and linkability
+but does not hide an account from someone who can guess its ID. Never put
+an ID, selector or activation command in chat, config files or evidence.
+
+One successful arm consumes the map's only attempt. Admission lasts at most
+60 seconds from that command. Pending Steam authorization cannot start a
+drill. The current connection must match the invited account and its loaded
+storage key. The standard team, welcome, spawn and menu checks still apply.
+A mismatch, second arrival, disconnect, policy failure, expiry or manual
+stop closes admission. The controller handles an already active drill under
+its separate 24-second limit and drains the bot on a second arrival.
+Use `goldsrcops_practice_enabled 0` to stop and check
+`goldsrcops_practice_status` for zero quota, zero bots and restored scoring.
+Changing maps discards the request. No invitation survives reconnect.
+
+The dedicated cold checks use the uninstrumented player build. Match tests
+use synthetic Steam identities and a real YaPB opponent in networkless
+containers. External Steam authentication and directory behavior require
+separate observation.
+
+On 2026-12-24 the five operator helper tests and 13 engine cases passed
+locally. An empty Train map timed out without a bot. Replay after expiry
+or cancellation failed. A wrong account, inconsistent storage key, second
+arrival before admission and disconnect during the wait all closed the
+window. A four-second delay in authorization held the bot back until the
+same account passed with the alternate Steam universe prefix. Train then
+returned to ordinary scoring after handoff. On Dust2 a new connection for
+the same account in the same slot could not start a second drill. The
+original trial passed its window checks on both maps and the combined
+stop and ordinary round checks on Train.
 
 ### Console behavior in the disposable trial
 
@@ -331,15 +386,10 @@ query times out. In particular, a numbered roster poll such as
 `CHECK_EMPTY0_` cannot finish the final `CHECK_EMPTY` query.
 
 Both the switch and YaPB quota start at zero on every map. Normal
-scoring stays enabled. In this profile setting the switch to one directly
-is rejected. After readiness, the server-only `goldsrcops_practice_arm`
-command on an empty Train or Dust2 map allows one admission within 60 s.
-It does not spawn a bot. A participant must pass the ordinary Steam
-identity, welcome, team, spawn and menu checks. The drill retains its own
-24 s limit. Use `goldsrcops_practice_enabled 0` to stop and
-`goldsrcops_practice_status` to check cleanup. Never add the arm command
-to startup files. The [private switch](#stop-and-resume-on-one-map) and
-its loopback restriction still apply to the private build.
+scoring stays enabled. The console rejects direct enablement and bare
+`goldsrcops_practice_arm`. Use the [invitation procedure](#bot-62---invite-one-account-on-the-isolated-server)
+only in an approved session. Never add it to startup files. The
+[private switch](#stop-and-resume-on-one-map) remains loopback-only.
 
 The [engine test](tests/trial.sh) makes YaPB read-only, waits past the
 normal five-second join delay, checks both engine and controller counts,

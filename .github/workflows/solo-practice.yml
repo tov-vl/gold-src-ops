@@ -45,6 +45,7 @@ jobs:
           persist-credentials: false
       - name: Test archive admission
         run: |
+          python3 -IB tools/research/solo-practice/tests/test_invite.py
           python3 -IB tools/research/solo-practice/tests/test_trial_package.py
           python3 -IB tools/research/solo-practice/tests/test_release.py
           python3 -IB tools/research/solo-practice/tests/test_companion.py
@@ -113,4 +114,6 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/rounds
       - name: Rebuild both profiles and exercise the downloaded pair
-        run: python3 -IB tools/research/solo-practice/trial/companion.py rehearse "$RUNNER_TEMP/rounds" --practice "$RUNNER_TEMP/practice"
+        run: |
+          python3 -IB tools/research/solo-practice/trial/companion.py rehearse "$RUNNER_TEMP/rounds" --practice "$RUNNER_TEMP/practice" --cache "$RUNNER_TEMP/inputs"
+          python3 -IB tools/research/solo-practice/tests/invitation.py --rounds "$RUNNER_TEMP/rounds" --practice "$RUNNER_TEMP/practice" --cache "$RUNNER_TEMP/inputs"

@@ -250,3 +250,43 @@ polling to manufacture evidence.
 A successful comparison covers one server-rendered observation only.
 It cannot prove browser behavior after rendering, gameplay, independent
 A2S capture, third-party ranking or release acceptance.
+
+## Single-use Steam invitation
+
+On December 24, 2026 the lab tested the player module with SHA-256
+`a0707a28c67a25e3443f2d21d61c9b46af6fc7ab5b0237e29ca81ae52d8479d0`.
+Use the [private console procedure](../tools/research/solo-practice/README.md#bot-62---invite-one-account-on-the-isolated-server)
+only on an empty, ready Train or Dust2 map. Each map instance allows
+one activation. The 60-second admission window and the 24-second
+drill have independent deadlines. Do not retain the selector or Steam ID.
+
+- **BOT-62.** Five helper tests and 13 isolated cases covered late
+  authorization, wrong account, inconsistent storage key, a second arrival,
+  expiry, cancellation, map change, handoff and reconnect. The quick
+  reconnect used a synthetic identity on Dust2.
+- **BOT-63.** A real Steam account did not match the synthetic invitee.
+  It spawned normally on Train with scoring enabled and no bot. The
+  attempted in-process retry did not yield a second verified connection.
+- **BOT-64.** Three separate Steam launches produced distinct OpenGL
+  receipts. The first reached ordinary play without an invitation.
+  A relay limit then rejected a request before CS started. The lab was
+  recreated. Only the last two launches are linked to the same account
+  and the same running map. The client supplied a one-time comparison
+  value in the lab. Steam authorization and the loaded storage key
+  determined eligibility on the server.
+- Steam matched the invitation after 8.446 s. The only drill began after
+  13.946 s. The server observed one human and one labeled opponent.
+  Movement worked during training and after death returned the player
+  to the same team. Scoring resumed with zero deaths and zero frags.
+  Eight seeded values and timestamps stayed unchanged. Name metadata
+  was created separately and no events entered the telemetry queue.
+- After an empty roster, the same account returned on a new connection
+  about five minutes after the preceding launch. Ordinary play continued
+  with no second drill. A separate A2S observer confirmed one human and
+  zero bots in 35 samples and an empty server in three. The first query
+  timed out. The observer started after the return, so the active drill
+  count comes from the engine. This live reconnect was outside 60 seconds.
+
+The [paired rc.2 build](solo-practice-installer.md#build-and-verify-the-host-package)
+carries this player module. These checks cover neither a public installation
+nor handoff between two real players. Keep the public switch off.

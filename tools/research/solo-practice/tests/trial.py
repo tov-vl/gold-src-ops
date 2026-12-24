@@ -43,10 +43,10 @@ def verify_map(mode, level, block):
         require(re.findall(r'^PRACTICE_STATUS (.+)$', part, re.M) == [state], 'Unexpected state for ' + level)
     if mode == 'window':
         layouts = re.findall(r'^PRACTICE_LAYOUT (.+)$', block, re.M)
-        require(layouts == ['armed=0 valid=1', 'armed=1 valid=1', 'armed=1 valid=1'],
+        require(layouts == ['armed=0 valid=1', 'armed=1 valid=1', 'armed=0 valid=1'],
                 f'{level} lost the screened approach during admission: {layouts}')
         LAB['unique'](phases[3], 'WINDOW_PROOF expiry=60 retained_active=1 reused_admission=0 quota=0')
-        LAB['unique'](phases[3], 'PRACTICE_ARM rejected=0')
+        LAB['unique'](phases[3], 'PRACTICE_ARM rejected=1')
     else:
         require('WINDOW_PROOF' not in block, 'Fixture outside window test')
     if mode == 'startup':
@@ -123,7 +123,8 @@ def check(args, root):
         path = root / 'preview' / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    shutil.copyfile(HERE / 'trial.sh', root / 'engine/trial.sh')
+    for name in ('trial.sh', 'invite.sh'):
+        shutil.copyfile(HERE / name, root / 'engine' / name)
     if args.only in (None, 'engine'):
         for level in LAB['MAPS']:
             engine(root, image, 'cold', [level])

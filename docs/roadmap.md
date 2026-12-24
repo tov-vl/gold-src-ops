@@ -53,15 +53,16 @@ person joins. An empty server must stay empty.
 The [private trials](solo-practice-lab.md#bot-24-to-bot-36) settled on
 Dust2 layout C with Train as the control. Keep that layout unless a player
 reports a problem or a test reproduces one. The [schema 5 installer](solo-practice-installer.md)
-pairs the two verified candidates. A private Steam session and isolated
-engine tests covered the transition back to ordinary play. The December 23
+requires a matched pair. The [private Steam session](solo-practice-trial.md#single-use-steam-invitation)
+confirmed a single drill and ordinary play on reconnect. Use the paired
+rc.2 build for the invited pilot once verified. The December 23
 read-only check confirmed the expected stock host. A two-person handoff
 and ordinary scoring still need live evidence.
 
 1. Close the [remaining directory questions](backlog.md#private-practice-and-public-trial-criteria).
    HSZN counts one human. CS-Trackers shows two occupied slots without
-   a ranking benefit. Clarify its bot label, online sorting and historical
-   counts. Confirm with FragFPS through private support whether the
+   a ranking benefit. Occupied slots may include the labeled bot.
+   Confirm with FragFPS through private support whether the
    drill is allowed and how each metric treats a labeled bot.
 2. Once the directory decisions are recorded, repeat preflight and seek
    R3 approval to install with practice disabled and zero bot quota.

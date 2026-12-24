@@ -4,6 +4,7 @@ set -Eeuo pipefail
 ulimit -c 0
 mode=$1
 shift
+source /inputs/invite.sh
 source /inputs/stage.sh
 if [[ $mode == dedicated && -f /inputs/goldsrcops_adaptive_rounds.amxx ]]; then
     cp /inputs/goldsrcops_adaptive_rounds.amxx "$amxx/plugins/"
@@ -78,10 +79,17 @@ for level in "$@"; do
     send goldsrcops_practice_status 'echo STALE_CHECK'
     wait_for STALE_CHECK 5
     if [[ $mode == window ]]; then send test_practice_layout; fi
-    send goldsrcops_practice_arm goldsrcops_practice_status 'echo ARM_CHECK'
+    arm=''
+    if [[ ($level == de_train || $level == de_dust2) && $mode != no-* && $mode != old-producer ]]; then
+        if [[ $mode == dedicated ]]; then invite 989898 reject-invalid; else invite 989898; fi
+    else
+        # A broken or unsupported host must refuse even a fresh challenge.
+        send 'goldsrcops_practice_arm challenge'
+    fi
+    send goldsrcops_practice_status 'echo ARM_CHECK'
     wait_for ARM_CHECK 5
     if [[ $mode == window ]]; then
-        send test_practice_layout test_practice_window goldsrcops_practice_arm test_practice_layout 'echo REARMED'
+        send test_practice_layout test_practice_window test_practice_layout 'echo REARMED'
         wait_for REARMED 4
     fi
     if [[ $mode == expiry ]]; then
@@ -94,6 +102,11 @@ for level in "$@"; do
     elif [[ $mode != cycle ]]; then
         send 'goldsrcops_practice_enabled 0'
     fi
+    if [[ -n $arm && $mode != cycle ]]; then
+        send "$arm" 'echo REPLAY_CHECK'
+        wait_for REPLAY_CHECK 4
+        [[ $(sed -n '/^ARM_CHECK/,$p' "$log" | grep -c '^PRACTICE_ARM rejected=1') == 1 ]]
+    fi
     send goldsrcops_practice_status 'echo END_CHECK'
     wait_for END_CHECK 5
     printf 'OBSERVED %s %s\n' "$index" "$level"
@@ -102,7 +115,7 @@ for level in "$@"; do
         tail -n 40 "$log"
         exit 1
     fi
-    grep -Ei '^(PRACTICE_|[A-Z_]+_STATUS |\[GoldSrcOps\] enabled=|TEAM_SPAWNS |map |players |COLD_CHECK|STALE_CHECK|ARM_CHECK|END_CHECK)|"sv_lan"|"yb_quota_mode"|WINDOW_PROOF|YaPB|^.*unknown command' "$log"
+    grep -v '^PRACTICE_CHALLENGE ' "$log" | grep -Ei '^(PRACTICE_|[A-Z_]+_STATUS |\[GoldSrcOps\] enabled=|TEAM_SPAWNS |map |players |COLD_CHECK|STALE_CHECK|ARM_CHECK|END_CHECK)|"sv_lan"|"yb_quota_mode"|WINDOW_PROOF|YaPB|^.*unknown command'
 done
 send quit
 wait "$pid"

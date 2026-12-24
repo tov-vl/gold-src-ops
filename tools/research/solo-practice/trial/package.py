@@ -77,6 +77,8 @@ def check_plugins(player, producer):
         if version:
             require({'nvault_process_version', 'nvault_process_commit', 'is_user_authorized'} <= names,
                     'Player identity or persistence gate missing')
+            require({'hash_string', 'get_systime', 'get_user_userid'} <= names,
+                    'Invitation primitives missing')
         else:
             require('goldsrcops_practice_gate_v1' in names and not any(n.startswith('nvault_') for n in names),
                     'Producer must consume the scoring gate')
@@ -86,6 +88,8 @@ def check_plugins(player, producer):
         require(len(image) == size, 'Truncated AMX image')
         for marker in ('test_practice_', 'gso_lab_readiness', 'FixtureAuth', 'PROBE_', '989898', '989899'):
             require(marker.encode() not in image and marker.encode('utf-32le') not in image, 'Fixture in plugin')
+        if version:
+            require('PRACTICE_CHALLENGE %s'.encode('utf-32le') in image, 'Missing invitation challenge')
         expected = 'goldsrcops_practice_arm' if version else 'goldsrcops_practice_events_v1'
         require((expected + '\0').encode('utf-32le') in image, 'Wrong profile')
 
@@ -95,8 +99,10 @@ def prepare(args, root):
     work.mkdir()
     out.mkdir()
     image = LAB['inputs'](args, work)
-    for name in ('build.sh', 'practice-trial.inc'):
-        shutil.copyfile(HERE / name, work / name)
+    shutil.copyfile(HERE / 'build.sh', work / 'build.sh')
+    # Hash the exact translation unit used by the private Steam acceptance.
+    policy = read(HERE / 'practice-trial.inc') + b'\n' + read(HERE.parent / 'invitation/admission.inc')
+    (work / 'practice-trial.inc').write_bytes(policy)
     log = run(image, work, [(out, '/export')], 'build.sh')
     require(log.count('Done.') == 4 and 'warning' not in log.lower(), 'AMXX build')
     player, producer = read(out / 'player.amxx'), read(out / 'producer.amxx')

@@ -26,7 +26,8 @@ def check(args, root, *, downloaded=None):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(body)
     work = root / 'engine'
-    for source in (HERE / 'trial.sh', rounds['HERE'] / 'host.sh', rounds['HERE'] / 'admin.sh',
+    for source in (HERE / 'trial.sh', HERE / 'invite.sh', HERE / 'invite-tests.inc',
+                   rounds['HERE'] / 'host.sh', rounds['HERE'] / 'admin.sh',
                    rounds['HERE'] / 'round-test.sma', rounds['HERE'] / 'adaptive.sh',
                    rounds['HERE'] / 'admin-test.sma', rounds['HERE'].parent / 'goldsrcops_adaptive_rounds.sma'):
         shutil.copyfile(source, work / source.name)

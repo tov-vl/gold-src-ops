@@ -9,6 +9,10 @@
 // This translation unit is never installed. Only two simulated connections
 // get identities. The actual YaPB slot remains a bot, even after reuse.
 new fixtureSerial[4], statsWrites, preferenceWrites;
+#if defined TEST_INVITATION
+    new bool:holdAuthorization;
+    #define is_user_authorized(%1) FixtureAuthorized(%1)
+#endif
 #define is_user_bot(%1) FixtureBot(%1)
 #define get_user_authid(%1,%2,%3) FixtureAuth(%1,%2,%3)
 #define nvault_set WriteThrough
@@ -16,6 +20,13 @@ new fixtureSerial[4], statsWrites, preferenceWrites;
 #undef nvault_set
 #undef get_user_authid
 #undef is_user_bot
+#if defined TEST_INVITATION
+    #undef is_user_authorized
+    bool:FixtureAuthorized(id)
+    {
+        return !holdAuthorization && bool:is_user_authorized(id);
+    }
+#endif
 
 new bool:handoff, bool:fall, bool:partial, bool:drill, bool:ownerCT, bool:voteRefused;
 new guest, oldBot, ownerSerial, oldBotSerial, deathsSeen, lateEvents, ordinaryEvents;
@@ -47,6 +58,9 @@ FixtureAuth(id, buffer[], len)
 {
     if (id > 0 && id < sizeof fixtureSerial && !FixtureBot(id))
     {
+#if defined GOLDSRCOPS_INVITATION
+        if (id == 1 && handoff) { return copy(buffer, len, "STEAM_1:1:989898"); }
+#endif
         return copy(buffer, len, id == 1 ? FIRST : SECOND);
     }
     return get_user_authid(id, buffer, len);
@@ -62,6 +76,9 @@ WriteThrough(vault, const key[], const value[])
 
 public plugin_cfg()
 {
+#if defined GOLDSRCOPS_INVITATION
+    register_srvcmd("test_practice_invitation", "TestInvitation");
+#endif
     register_srvcmd("test_practice_begin", "BeginProbe");
     register_srvcmd("test_practice_round", "StartOrdinary");
     register_srvcmd("test_practice_defuse", "StartDefuse");
@@ -234,6 +251,9 @@ public BeginProbe()
         Check(!practiceRequested && !get_pcvar_num(practiceSwitch), "accepted missing dependency");
     }
     JoinProbe(true, ownerCT ? TEAM_CT : TEAM_TERRORIST);
+#if defined GOLDSRCOPS_INVITATION
+    if (handoff) { holdAuthorization = true; }
+#endif
     ownerSerial = get_user_userid(1);
     firstSide = PracticeSide(1);
     g_map_kills[1] = 7;
@@ -247,6 +267,13 @@ public AwaitWelcome()
 {
     if (!g_welcomed[1]) { set_task(0.1, "AwaitWelcome"); return; }
     CloseMenus(1);
+#if defined GOLDSRCOPS_INVITATION
+    if (holdAuthorization)
+    {
+        set_task(4.0, "ReleaseAuthorization");
+        return;
+    }
+#endif
     if (!drill && !partial)
     {
         Check(!practiceRequested && !cycle, "unexpected drill");
@@ -279,6 +306,10 @@ public AwaitPractice()
     }
     Check(PracticePairCurrent() && !PracticeMayScore() && PracticeBotCount() == 1 && PracticeQuota() == 1
         && WallCount() == 4 && !get_cvar_num("goldsrcops_maps_enabled"), "live pair or walls");
+#if defined GOLDSRCOPS_INVITATION
+    Check(inviteSpent && !inviteSelector[0] && !inviteSalt[0] && !inviteDeadline && !inviteSerial
+        && PracticeWindowOpen(get_gametime() + 61.0), "consumed window interrupted active drill");
+#endif
     new level[32];
     get_mapname(level, charsmax(level));
     Check(PRACTICE_REACTION == 2.25 && !released, "initial protection changed");
@@ -436,6 +467,10 @@ public StartOrdinary()
     Check(PracticeSide(guest) == 3 - firstSide && get_user_userid(guest) == fixtureSerial[guest], "guest side or serial");
     set_task(0.1, "AwaitOrdinary");
 }
+
+#if defined GOLDSRCOPS_INVITATION
+    #include <invite-tests>
+#endif
 
 public AwaitOrdinary()
 {
