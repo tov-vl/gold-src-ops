@@ -56,7 +56,12 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   line above ammo overlapped pickup notices on 2/9 and 5/9 frames at
   the two tested resolutions. Layout G moves the score above and right
   of the timer. The bright Dust2 sky remains a contrast regression case.
-  Publication and production acceptance remain pending.
+  [GAME-13](player-interface-0.43.0.md#pending-release) published and
+  verified rc.1. Keep it off the host because the Adaptive Rounds
+  startup condition still pins the 0.42.0 plugin.
+- **GAME-14 - Paired installer.** Include the Adaptive Rounds checksum
+  table in the upgrade and rollback. Prepare 0.43.0-rc.2 from reviewed
+  main after CI. Publication and R3 acceptance of rc.2 remain pending.
 
 ### Discovery and outreach
 
