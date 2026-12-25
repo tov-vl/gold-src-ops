@@ -77,6 +77,9 @@ foreach ($key in $sections.en.Keys) {
         $value = $sections[$lang][$key]
         $formats[$lang] = @([regex]::Matches($value, '%(?:\.2f|d|s)') | ForEach-Object Value)
         if ([regex]::Replace($value, '%(?:\.2f|d|s)', '').Contains('%')) { throw "Unsupported format: $key" }
+        if ($key -eq 'GS_STREAK_STATS' -and ($formats[$lang] -join ',') -cne '%d,%d') {
+            throw "Current and best streaks require two integers: $lang/$key"
+        }
         if ($key -eq 'GS_RULES_HEAL' -and ($formats[$lang] -join ',') -cne '%d') {
             throw "Gameplay healing requires exactly one integer: $lang/$key"
         }

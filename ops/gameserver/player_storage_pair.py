@@ -17,6 +17,8 @@ DICTIONARY = AMXX + 'data/lang/goldsrcops-player-menu.txt'
 DICTIONARY_SOURCE = 'samples/amxmodx-weapon-selection/goldsrcops-player-menu.txt'
 STABLE_040 = 'c0be1894d1a0f305fde06c6b30a90b0efe37a5b1859165712a167a9b4a3f5039'
 STABLE_041 = '224a2ac196222fc8096833382b0c828cdfc3067cef11e88527f2d173448798b8'
+STABLE_042 = 'a15b8f46ece441e39d0840667dd81ff67246825b6556c8a4c5e48c25c32d3946'
+MENU_043 = '509cbde59d0129e44df72ed708fdb32da9fcfed2520dc205689697e49b2c0646'
 GUARD_042 = '85e9fa85b7456f3392727687ccf93dfaf50c82e0550339a3fb27ec2faffea63b'
 # Original pilot overlay pin from the signed 0.40.0 manifest. Later
 # predecessors identify the paired module, not the original stock binary.
@@ -139,12 +141,14 @@ def payload(directory, rows, paths):
 def refresh_versions(previous_hash):
     if previous_hash == STABLE_040:
         return '0.40.0', '0.41.0'
-    require(previous_hash == STABLE_041, 'Unknown paired predecessor.')
-    return '0.41.0', '0.42.0'
+    if previous_hash == STABLE_041:
+        return '0.41.0', '0.42.0'
+    require(previous_hash == STABLE_042, 'Unknown paired predecessor.')
+    return '0.42.0', '0.43.0'
 
 
 def package(item, paired, *, version='0.40.0'):
-    require(version == '0.40.0' or (paired and version in ('0.41.0', '0.42.0')))
+    require(version == '0.40.0' or (paired and version in ('0.41.0', '0.42.0', '0.43.0')))
     require(set(item) == {'directory', 'sha256'})
     directory = Path(item['directory'])
     raw = read(directory / 'manifest.json')
@@ -200,6 +204,10 @@ def verify_refresh(previous_manifest, candidate_manifest, old, new):
     require(previous_manifest['nativeManifest'] == candidate_manifest['nativeManifest']
             and all(old[key] == new[key] for key in (CONFIG, LOADER, MODULE))
             and old[PLUGIN] != new[PLUGIN], 'Refresh must preserve nVault, its proof, config and loader.')
+    if candidate_manifest['addonVersion'] == '0.43.0':
+        require(previous_manifest['addonVersion'] == '0.42.0' and digest(new[DICTIONARY]) == MENU_043
+                and old[DICTIONARY] != new[DICTIONARY], 'Expected the reviewed 0.43.0 dictionary after 0.42.0.')
+        return
     if candidate_manifest['addonVersion'] == '0.42.0':
         require(previous_manifest['addonVersion'] == '0.41.0' and old[DICTIONARY] == new[DICTIONARY],
                 'The scoring update must preserve the 0.41.0 dictionary.')

@@ -1,5 +1,7 @@
 [
   [
+    "PlayerUiTests.test_ui_and_reopen",
+    "PlayerUiTests.test_ui_refuses_wrong_pair_before_stop",
     "ScoringTests.test_scoring_and_reopen",
     "ScoringTests.test_scoring_refuses_skipping_the_welcome_release",
     "ScoringTests.test_scoring_refuses_dictionary_drift_and_wrong_predecessor",
@@ -23,6 +25,7 @@
     "PairTests.test_packages_and_frozen_baseline_reject_corruption"
   ],
   [
+    "PlayerUiTests.test_ui_rollback_restores_both_files",
     "ScoringTests.test_scoring_rollback",
     "ScoringTests.test_scoring_refuses_paired_module_as_original_overlay",
     "RefreshTests.test_refresh_rollback_both_payloads",

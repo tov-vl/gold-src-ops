@@ -118,7 +118,8 @@ def fixture_hook():
         refresh = (root / 'paired-refresh').exists()
         versions = ('0.39.0', '0.40.0')
         if refresh:
-            versions = {'practice-lab': ('0.42.0', '0.42.0'), '0.41.0': ('0.40.0', '0.41.0'), '0.42.0': ('0.41.0', '0.42.0')}[
+            versions = {'practice-lab': ('0.42.0', '0.42.0'), '0.41.0': ('0.40.0', '0.41.0'),
+                        '0.42.0': ('0.41.0', '0.42.0'), '0.43.0': ('0.42.0', '0.43.0')}[
                 (root / 'paired-refresh').read_text()]
         result.update(manifestSha256=manifest, addonVersion=versions[int(candidate)],
                       storageHealthy=True, processContract=1 if refresh or candidate else 0)
@@ -419,6 +420,11 @@ class RefreshFixture(InstallationFixture):
         if version == '0.41.0':
             self.new[p.DICTIONARY] = (self.old[p.DICTIONARY].replace(b'[ru]', b'GS_WELCOME_SOLO = first\n[ru]')
                                       + b'GS_WELCOME_SOLO = solo\n')
+        if version == '0.43.0':
+            self.new[p.DICTIONARY] = b'[en]\nGS_RULES_ROUND_WIN = next\n[ru]\nGS_RULES_ROUND_WIN = round\n'
+            pin = patch.object(p, 'MENU_043', p.digest(self.new[p.DICTIONARY]))
+            pin.start()
+            self.addCleanup(pin.stop)
         directory = self.root / ('refresh-' + version)
         for name, raw in self.new.items():
             put(directory / name, raw)
@@ -535,6 +541,29 @@ class ScoringTests(RefreshFixture):
         with patch.object(p, 'STOCK_MODULE', p.digest(self.old[p.MODULE])):
             self.refresh()
             self.assertEqual('refused', self.execute())
+        self.assertFalse(self.host.calls)
+
+
+class PlayerUiTests(RefreshFixture):
+    def prepare_refresh(self):
+        super().prepare_refresh()
+        self.add_refresh('STABLE_041', '0.42.0')
+        self.add_refresh('STABLE_042', '0.43.0')
+        stock = patch.object(p, 'STOCK_MODULE', self.overlay_hash)
+        stock.start()
+        self.addCleanup(stock.stop)
+
+    def test_ui_and_reopen(self):
+        self.verify_install(False)
+
+    def test_ui_rollback_restores_both_files(self):
+        self.verify_install(True)
+
+    def test_ui_refuses_wrong_pair_before_stop(self):
+        for key in ('STABLE_042', 'MENU_043'):
+            with self.subTest(key=key), patch.object(p, key, '0' * 64), self.assertRaises(ValueError):
+                self.execute()
+        self.assertFalse(self.journal.pending.exists())
         self.assertFalse(self.host.calls)
 
 

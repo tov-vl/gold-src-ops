@@ -15,6 +15,19 @@ the native and fixture source identities against the checkout, retains native
 source/licenses, and selects the fixture's exact compiled addon. Its output has
 purpose `paired-player-storage`, package schema 1 and process contract 1.
 
+### Prepare a refresh from 0.42.0 to 0.43.0
+
+Use `--from-paired-042 --previous <stable-pair> --fixtures <verified-fixtures>
+--output <fresh-directory>` with the signed 0.42.0 ZIP's `pair/` directory.
+The [player interface release](player-interface-0.43.0.md) replaces the
+plugin and its RU/EN dictionary together. Require the exact predecessor
+manifest, the reviewed dictionary digest and the unchanged module, native
+proof, loader and configuration. Use plan and receipt schema 3. Preserve
+both installed guards, the original pilot overlay pin and live player data.
+Four backup baseline rows change for the plugin, dictionary, receipt and
+persistent marker. Restore all four on rollback. Check 0.42.0 before the
+transition and after rollback, and 0.43.0 at both candidate starts.
+
 ### Refresh the accepted pair to 0.42.0
 
 Use `--from-paired-041 --previous <stable-pair> --fixtures <verified-fixtures>
@@ -22,7 +35,7 @@ Use `--from-paired-041 --previous <stable-pair> --fixtures <verified-fixtures>
 and the accepted main build. This [scoring fix](round-scoring-0.42.0.md)
 changes only the plugin in the five-file payload. The assembler verifies the
 embedded version and rejects a different dictionary, module, native proof,
-configuration or loader. The two paired options are mutually exclusive.
+configuration or loader. The paired options are mutually exclusive.
 
 Use operation plan schema 3 without `previousModule` and receipt schema 3.
 The 0.41.0 manifest points to an already paired module. The pilot overlay
@@ -172,7 +185,7 @@ an unchecked dependency at another path.
   existing approved owner transport and independent copy/reopen checks.
 - Runtime success binds `manifestSha256`, `addonVersion`, `storageHealthy`
   and `processContract`, checking the selected 0.39.0/stock, 0.40.0/contract-1,
-  0.41.0/contract-1 or 0.42.0/contract-1
+  0.41.0/contract-1, 0.42.0/contract-1 or 0.43.0/contract-1
   runtime without writing game state.
 
 No permissive production hook or provider credential is shipped. The exact

@@ -185,6 +185,11 @@ guest choice, interrupted feedback and re-enabling on the same map.
 To run the [host](tests/host-test.sma) and [retreat](tests/retreat-test.sma) fixtures, set `$playerStorage`
 to a local copy of the [0.42.0 pair ZIP](../../../docs/round-scoring-0.42.0.md).
 The runner pins its SHA-256 and reads only the nVault module and dictionary.
+When using that pair, also cache the [rc.2 player source](https://raw.githubusercontent.com/tov-vl/gold-src-ops/79e4d41b1d8960cf524575db49bf265f5248472a/samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
+as `goldsrcops_weapon_selection.sma` in the same asset cache. The release
+builder downloads it automatically. Both paths verify the source digest
+before staging it with the signed dictionary. Do not mix this practice
+package with the 0.43.0 player addon.
 
 ```powershell
 python -I -B tools/research/solo-practice/tests/run.py --cache $cache --steam-client $steamClient --player-storage $playerStorage

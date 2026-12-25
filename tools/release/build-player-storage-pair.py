@@ -73,6 +73,8 @@ def main():
                          help='Reuse the signed 0.40.0 module and native proof for 0.41.0.')
     refresh.add_argument('--from-paired-041', dest='predecessor', action='store_const', const='0.41.0',
                          help='Reuse the signed 0.41.0 pair except for the scoring plugin.')
+    refresh.add_argument('--from-paired-042', dest='predecessor', action='store_const', const='0.42.0',
+                         help='Refresh the player plugin and menu dictionary from signed 0.42.0.')
     parser.add_argument('--previous-module', type=Path)
     parser.add_argument('--native-package', type=Path)
     parser.add_argument('--fixtures', type=Path, required=True)

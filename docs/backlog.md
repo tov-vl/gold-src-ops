@@ -49,6 +49,14 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   a bomb map uses a 0.8 s pause and 2 s freeze. For PLAY-1, refresh the
   private preflight baseline and check P03-P05 with both players. Record
   the camera, win message, return of control and time to contact.
+- **GAME-3 through GAME-12 - [Player interface 0.43.0](player-interface-0.43.0.md).**
+  Prepare the compact HUD, score-first /profile and updated RU/EN /rules
+  for a paired refresh from 0.42.0. Client Lab recognized ten saved
+  rules frames across the previous and updated versions. The earlier
+  line above ammo overlapped pickup notices on 2/9 and 5/9 frames at
+  the two tested resolutions. Layout G moves the score above and right
+  of the timer. The bright Dust2 sky remains a contrast regression case.
+  Publication and production acceptance remain pending.
 
 ### Discovery and outreach
 

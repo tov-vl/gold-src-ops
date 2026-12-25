@@ -15,6 +15,12 @@ ENGINE = runpy.run_path(str(HERE.parents[2] / 'smoke' / 'engine-ci.py'))
 
 # Stable player storage 0.42.0 and its byte-identical rc.1 (docs/round-scoring-0.42.0.md).
 STORAGE_SHA256 = '7fc2a0310e6e01ce710312f1b3508e6dc0a9b21cdc7a1ee8ec604c595208d6b6'
+# rc.2 is compiled against its own source and the matching signed dictionary.
+PLAYER_SOURCE = dict(name='goldsrcops_weapon_selection.sma',
+                     url='https://raw.githubusercontent.com/tov-vl/gold-src-ops/'
+                         '79e4d41b1d8960cf524575db49bf265f5248472a/samples/amxmodx-weapon-selection/'
+                         'goldsrcops_weapon_selection.sma',
+                     sha256='d1b674b7e5acea84a16e1d6f19f6e541e5fac9ed96d474573a1194e7d933e8b0')
 
 
 def stage_engine(cache, steam_client, work, player_storage):
@@ -42,8 +48,12 @@ def stage_engine(cache, steam_client, work, player_storage):
                 (work / Path(entry).name).write_bytes(archive.read('pair/cstrike/addons/amxmodx/' + entry))
         suites.extend(('PRACTICE_HOST_TEST', 'PRACTICE_RETREAT'))
     storage = HERE.parents[3] / 'samples' / 'amxmodx-weapon-selection'
+    player = storage / PLAYER_SOURCE['name']
+    if player_storage is not None:
+        player = cache / PLAYER_SOURCE['name']
+        ENGINE['verify'](player, PLAYER_SOURCE['sha256'])
     for source in (HERE / 'retreat-test.sma', HERE.parent / 'integration' / 'practice-opponent.inc',
-                   HERE / 'host-test.sma', storage / 'goldsrcops_weapon_selection.sma',
+                   HERE / 'host-test.sma', player,
                    storage / 'goldsrcops-process-storage.inc', HERE.parent / 'controller' / 'practice-host.inc',
                    HERE.parent / 'controller' / 'practice-round.inc', HERE.parent / 'controller' / 'practice-runtime.inc',
                    HERE / 'runtime.sh', HERE / 'guidance-test.sma', HERE / 'controller-test.sma',

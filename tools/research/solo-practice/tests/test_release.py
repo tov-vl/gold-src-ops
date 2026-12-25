@@ -59,6 +59,13 @@ class ReleaseTests(unittest.TestCase):
             RELEASE['main']()
         self.assertEqual(self.archive.read_bytes(), b'changed')
 
+    def test_cached_player_source_cannot_follow_the_stock_addon(self):
+        source = RELEASE['LAB']['SUITE']['PLAYER_SOURCE']
+        self.assertIn('/79e4d41b1d8960cf524575db49bf265f5248472a/', source['url'])
+        (self.root / source['name']).write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            RELEASE['ENGINE']['download'](source, self.root)
+
     def test_changed_cached_dependency_fails_closed(self):
         lock = RELEASE['ENGINE']['LOCK']
         first = json.loads(lock.read_bytes())['assets'][0]

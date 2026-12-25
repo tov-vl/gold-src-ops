@@ -44,7 +44,6 @@ new g_help_line_count;
 new g_maps_calls;
 new g_timeleft_calls;
 new g_hud_messages;
-new g_hud_parts;
 new g_last_hud[256];
 new Float:g_last_hold;
 new bool:g_periodic_checks;
@@ -55,38 +54,29 @@ new Float:g_previous_frame_hold;
 FixtureHudParameters(red, green, blue, Float:x, Float:y, effects, Float:fxtime, Float:hold, Float:fadein, Float:fadeout)
 {
     CheckMenu(hold == 1.5 && fadein == 0.0 && fadeout == 0.0 && effects == 0, "director frame has bounded expiry with no fades");
-    CheckMenu(x == 0.02 && y == (g_hud_parts % 2 == 0 ? 0.14 : 0.21), "statistics and rank occupy separate positions above the menu");
+    CheckMenu(red == 210 && green == 225 && blue == 210 && x == 0.58 && y == 0.90,
+        "compact map score stays above and right of the timer");
     g_last_hold = hold;
     set_dhudmessage(red, green, blue, x, y, effects, fxtime, hold, fadein, fadeout);
 }
 FixtureHud(id, const message[], any:...)
 {
     CheckMenu(id == g_client, "director HUD remains private");
-    new part[256];
-    vformat(part, charsmax(part), message, 3);
-    CheckMenu(strlen(part) < 128 && contain(part, "ML_NOTFOUND") < 0, "each translated director message fits without truncation");
-    if (g_hud_parts++ % 2 == 0)
+    vformat(g_last_hud, charsmax(g_last_hud), message, 3);
+    CheckMenu(strlen(g_last_hud) <= 14 && contain(g_last_hud, "^n") < 0, "bounded single-line score");
+    if (g_periodic_checks)
     {
-        if (g_periodic_checks)
+        new Float:now = get_gametime();
+        if (g_periodic_samples[0] + g_periodic_samples[1] > 0)
         {
-            new Float:now = get_gametime();
-            if (g_periodic_samples[0] + g_periodic_samples[1] > 0)
-            {
-                CheckMenu(now + 0.25 < g_previous_frame_time + g_previous_frame_hold, "periodic frame arrives with a quarter-second delivery margin");
-            }
-            g_previous_frame_time = now;
-            g_previous_frame_hold = g_last_hold;
-            g_periodic_samples[PlayerLanguage(id)]++;
+            CheckMenu(now + 0.25 < g_previous_frame_time + g_previous_frame_hold, "periodic frame arrives with a quarter-second delivery margin");
         }
-        copy(g_last_hud, charsmax(g_last_hud), part);
+        g_previous_frame_time = now;
+        g_previous_frame_hold = g_last_hold;
+        g_periodic_samples[PlayerLanguage(id)]++;
     }
-    else
-    {
-        add(g_last_hud, charsmax(g_last_hud), "^n");
-        add(g_last_hud, charsmax(g_last_hud), part);
-        g_hud_messages++;
-    }
-    return show_dhudmessage(id, "%s", part);
+    g_hud_messages++;
+    return show_dhudmessage(id, "%s", g_last_hud);
 }
 
 
@@ -530,7 +520,7 @@ RunRespawnRulesChecks(id)
     new respawn = get_cvar_pointer("mp_forcerespawn"), protection = get_cvar_pointer("mp_respawn_immunitytime");
     new unset = get_cvar_pointer("mp_respawn_immunity_force_unset");
     new Float:old_respawn = get_pcvar_float(respawn), Float:old_protection = get_pcvar_float(protection), Float:old_unset = get_pcvar_float(unset);
-    new expected[192], time[16], motds = g_motd_count;
+    new expected[192], time[16], motds = g_motd_count, round_hint[128], adaptive[768];
     new const Float:durations[] = { -1.0, 0.0, 0.001, 1.0, 2.5, 3600.0, 3601.0, 2147483647.0 };
     new const states[] = { -1, -1, 1, 1, 1, 1, 0, 0 };
     new const times[][] = { "", "", "&lt;0.01", "1.00", "2.50", "3600.00", "", "" };
@@ -541,6 +531,7 @@ RunRespawnRulesChecks(id)
     for (new language = 0; language < 2; language++)
     {
         g_language_override[id] = language + 1;
+        formatex(round_hint, charsmax(round_hint), "%L", PLAYER_LANGUAGES[language], "GS_RULES_ROUND_WIN");
         for (new duration = 0; duration < sizeof durations; duration++)
         {
             new protection_index = (duration + 3) % sizeof durations;
@@ -555,6 +546,12 @@ RunRespawnRulesChecks(id)
                 formatex(expected, charsmax(expected), "%L", PLAYER_LANGUAGES[language],
                     states[duration] == 1 ? "GS_RULES_RESPAWN" : states[duration] == -1 ? "GS_RULES_RESPAWN_OFF" : "GS_RULES_RESPAWN_UNKNOWN", times[duration]);
                 CheckMenu(FindUtf8Bytes(g_motd_text, expected) >= 0, "respawn duration disabled and unavailable states are complete");
+                CheckMenu(FindUtf8Bytes(g_motd_text, round_hint) < 0, "standalone addon makes no round deferral claim");
+                AppendRespawnRules(adaptive, charsmax(adaptive), language, true);
+                CheckMenu(FindUtf8Bytes(adaptive, expected) >= 0
+                    && (FindUtf8Bytes(adaptive, round_hint) >= 0) == (states[duration] == 1),
+                    "only an enabled combat respawn can explain the separate round transition");
+                CheckMenu(strlen(g_motd_text) + strlen(round_hint) + 1 < charsmax(g_motd_text), "round hint fits the complete rules");
                 formatex(expected, charsmax(expected), "%L", PLAYER_LANGUAGES[language],
                     states[protection_index] == 1 ? "GS_RULES_PROTECTION" : states[protection_index] == -1 ? "GS_RULES_PROTECTION_OFF" : "GS_RULES_PROTECTION_UNKNOWN", times[protection_index]);
                 CheckMenu(FindUtf8Bytes(g_motd_text, expected) >= 0, "protection follows bounded live duration including sub-centisecond values");
@@ -792,33 +789,29 @@ RunHudChecks(id)
     menu_cancel(id);
     show_menu(id, 0, "");
     RunMenuCloseChecks(id);
-    g_map_kills[id] = STATS_COUNTER_LIMIT;
-    g_map_deaths[id] = STATS_COUNTER_LIMIT;
+    new const scores[][] = { {0, 0}, {12, 4}, {999, 1000}, {1000, 999}, {STATS_COUNTER_LIMIT, STATS_COUNTER_LIMIT} };
+    new const expected[][] = { "K 0  D 0", "K 12  D 4", "K 999  D 999+", "K 999+  D 999", "K 999+  D 999+" };
     g_kill_streak[id] = STATS_COUNTER_LIMIT;
     for (new language = 0; language < 2; language++)
     {
         g_language_override[id] = language + 1;
         g_saved_ready[id] = true;
         g_saved_kills[id] = 24;
-        new expected[256], rank_text[160], current[32], next[32];
-        formatex(current, charsmax(current), "%L", PLAYER_LANGUAGES[language], RANK_KEYS[0]);
-        formatex(next, charsmax(next), "%L", PLAYER_LANGUAGES[language], RANK_KEYS[1]);
-        formatex(rank_text, charsmax(rank_text), "%L", PLAYER_LANGUAGES[language], "GS_HUD_RANK_PROGRESS", current, 1, next);
-        formatex(expected, charsmax(expected), "%L^n%L^n%s", PLAYER_LANGUAGES[language], "GS_HUD_MAP",
-            STATS_COUNTER_LIMIT, STATS_COUNTER_LIMIT, PLAYER_LANGUAGES[language], "GS_HUD_STREAK", STATS_COUNTER_LIMIT, rank_text);
-        new messages = g_hud_messages;
-        UpdatePlayerHuds();
-        CheckMenu(g_hud_messages == messages + 1 && SameUtf8Bytes(g_last_hud, expected) && g_hud_visible[id], "bounded RU/EN map totals and saved rank progress");
-        CheckMenu(strlen(g_last_hud) < 256 && contain(g_last_hud, "ML_NOTFOUND") < 0, "HUD formatting bounded");
-        g_saved_kills[id] = STATS_COUNTER_LIMIT;
-        UpdatePlayerHuds();
-        formatex(current, charsmax(current), "%L", PLAYER_LANGUAGES[language], RANK_KEYS[4]);
-        formatex(rank_text, charsmax(rank_text), "%L", PLAYER_LANGUAGES[language], "GS_HUD_RANK_HIGHEST", current);
-        CheckMenu(contain(g_last_hud, rank_text) >= 0, "highest rank has no invalid next tier");
+        new messages;
+        for (new sample = 0; sample < sizeof scores; sample++)
+        {
+            g_map_kills[id] = scores[sample][0];
+            g_map_deaths[id] = scores[sample][1];
+            messages = g_hud_messages;
+            UpdatePlayerHuds();
+            CheckMenu(g_hud_messages == messages + 1 && g_hud_visible[id] && equal(g_last_hud, expected[sample]),
+                "one map score with independent caps in both languages");
+            CheckMenu(g_map_kills[id] == scores[sample][0] && g_map_deaths[id] == scores[sample][1],
+                "display caps never truncate the exact profile counters");
+        }
         g_saved_ready[id] = false;
         UpdatePlayerHuds();
-        formatex(rank_text, charsmax(rank_text), "%L", PLAYER_LANGUAGES[language], "GS_HUD_RANK_UNAVAILABLE");
-        CheckMenu(contain(g_last_hud, rank_text) >= 0, "unavailable saved rank is not invented from map score");
+        CheckMenu(equal(g_last_hud, "K 999+  D 999+") == 1, "map score does not depend on saved rank");
         OpenPlayerSettings(id);
         CheckMenu(g_hud_visible[id], "opening settings preserves the current HUD frame");
         messages = g_hud_messages;
