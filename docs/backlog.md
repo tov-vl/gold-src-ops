@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-23 at [main 7155cd3](https://github.com/tov-vl/gold-src-ops/tree/7155cd3fc34732e84c790be7fff747a68598500e).
+Reviewed on 2026-12-25 at [main 20282b5](https://github.com/tov-vl/gold-src-ops/tree/20282b500a43b0cf5c45f3309600770497b85d36).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -49,19 +49,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   a bomb map uses a 0.8 s pause and 2 s freeze. For PLAY-1, refresh the
   private preflight baseline and check P03-P05 with both players. Record
   the camera, win message, return of control and time to contact.
-- **GAME-3 through GAME-12 - [Player interface 0.43.0](player-interface-0.43.0.md).**
-  Prepare the compact HUD, score-first /profile and updated RU/EN /rules
-  for a paired refresh from 0.42.0. Client Lab recognized ten saved
-  rules frames across the previous and updated versions. The earlier
-  line above ammo overlapped pickup notices on 2/9 and 5/9 frames at
-  the two tested resolutions. Layout G moves the score above and right
-  of the timer. The bright Dust2 sky remains a contrast regression case.
-  [GAME-13](player-interface-0.43.0.md#pending-release) published and
-  verified rc.1. Keep it off the host because the Adaptive Rounds
-  startup condition still pins the 0.42.0 plugin.
-- **GAME-14 - Paired installer.** Include the Adaptive Rounds checksum
-  table in the upgrade and rollback. Prepare 0.43.0-rc.2 from reviewed
-  main after CI. Publication and R3 acceptance of rc.2 remain pending.
+- **GAME-3 through GAME-18 - [Player interface 0.43.0 released](player-interface-0.43.0.md).**
+  The compact HUD, score-first `/profile` and RU/EN `/rules` passed
+  [server acceptance](player-interface-0.43.0.md#production-acceptance).
+  During PLAY-1, check whether players can read the counters against
+  the bright Dust2 sky and find the exact score in `/profile`.
 
 ### Discovery and outreach
 
@@ -165,8 +157,9 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   connection reached ordinary play. A separate mismatched invitation
   stayed closed. Two independent people still need to exercise handoff.
 - **BOT-65 - [Paired rc.2 inputs](solo-practice-installer.md#build-and-verify-the-host-package).**
-  Verify both downloaded archives from the merged revision before signing.
-  The rc.1 host package admits an uninvited player. Exclude it from this trial.
+  Solo Practice rc.2 depends on the previous player addon and dictionary.
+  Build and verify a compatible pair for 0.43.0 before considering
+  installation. Exclude rc.1 because it admits an uninvited player.
 - **Public practice - on hold.** Record the remaining answers or
   applicable rules before installation. Silence grants no permission.
   Repeat preflight immediately before requesting R3 approval for the
