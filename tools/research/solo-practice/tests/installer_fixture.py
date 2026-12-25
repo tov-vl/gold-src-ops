@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[4]
 fixture = runpy.run_path(str(ROOT / 'tools/smoke/paired-addon-upgrade.py'))
 p, u, put = (fixture[key] for key in ('p', 'u', 'put'))
 PACKAGE = Path('/tmp/private-package')
-STABLE = 'a15b8f46ece441e39d0840667dd81ff67246825b6556c8a4c5e48c25c32d3946'
+STABLE = '5d4502abd2feec790bdc5c1672367910ccd12620267b94689a6b33523778b806'
 EVENTS = p.AMXX + 'plugins/goldsrcops_game_events.amxx'
 LOADER = 'cstrike/addons/metamod/plugins.ini'
 LANG = p.AMXX + 'data/lang/goldsrcops-practice.txt'
@@ -41,7 +41,7 @@ def verify_package():
 
 class PracticeHost(fixture['FixtureHost']):
     def versions(self):
-        return '0.42.0', '0.42.0'
+        return '0.43.0', '0.43.0'
 
     def revalidate(self):
         verify_package()
@@ -89,7 +89,7 @@ class PracticeTests(fixture['InstallationFixture']):
     def prepare_refresh(self):
         self.pins = verify_package()
         self.previous = dict(directory=str(PACKAGE / 'pair'), sha256=STABLE)
-        _, self.old = p.package(self.previous, True, version='0.42.0')
+        _, self.old = p.package(self.previous, True, version='0.43.0')
         p.require(self.old[p.PLUGIN] == checked(PACKAGE / 'baseline.player'))
         self.candidate = dict(directory=str(PACKAGE), sha256=os.environ['PRACTICE_PIN'])
         self.new = {**self.old, p.PLUGIN: checked(PACKAGE / 'ready.player')}
@@ -101,7 +101,7 @@ class PracticeTests(fixture['InstallationFixture']):
         p.require(self.new[LOADER] == self.old[LOADER] + b'linux addons/yapb/bin/yapb.so\n')
         p.require(self.new[EVENTS] != self.old[EVENTS] and self.new[p.PLUGIN] != self.old[p.PLUGIN])
         p.require({'nvault_process_version', 'nvault_process_commit'} <=
-                  p.native_names(self.new[p.PLUGIN], expected_version='0.42.0'))
+                  p.native_names(self.new[p.PLUGIN], expected_version='0.43.0'))
         p.require(not any(n.startswith('nvault_') for n in p.native_names(self.new[EVENTS])))
         self.assets = {'cstrike/' + k: v for k, v in self.pins.items() if k.startswith('addons/yapb/')}
         self.assets[LANG] = self.pins['dictionary']
@@ -156,6 +156,8 @@ class PracticeTests(fixture['InstallationFixture']):
         h.persistent_guard, h.installed_backup_guard = self.persistent_guard, self.installed_backup_guard
         h.active, h.generation, h.calls = True, 1, []
         h.before, h.after, h.metadata = self.before, self.after, {}
+        h.rounds = p.rounds_changes(self.before, self.server, self.config, self.previous['sha256'], self.old, self.new)
+        self.assertEqual(h.rounds, ())
         h.refresh, h.stock_hash, h.stage, h.assets = True, p.STOCK_MODULE, stage, self.assets
         h.frozen = {x: p.digest(checked(x)) for x in (self.overlay, overlay, self.installed_backup_guard)}
         h.changes = [(self.server / k, self.old[k], self.new[k]) for k in (p.PLUGIN, EVENTS, LOADER)]

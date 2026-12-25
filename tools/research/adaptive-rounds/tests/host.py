@@ -43,9 +43,9 @@ def prepare(args, work):
     with zipfile.ZipFile(args.player_storage) as pair:
         for name in ('plugins/goldsrcops_weapon_selection.amxx', 'configs/plugins/goldsrcops-weapon-selection.cfg'):
             (work / Path(name).name).write_bytes(pair.read('pair/cstrike/addons/amxmodx/' + name))
-    require(digest((work / 'goldsrcops_weapon_selection.amxx').read_bytes()) == package.WEAPONS
+    require(digest((work / 'goldsrcops_weapon_selection.amxx').read_bytes()) == package.PRACTICE_BASE_WEAPONS
             and digest((work / 'nvault_amxx_i386.so').read_bytes()) == package.NVAULT,
-            'Host installer pins disagree with the stock pair')
+            'Expected the 0.43.0 stock pair')
     spawns, _ = team.verify(args.team_spawns.read_bytes(), fixture['SPAWNS'])
     (work / team.PLUGIN).write_bytes(spawns)
     for path in (LAB / 'stage.sh', LAB / 'console.sh', HERE / 'host.sh',

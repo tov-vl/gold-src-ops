@@ -158,8 +158,16 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   stayed closed. Two independent people still need to exercise handoff.
 - **BOT-65 - [Paired rc.2 inputs](solo-practice-installer.md#build-and-verify-the-host-package).**
   Solo Practice rc.2 depends on the previous player addon and dictionary.
-  Build and verify a compatible pair for 0.43.0 before considering
-  installation. Exclude rc.1 because it admits an uninvited player.
+  Exclude rc.1 because it admits an uninvited player.
+- **BOT-68 - [Local 0.43.0 pair](solo-practice-installer.md#bot-68-local-0430-pair).**
+  Synthetic clients exercised single-use admission, storage isolation,
+  Adaptive Rounds and rollback on Train and Dust2. The local rc.3 builds
+  remain unsigned.
+- **BOT-69 to BOT-71 - [Steam rejoin and telemetry](solo-practice-trial.md#bot-69-and-bot-70).**
+  Train and Dust2 preserved the score and refused a second drill.
+  The Dust2 repeat matched a single event to an ordinary timeout after
+  rejoin. The offline check now requires both server and A2S evidence.
+  Verify the paired artifacts from main before signing rc.3.
 - **Public practice - on hold.** Record the remaining answers or
   applicable rules before installation. Silence grants no permission.
   Repeat preflight immediately before requesting R3 approval for the

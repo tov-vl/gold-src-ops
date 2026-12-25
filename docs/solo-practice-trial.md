@@ -290,3 +290,35 @@ drill have independent deadlines. Do not retain the selector or Steam ID.
 The [paired rc.2 build](solo-practice-installer.md#build-and-verify-the-host-package)
 carries this player module. These checks cover neither a public installation
 nor handoff between two real players. Keep the public switch off.
+
+### BOT-69 and BOT-70
+
+The [local rc.3 pair](solo-practice-installer.md#bot-68-local-0430-pair)
+used Player Storage 0.43.0. On each map one invited Steam account launched
+twice with OpenGL. The first visit started one drill with one labeled bot.
+After the bot killed the visitor, movement resumed on the same team with
+no bot and the HUD still showed zero kills and deaths. The observer opened
+the English `/profile` on Train and Russian `/rules` on Dust2. On returning
+to the empty server the same account spawned normally with scoring enabled.
+Both vaults retained the original two statistics and six preference records
+including timestamps. Connection metadata was checked separately.
+
+| Private trial | Death to ordinary spawn | Telemetry at shutdown |
+| --- | --- | --- |
+| BOT-69 Train | 0.7643 s | Empty queue |
+| BOT-69 Dust2 | 0.7823 s | Failed the empty-queue check. One record was lost with the disposable container. |
+| BOT-70 Dust2 | 0.7352 s | One verified ordinary `round.ended` after rejoin |
+
+All three runs had zero emissions during practice and at the rejoin check.
+In the repeat, the client's completion receipt preceded the ordinary timeout
+by about 41 seconds. The server still counted the connection. The saved
+event and the engine's `ROUND_TARGET_SAVED` decision matched to the second.
+Independent A2S samples before and after the event showed one human and
+zero bots. An initial INFO timeout fell outside this interval. A connection
+count alone does not establish active play. The first Dust2 record remains
+unclassified.
+
+The [offline regression](../tools/research/solo-practice/README.md#bot-71---review-a-dust2-timeout)
+covers this specific return window. These checks end at the local producer
+queue. They do not prove downstream delivery, a two-person handoff or a
+public installation.

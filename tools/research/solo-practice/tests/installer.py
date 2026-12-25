@@ -71,7 +71,7 @@ def test(args, root, pin, *, host=False):
     digest = hashlib.sha256(''.join(f.name + sha(f) for f in libs).encode()).hexdigest()
     require(digest == '440074dd705aeba174667946d82920570446b57a775a041392d0abcd8a8b02fe', 'Changed i386 runtime')
     proof = root / 'probe-inputs/manifest.json'
-    require(sha(proof) == '768cd99faaf0cfd43d8d5bbeea1336ced26db42cd61eda507eee15c0612dafc1', 'Unexpected probe')
+    require(sha(proof) == 'd7af40394c154fa11ce81637a9af4df3e52ea275fd7c05a80e20d01aaede639c', 'Unexpected probe')
     for name, value in json.loads(proof.read_bytes())['payload'].items():
         require(sha(proof.parent / name) == value, 'Changed native reader')
     for f in [root / 'tooling/jq', root / 'runtime32/ld-linux.so.2', *proof.parent.glob('player-storage-*')]:

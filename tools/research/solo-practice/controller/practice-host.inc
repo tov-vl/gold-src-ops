@@ -16,7 +16,7 @@
 new bool:practiceBound;
 new practiceSuppressed;
 
-// Bind the single DeathMsg registration of player storage 0.42.0. Refuse a
+// Bind the single DeathMsg registration of player storage 0.43.0. Refuse a
 // changed registration instead of accidentally admitting a second score path.
 PracticeStorageEvent(const event[], const callback[], const flags[])
 {

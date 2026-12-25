@@ -33,8 +33,7 @@ def validate_info(row, level):
         require(name and all(details[k] == v for k, v in decoded.items()), 'packet counters')
 
 
-def review(lines, controller, level, mode):
-    require(mode in ('control', 'live'), 'unknown mode')
+def read_samples(lines, level):
     require(2 < len(lines) <= 301, 'bad observation count')
     header, *rows = [json.loads(line, object_pairs_hook=unique) for line in lines]
     require(header == dict(observer='udp', isolated=True, separate=True)
@@ -48,6 +47,12 @@ def review(lines, controller, level, mode):
             listing = row['players']
             require(type(listing['entries']) is int and type(listing['labeled']) is int
                     and 0 <= listing['labeled'] <= listing['entries'] <= 32, 'bad listing')
+    return rows
+
+
+def review(lines, controller, level, mode):
+    require(mode in ('control', 'live'), 'unknown mode')
+    rows = read_samples(lines, level)
     require(controller[-2:] == ['B40_PASS live=' + str(int(mode == 'live')), 'B40_NETWORK_REMOVED'],
             'incomplete run')
     ordered = ['SEALED internal=1 ports=0 peers=2', 'ISOLATED_NS', 'QUERIES_NS']

@@ -183,13 +183,13 @@ stop during a restart, late occupants, a stuck bot, visual cleanup,
 guest choice, interrupted feedback and re-enabling on the same map.
 
 To run the [host](tests/host-test.sma) and [retreat](tests/retreat-test.sma) fixtures, set `$playerStorage`
-to a local copy of the [0.42.0 pair ZIP](../../../docs/round-scoring-0.42.0.md).
+to a local copy of the [0.43.0 pair ZIP](../../../docs/player-interface-0.43.0.md).
 The runner pins its SHA-256 and reads only the nVault module and dictionary.
-When using that pair, also cache the [rc.2 player source](https://raw.githubusercontent.com/tov-vl/gold-src-ops/79e4d41b1d8960cf524575db49bf265f5248472a/samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
+When using that pair, also cache the [rc.2 player source](https://raw.githubusercontent.com/tov-vl/gold-src-ops/20282b500a43b0cf5c45f3309600770497b85d36/samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
 as `goldsrcops_weapon_selection.sma` in the same asset cache. The release
 builder downloads it automatically. Both paths verify the source digest
-before staging it with the signed dictionary. Do not mix this practice
-package with the 0.43.0 player addon.
+before staging it with the signed dictionary. Keep the earlier Solo Practice
+rc.2 package separate. It requires the 0.42.0 dictionary.
 
 ```powershell
 python -I -B tools/research/solo-practice/tests/run.py --cache $cache --steam-client $steamClient --player-storage $playerStorage
@@ -329,11 +329,12 @@ that check, add `--only window` to the last command.
 
 ### BOT-62 - Invite one account on the isolated server
 
-Solo Practice rc.2 compiles the [invitation policy](invitation/admission.inc)
+The local rc.3 build compiles the [invitation policy](invitation/admission.inc)
 into the player addon. The published rc.1 accepted the first eligible player.
 Keep it out of an invitation-only pilot. The [runner](tests/invitation.py)
-checks both ZIPs, rebuilds the player and compares it with the exact
-[private Steam build](../../../docs/solo-practice-trial.md#single-use-steam-invitation).
+checks both ZIPs and compares a fresh invitation build with the packaged
+player. The [private Steam checks](../../../docs/solo-practice-trial.md#bot-69-and-bot-70)
+covered this pair on Train and Dust2.
 The matching Adaptive Rounds companion binds the new Solo Practice digest.
 
 Run from the repository root with the two release directories (each ZIP and
@@ -457,3 +458,27 @@ Delays include both responses. Exit 0 confirms the phases, 1 means evidence
 was insufficient and 2 means input was invalid. Inspect incomplete and
 inconsistent samples separately. A transient mismatch can affect a single
 directory scan even if the stable phases pass.
+
+### BOT-71 - Review a Dust2 timeout
+
+Use the [offline verifier](tests/review_rejoin.py) only for the private
+two-launch case that deliberately spans one ordinary bomb-map timeout.
+Keep the controller log `live.log`, the independent two-second UDP capture
+`live.wire` with retained INFO packets and the original single spool file
+in `live-events/` under one private directory. Copy the file before the
+container exits. Record its filename and SHA-256 as `B70_PAYLOAD` on first
+observation and after shutdown. The server post-hook emits `B70_END` with
+UTC, game time, winner, reason, gate, roster and returning account match.
+Keep the raw files outside Git.
+
+```powershell
+python -IB tools/research/solo-practice/tests/review_rejoin.py $trialDirectory
+python -IB tools/research/solo-practice/tests/test_rejoin.py
+```
+
+The queue must stay empty through the consumed-invitation check. The
+producer can precede the post-hook by one UTC second. Require the exact
+record at shutdown and one matching timeout before server disconnect.
+The surrounding A2S samples must confirm one human and no bot. Other
+scenarios retain their own expected counts. The [fixtures](tests/test_rejoin.py)
+use synthetic records and require no network or Steam account.

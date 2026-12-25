@@ -1,5 +1,8 @@
 """Admission checks for the second ZIP, before downloading or running anything."""
 import hashlib
+import io
+import json
+import zipfile
 from pathlib import Path
 import runpy
 import tempfile
@@ -25,6 +28,26 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(self.sidecar.read_bytes(), f"{COMPANION['PIN']}  {NAME}\n".encode())
         self.assertNotEqual(COMPANION['STOCK_PIN'], COMPANION['PIN'])
         self.assertEqual(COMPANION['package'].PRACTICE_ZIP, COMPANION['release']['ZIP_SHA256'])
+
+    def test_profile_versions_and_pair_binding(self):
+        package = COMPANION['package']
+        plugin = b'fixture'
+        digest = hashlib.sha256(plugin).hexdigest()
+        with patch.multiple(package, BINARY=digest, GATED_BINARY=digest):
+            stock = package.build(plugin)
+            companion = package.build(plugin, practice=True)
+            with zipfile.ZipFile(io.BytesIO(stock)) as archive:
+                manifest = json.loads(archive.read('manifest.json'))
+                self.assertEqual(manifest['playerStorage'], '0.42.0')
+                self.assertNotIn('requiresPracticeSha256', manifest)
+            with zipfile.ZipFile(io.BytesIO(companion)) as archive:
+                manifest = json.loads(archive.read('manifest.json'))
+                self.assertEqual(manifest['playerStorage'], '0.43.0')
+                self.assertEqual(manifest['requiresPracticeSha256'], COMPANION['release']['ZIP_SHA256'])
+            with patch.object(package, 'PRACTICE_ZIP', '0' * 64):
+                stale = package.build(plugin, practice=True)
+            with self.assertRaisesRegex(ValueError, 'Noncanonical'):
+                package.verify(stale, hashlib.sha256(stale).hexdigest(), practice=True)
 
     def test_mixed_profiles(self):
         (self.root / COMPANION['STOCK']).write_bytes(b'stock')

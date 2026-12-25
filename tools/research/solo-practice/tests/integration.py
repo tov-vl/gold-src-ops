@@ -118,13 +118,14 @@ def check_storage(log, normal, choice, rollback=False):
             require(sorted(records(base64.b64decode(after, validate=True))) == sorted(rows),
                     'Rollback changed player records or timestamps')
         expected = dict(original)
-        if normal:
-            if stem == BUNDLE.STEMS[0]:
+        if stem == BUNDLE.STEMS[0]:
+            if normal:
                 expected.update({ALPHA: b'1 25 6', BRAVO: b'1 24 6'})
-            else:
+        else:
+            if normal:
                 expected[b'streak:' + ALPHA] = b'1 3'
-                if choice:
-                    expected[ALPHA] = b'1 1 1 0'
+            if choice:
+                expected[ALPHA] = b'1 1 1 0'
         require({key: value for key, (_, value) in found.items()} == expected, 'Closed vault contents')
         for key, (stamp, value) in found.items():
             require(stamp == STAMP if value == original[key] else stamp > STAMP, 'Vault timestamp drift')
@@ -191,7 +192,7 @@ def check(log, mode, level, import_spool):
     choice = verdict or mode == 'fall'
     objective = choice or mode == 'partial'
     unique(log, 'INTEGRATION_FINISHED')
-    require('WEAPON_SELECTION_STATUS version=0.42.0 enabled=1' in log and 'MAP_MENU_STATUS version=0.2.0 enabled=1' in log
+    require('WEAPON_SELECTION_STATUS version=0.43.0 enabled=1' in log and 'MAP_MENU_STATUS version=0.2.0 enabled=1' in log
             and 'storage=nvault schema=1 identity=steam loaded=0 errors=0' in log, 'Addon disabled')
     statuses = re.findall(r'^\[GoldSrcOps\] enabled=1 pending=(\d+) max_pending=\d+ emitted=(\d+) failed=0 ignored=(\d+)$', log, re.M)
     require(statuses and statuses[0] == ('0', '0', '0'), 'Startup events')

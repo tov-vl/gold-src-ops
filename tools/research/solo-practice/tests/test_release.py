@@ -61,7 +61,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_cached_player_source_cannot_follow_the_stock_addon(self):
         source = RELEASE['LAB']['SUITE']['PLAYER_SOURCE']
-        self.assertIn('/79e4d41b1d8960cf524575db49bf265f5248472a/', source['url'])
+        self.assertIn('/20282b500a43b0cf5c45f3309600770497b85d36/', source['url'])
         (self.root / source['name']).write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'digest mismatch'):
             RELEASE['ENGINE']['download'](source, self.root)

@@ -55,10 +55,10 @@ person joins. An empty server must stay empty.
 The [private trials](solo-practice-lab.md#bot-24-to-bot-36) settled on
 Dust2 layout C with Train as the control. Keep that layout unless a player
 reports a problem or a test reproduces one. The [schema 5 installer](solo-practice-installer.md)
-requires a matched pair. The [private Steam session](solo-practice-trial.md#single-use-steam-invitation)
-confirmed a single drill and ordinary play on reconnect. Solo Practice
-rc.2 depends on the 0.42.0 dictionary. Build a compatible pair and
-repeat the isolated invitation and rollback checks on 0.43.0 first.
+requires a matched pair. The [local 0.43.0 pair](solo-practice-installer.md#bot-68-local-0430-pair)
+passed isolated invitation and rollback tests. [Private Steam checks](solo-practice-trial.md#bot-69-and-bot-70)
+confirmed one drill and ordinary play on reconnect on Train and Dust2.
+Verify both archives from main before signing a replacement candidate.
 A two-person handoff and ordinary scoring still need live evidence.
 
 1. Close the [remaining directory questions](backlog.md#private-practice-and-public-trial-criteria).

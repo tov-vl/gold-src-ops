@@ -23,8 +23,8 @@ def prepare(args, root):
 
     work = root / 'engine'
     player = pkg['read'](root / 'compiled/player.amxx')
-    require(pkg['digest'](player) == 'a0707a28c67a25e3443f2d21d61c9b46af6fc7ab5b0237e29ca81ae52d8479d0',
-            'Player differs from the private Steam acceptance')
+    require(pkg['digest'](player) == '6b0ad35358d941513ad23ad2f2cfbbed79d562b5fd285204b4ac332464962415',
+            'Expected the reviewed 0.43.0 invitation binary')
     for name, body in files.items():
         if name.startswith('cstrike/'):
             target = root / 'preview' / name
@@ -61,6 +61,8 @@ def check(args, root):
             reconnect = int(mode in ('leave', 'rejoin'))
             lab['unique'](log, f'PROBE_REFUSED cycles={cycles} reconnected={reconnect} scoring=1 quota=0')
             require(log.count('PRACTICE_START ') == cycles, 'Unexpected admission')
+            # Only the completed drill before a rejoin includes an explicit weapon choice.
+            lab['check_storage'](log, normal=False, choice=mode == 'rejoin')
             print('PASS', mode, level, flush=True)
             return
         lab['check'](log, mode, level, False)
