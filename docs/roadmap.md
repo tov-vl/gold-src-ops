@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 20282b5](https://github.com/tov-vl/gold-src-ops/tree/20282b500a43b0cf5c45f3309600770497b85d36), reviewed on 2026-12-25.
+Planning baseline - [main at c40b559](https://github.com/tov-vl/gold-src-ops/tree/c40b55960072fd26145304de46f69f1711bb46b0), reviewed on 2026-12-25.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -58,7 +58,10 @@ reports a problem or a test reproduces one. The [schema 5 installer](solo-practi
 requires a matched pair. The [local 0.43.0 pair](solo-practice-installer.md#bot-68-local-0430-pair)
 passed isolated invitation and rollback tests. [Private Steam checks](solo-practice-trial.md#bot-69-and-bot-70)
 confirmed one drill and ordinary play on reconnect on Train and Dust2.
-Verify both archives from main before signing a replacement candidate.
+BOT-72 verified both archives from main. BOT-73 published the signed
+[rc.3 prerelease](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.3)
+and verified both downloads. Keep this pair on hold while arranging
+an ordinary session through [OUTREACH-1](backlog.md#discovery-and-outreach).
 A two-person handoff and ordinary scoring still need live evidence.
 
 1. Close the [remaining directory questions](backlog.md#private-practice-and-public-trial-criteria).

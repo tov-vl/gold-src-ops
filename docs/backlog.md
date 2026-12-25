@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-25 at [main 20282b5](https://github.com/tov-vl/gold-src-ops/tree/20282b500a43b0cf5c45f3309600770497b85d36).
+Reviewed on 2026-12-25 at [main c40b559](https://github.com/tov-vl/gold-src-ops/tree/c40b55960072fd26145304de46f69f1711bb46b0).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -72,6 +72,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   review found 0/32 on CS-Trackers, HSZN and FragFPS. The first two
   linked to the guide. FragFPS showed Steam and returned a count after
   refresh. A cached four-slot SOURHOST result remains unverified.
+  In the seven days ending December 25 at 19:42 MSK, 32 browser-like
+  requests reached `/play`. None named these directories as the referrer.
+  Four successful polls saw one occupied slot each and no round end was
+  recorded. Direct Steam joins can bypass the site. These counts cannot
+  link an individual visit to a player or identify a failed join.
   Use the [personal invitation](community-outreach-ru.md) with a proposed
   time, zone and link. Record whether the guest reached the page, joined
   and played a round. Broader posts follow PLAY-2.
@@ -161,13 +166,20 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Exclude rc.1 because it admits an uninvited player.
 - **BOT-68 - [Local 0.43.0 pair](solo-practice-installer.md#bot-68-local-0430-pair).**
   Synthetic clients exercised single-use admission, storage isolation,
-  Adaptive Rounds and rollback on Train and Dust2. The local rc.3 builds
-  remain unsigned.
+  Adaptive Rounds and rollback on Train and Dust2.
 - **BOT-69 to BOT-71 - [Steam rejoin and telemetry](solo-practice-trial.md#bot-69-and-bot-70).**
   Train and Dust2 preserved the score and refused a second drill.
   The Dust2 repeat matched a single event to an ordinary timeout after
   rejoin. The offline check now requires both server and A2S evidence.
-  Verify the paired artifacts from main before signing rc.3.
+- **BOT-72 - Verified the pair from main.** [PR #689](https://github.com/tov-vl/gold-src-ops/pull/689)
+  merged as `c40b559`. [Full CI](https://github.com/tov-vl/gold-src-ops/actions/runs/51804722058/attempts/2)
+  passed after one Browser Smoke retry. Both [package downloads](https://github.com/tov-vl/gold-src-ops/actions/runs/51804722056)
+  matched the reviewed PR and private Steam builds byte for byte.
+- **BOT-73 - [Signed rc.3 published](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.3).**
+  Independent downloads of Solo Practice and its Adaptive Rounds companion
+  matched the signed checksums, manifests and main builds. The updated
+  schema 5 install and removal plans passed offline checks against the
+  0.43.0 baseline. No host changes or public activation took place.
 - **Public practice - on hold.** Record the remaining answers or
   applicable rules before installation. Silence grants no permission.
   Repeat preflight immediately before requesting R3 approval for the
