@@ -154,13 +154,20 @@ function Publish-UpdateState([string]$Root,$Config,$State,[bool]$Blocked=$false,
     $null=$inventory.Remove('snapshot')
     $null=$inventory.Remove('candidates')
     $publicState=@{schema=1;enabled=[bool]$Config.enabled;blocked=$Blocked;sequence=[int]$State.sequence;revision=[int]$State.revision;codeHashes=$State.codeHashes;inbox=$inventory;inboxSnapshot=$snapshot;utc=[DateTime]::UtcNow.ToString('o')}
+    $publicState.archiveRotation='signed-rotation-v1'
     if($PendingUpdate){$publicState.pendingUpdate=$PendingUpdate}
     Write-UpdateJson (Join-Path $Root 'public\state.json') $publicState
 }
 function Assert-UpdateTrust([string]$Root,[string]$Lab,$Config) {
-    foreach($path in @($Root,(Join-Path $Root 'bin'),(Join-Path $Root 'private'),(Join-Path $Root 'public'),$Lab,(Join-Path $Lab 'code'),(Join-Path $Lab 'policy.json'),(Join-Path $Lab 'code-hashes.json'),(Join-Path $Lab 'before-revision-10'),(Join-Path $Lab 'before-revision-10\requests'))){
+    foreach($path in @($Root,(Join-Path $Root 'bin'),(Join-Path $Root 'private'),(Join-Path $Root 'public'),$Lab,(Join-Path $Lab 'code'),(Join-Path $Lab 'policy.json'),(Join-Path $Lab 'code-hashes.json'),(Join-Path $Lab 'before-revision-10'))){
         Assert-UpdatePath $(if($path.StartsWith($Root,[StringComparison]::OrdinalIgnoreCase)){$Root}else{$Lab}) $path
         Assert-UpdateWritableOnlyByAdmin $path
+    }
+    # A power loss between the two directory renames must still publish the blocked state.
+    $requests=Join-Path $Lab 'before-revision-10\requests'
+    if((Test-Path -LiteralPath $requests) -or -not (Test-Path -LiteralPath (Join-Path $Root 'private\archive-maintenance-active.json'))){
+        Assert-UpdatePath $Lab $requests
+        Assert-UpdateWritableOnlyByAdmin $requests
     }
     foreach($name in (Get-UpdateNames)){Assert-UpdateWritableOnlyByAdmin (Join-Path $Lab ('code\'+$name))}
     foreach($entry in $Config.trustedFiles){
@@ -192,8 +199,9 @@ function Test-ArchiveMaintenanceEnvelope([byte[]]$Bytes,$Config,$State) {
        -not (Test-UpdateInteger $manifest.schema) -or $manifest.schema -ne 1 -or
        $manifest.target -cne $Config.target -or $manifest.sessionId -cne $Config.sessionId -or
        -not (Test-UpdateInteger $manifest.sequence) -or $manifest.sequence -ne $State.sequence -or
-       $manifest.operation -cnotin @('Plan','ApplyArchiveCapacity')){throw 'Maintenance scope rejected.'}
-    if($manifest.operation -ceq 'Plan'){
+       $manifest.operation -isnot [string] -or
+       $manifest.operation -cnotin @('Plan','ApplyArchiveCapacity','PlanPackages','ApplyPackages','PlanRequests','ApplyRequests')){throw 'Maintenance scope rejected.'}
+    if($manifest.operation -cin @('Plan','PlanPackages','PlanRequests')){
         if($null -ne $manifest.planId -or $null -ne $manifest.planSha256){throw 'Plan must not reference another request.'}
     }else{
         Assert-UpdateId $manifest.planId
@@ -222,7 +230,7 @@ function Write-ArchiveMaintenanceRecord([string]$Path,$Value) {
 function Get-ArchiveMaintenanceArchive([string]$Root,[string]$Archive,$Config,$State,[bool]$ValidateReceipts) {
     Assert-UpdatePath $Root $Archive
     Assert-UpdateWritableOnlyByAdmin $Archive
-    $items=@(Get-ChildItem -LiteralPath $Archive -Force|Sort-Object Name -CaseSensitive)
+    $items=@(Get-ChildItem -LiteralPath $Archive -Force|Select-Object -First 129|Sort-Object Name -CaseSensitive)
     if($items.Count -ne 128){throw 'Expected a full protected package archive.'}
     foreach($item in $items){
         Assert-UpdateId $item.BaseName
@@ -240,11 +248,124 @@ function Get-ArchiveMaintenanceArchive([string]$Root,[string]$Archive,$Config,$S
 function Get-ArchiveMaintenanceDigest($Value) {
     return Get-UpdateHash ([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $Value -Depth 8 -Compress)))
 }
-function Get-ArchiveMaintenanceSnapshot([string]$Root,[string]$Lab,$ArchiveEntries) {
+function Get-UpdateHeldRequests([string]$Lab) {
+    $parent=Join-Path $Lab 'before-revision-10'
+    $held=@(Get-ChildItem -LiteralPath $parent -Filter 'requests-held-*' -Force|Select-Object -First 65)
+    if($held.Count -gt 64){throw 'Request generation limit exceeded.'}
+    foreach($dir in $held){
+        if(-not $dir.PSIsContainer -or -not $dir.Name.StartsWith('requests-held-',[StringComparison]::Ordinal)){throw 'Invalid request generation.'}
+        Assert-UpdateId $dir.Name.Substring('requests-held-'.Length)
+        Assert-UpdatePath $Lab $dir.FullName
+        Assert-UpdateWritableOnlyByAdmin $dir.FullName
+        $dir.FullName
+    }
+}
+function Assert-RequestArchiveReader([byte[]]$Broker) {
+    if(-not [Text.Encoding]::UTF8.GetString($Broker).Contains("'request-generations-v1'")){
+        throw 'A compatible request archive reader is required.'
+    }
+}
+function Get-OriginalCaptureClaim([string]$Lab,$Request,$Result,[string]$RequestHash,[string]$ReceiptHash) {
+    # Early capture-panel used CreateNew on the request itself. Only the original
+    # revision 10 migration can attest to such a job. Never synthesize a .claim.
+    $base=Join-Path $Lab 'before-revision-10'
+    $planPath=Join-Path $base 'archive-plan.json'
+    $txnPath=Join-Path $base 'transaction.json'
+    if($Request.action -cne 'capture-panel' -or -not (Test-Path -LiteralPath $planPath)){throw 'Missing archived job claim.'}
+    Assert-UpdateShape $Request @('id','action','panel','language','createdUtc')
+    foreach($path in $txnPath,$planPath){
+        Assert-UpdatePath $Lab $path
+        Assert-UpdateWritableOnlyByAdmin $path
+    }
+    $transaction=Read-UpdateBytes $Lab $txnPath 4096
+    $migration=ConvertFrom-UpdateBytes $transaction
+    $planBytes=Read-UpdateBytes $Lab $planPath 65536
+    $plan=ConvertFrom-UpdateBytes $planBytes
+    $id=$Request.id
+    $entries=@($plan.entries|Where-Object {$_.id -ceq $id})
+    if($migration.revision -ne 10 -or $migration.status -cne 'installed' -or
+       @($plan.entries).Count -gt 8 -or $entries.Count -ne 1 -or $entries[0].requestSha256 -cne $RequestHash -or
+       $entries[0].terminalStatus -cne 'captured_unreviewed' -or $Result.status -cne $entries[0].terminalStatus -or
+       $Result.action -cne $Request.action -or $Result.automaticRetryAllowed -isnot [bool] -or $Result.automaticRetryAllowed -or
+       $Result.cleanupVerified -isnot [bool] -or -not $Result.cleanupVerified -or
+       $Result.configCleanupVerified -isnot [bool] -or -not $Result.configCleanupVerified -or
+       (Get-UpdateUtc $Request.createdUtc) -gt (Get-UpdateUtc $Result.completedUtc) -or
+       (Get-UpdateUtc $Result.completedUtc) -gt (Get-UpdateUtc $migration.utc) -or
+       (Get-UpdateUtc $migration.utc) -gt [datetime]::UtcNow.AddSeconds(10)){throw 'Legacy capture proof differs.'}
+    $evidence=@($entries[0].evidence)
+    if($evidence.Count -ne 3 -or @($Result.images).Count -ne 2 -or
+       $evidence[0].path -cne ('results\'+$id+'\result.json') -or $evidence[0].sha256 -cne $ReceiptHash){
+        throw 'Legacy capture proof differs.'
+    }
+    foreach($number in 1,2){
+        # Derive all paths locally. Historical evidence can only confirm a digest.
+        $relative='results\'+$id+'\image-'+$number+'.bin'
+        $image=@($Result.images|Where-Object {$_.number -eq $number})
+        if($image.Count -ne 1 -or $evidence[$number].path -cne $relative -or $evidence[$number].sha256 -cne $image[0].sha256 -or
+           $image[0].bytes -lt 18 -or $image[0].bytes -gt 16MB){throw 'Legacy frame differs.'}
+        $path=Join-Path $Lab $relative
+        Assert-UpdatePath $Lab $path
+        if((Get-Item -LiteralPath $path -Force).Length -ne $image[0].bytes -or
+            (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $image[0].sha256){throw 'Legacy frame differs.'}
+    }
+    return Get-ArchiveMaintenanceDigest @((Get-UpdateHash $transaction),(Get-UpdateHash $planBytes))
+}
+function Get-ArchiveMaintenanceRequests([string]$Lab,[string]$Archive,$State) {
+    Assert-UpdatePath $Lab $Archive
+    Assert-UpdateWritableOnlyByAdmin $Archive
+    $broker=Read-UpdateBytes $Lab (Join-Path $Lab 'code\Broker.ps1') 131072
+    if((Get-UpdateHash $broker) -cne $State.codeHashes.'Broker.ps1'){throw 'Request archive reader differs.'}
+    Assert-RequestArchiveReader $broker
+    $prior=@(Get-UpdateHeldRequests $Lab|Where-Object {$_ -ine $Archive})
+    if($prior.Count -ge 64){throw 'Request generation limit reached.'}
+    $items=@(Get-ChildItem -LiteralPath $Archive -Force|Select-Object -First 129|Sort-Object Name -CaseSensitive)
+    if($items.Count -ne 128){throw 'Expected a full request archive.'}
+    # Only the protected directory is renamed. Never execute a retained job or move its evidence.
+    $others=@((Join-Path $Lab 'queue'),(Join-Path $Lab 'before-revision-06\requests'))+$prior
+    $legacyCount=0
+    foreach($item in $items){
+        Assert-UpdateId $item.BaseName
+        if($item.PSIsContainer -or $item.Extension -cne '.json'){throw 'Invalid archived job.'}
+        foreach($other in $others){
+            if(Test-Path -LiteralPath (Join-Path $other $item.Name)){throw 'Duplicate archived job.'}
+        }
+        $bytes=Read-UpdateBytes $Lab $item.FullName 65536
+        $request=ConvertFrom-UpdateBytes $bytes
+        $receipt=Read-UpdateBytes $Lab (Join-Path $Lab ('results\'+$item.BaseName+'\result.json')) 65536
+        $result=ConvertFrom-UpdateBytes $receipt
+        if($request.id -isnot [string] -or $request.id -cne $item.BaseName -or
+            $result.id -isnot [string] -or $result.id -cne $item.BaseName -or
+            -not $result.PSObject.Properties['completedUtc'] -or
+            (Get-UpdateUtc $result.completedUtc) -gt [DateTime]::UtcNow.AddSeconds(10)){throw 'Archived receipt differs.'}
+        $claim=Join-Path $Lab ('queue\'+$item.Name+'.claim')
+        $created=$null
+        $migrationHash=$null
+        $requestHash=Get-UpdateHash $bytes
+        $receiptHash=Get-UpdateHash $receipt
+        if(Test-Path -LiteralPath $claim){
+            Assert-UpdatePath $Lab $claim
+            $reservation=Get-Item -LiteralPath $claim -Force
+            if($reservation.PSIsContainer -or $reservation.Length -ne 0){throw 'Invalid archived job claim.'}
+            $created=$reservation.CreationTimeUtc.Ticks
+        }else{
+            $legacyCount++
+            if($legacyCount -gt 8){throw 'Missing archived job claim.'}
+            $migrationHash=Get-OriginalCaptureClaim $Lab $request $result $requestHash $receiptHash
+        }
+        [ordered]@{
+            id=$item.BaseName
+            requestSha256=$requestHash
+            receiptSha256=$receiptHash
+            claimCreatedTicks=$created
+            migrationSha256=$migrationHash
+        }
+    }
+}
+function Get-ArchiveMaintenanceSnapshot([string]$Root,[string]$Lab,$ArchiveEntries,[switch]$AllowPartial) {
     $inbox=Join-Path $Root 'inbox'
     Assert-UpdatePath $Root $inbox
     $items=@(Get-ChildItem -LiteralPath $inbox -Force|Where-Object {$_.Name -cnotin @('_archive-maintenance.json','_engine-release.json','_engine-release-confirm.json')}|Sort-Object Name -CaseSensitive)
-    if($items.Count -ne 16){throw 'Expected a full normal update inbox.'}
+    if($items.Count -gt 16 -or (-not $AllowPartial -and $items.Count -ne 16)){throw 'Unexpected normal update inbox size.'}
     $entries=foreach($item in $items){
         Assert-UpdateId $item.BaseName
         if($item.PSIsContainer -or $item.Extension -cne '.json' -or $item.BaseName -cin $ArchiveEntries.id){throw 'Invalid or duplicate inbox package.'}
@@ -270,18 +391,23 @@ function Get-ArchiveMaintenanceSnapshot([string]$Root,[string]$Lab,$ArchiveEntri
 }
 function Invoke-ArchiveMaintenanceApply([string]$Root,[string]$Lab,$Config,$State,$Request,$Result) {
     $private=Join-Path $Root 'private'
-    $archive=Join-Path $private 'completed-packages'
-    $held=Join-Path $private ('completed-packages-held-'+$Request.id)
+    $jobs=$Request.operation -ceq 'ApplyRequests'
+    $archive=if($jobs){Join-Path $Lab 'before-revision-10\requests'}else{Join-Path $private 'completed-packages'}
+    $held=$archive+'-held-'+$Request.id
     $active=Join-Path $private 'archive-maintenance-active.json'
     $usedPlan=Join-Path $private ('maintenance-used-plan-'+$Request.planId+'.json')
     $marker=Join-Path $Lab 'maintenance-revision-06.json'
     $planBytes=Read-UpdateBytes $Root (Join-Path $private ('maintenance-plan-'+$Request.planId+'.json')) 8192
     $plan=ConvertFrom-UpdateBytes $planBytes
+    $expected=if($Request.operation -ceq 'ApplyArchiveCapacity'){'Plan'}else{$Request.operation.Replace('Apply','Plan')}
+    $scope=if($plan.PSObject.Properties['operation']){$plan.operation}else{'Plan'}
     if((Get-UpdateHash $planBytes) -cne $Request.planSha256 -or $plan.id -cne $Request.planId -or
+       $scope -cne $expected -or
        $plan.sequence -ne $State.sequence -or (Get-UpdateUtc $plan.expiresUtc) -le [DateTime]::UtcNow -or
        (Test-Path -LiteralPath $held) -or (Test-Path -LiteralPath $usedPlan)){throw 'Plan binding rejected.'}
-    $entries=@(Get-ArchiveMaintenanceArchive $Root $archive $Config $State $false)
-    if((Get-ArchiveMaintenanceSnapshot $Root $Lab $entries) -cne $plan.snapshotSha256){throw 'Planned predecessor changed.'}
+    if($jobs){$entries=@(Get-ArchiveMaintenanceRequests $Lab $archive $State)}
+    else{$entries=@(Get-ArchiveMaintenanceArchive $Root $archive $Config $State $false)}
+    if((Get-ArchiveMaintenanceSnapshot $Root $Lab $entries -AllowPartial:($scope -cne 'Plan')) -cne $plan.snapshotSha256){throw 'Planned predecessor changed.'}
     Assert-ArchiveMaintenanceFresh $Request
     Assert-UpdateWorkerIdle
 
@@ -292,20 +418,42 @@ function Invoke-ArchiveMaintenanceApply([string]$Root,[string]$Lab,$Config,$Stat
     $markerHash=Get-UpdateHash (Read-UpdateBytes $Lab $marker)
     try{
         Assert-UpdateWorkerIdle
+        if($scope -cne 'Plan' -and -not (Test-UpdateQueueComplete $Lab)){throw 'Unfinished client job.'}
     }catch{
         if((Get-UpdateHash (Read-UpdateBytes $Lab $marker)) -cne $markerHash){throw 'Maintenance marker changed.'}
         Remove-Item -LiteralPath $marker -ErrorAction Stop
         Remove-Item -LiteralPath $active -ErrorAction Stop
         throw
     }
+    if($jobs){
+        $empty=$archive+'-empty-'+$Request.id
+        New-Item -ItemType Directory -Path $empty -ErrorAction Stop|Out-Null
+        Assert-UpdatePath $Lab $empty
+        Assert-UpdateWritableOnlyByAdmin $empty
+    }
     [IO.Directory]::Move($archive,$held)
-    $preserved=@(Get-ArchiveMaintenanceArchive $Root $held $Config $State $false)
+    if($jobs){
+        [IO.Directory]::Move($empty,$archive)
+        Assert-UpdatePath $Lab $archive
+        Assert-UpdateWritableOnlyByAdmin $archive
+        if(@(Get-ChildItem -LiteralPath $archive -Force).Count){throw 'New request archive is not empty.'}
+        $preserved=@(Get-ArchiveMaintenanceRequests $Lab $held $State)
+    }else{
+        if(Test-Path -LiteralPath $archive){throw 'Package archive reappeared.'}
+        $preserved=@(Get-ArchiveMaintenanceArchive $Root $held $Config $State $false)
+    }
     if((Get-ArchiveMaintenanceDigest $preserved) -cne (Get-ArchiveMaintenanceDigest $entries) -or
-       (Test-Path -LiteralPath $archive) -or
+       (Get-ArchiveMaintenanceSnapshot $Root $Lab $preserved -AllowPartial:($scope -cne 'Plan')) -cne $plan.snapshotSha256 -or
        (Get-UpdateHash (Read-UpdateBytes $Lab $marker)) -cne $markerHash){throw 'Moved archive requires reconciliation.'}
     Remove-Item -LiteralPath $marker -ErrorAction Stop
     $Result.status='applied'
     $Result.preserved=$preserved.Count
+    if($jobs){$Result.originalClaims=@($preserved|Where-Object {$_.migrationSha256}).Count}
+    if($scope -cne 'Plan'){
+        $Result.archiveSha256=Get-ArchiveMaintenanceDigest $preserved
+        $Result.receiptsSha256=Get-ArchiveMaintenanceDigest @($preserved.receiptSha256)
+        $Result.snapshotSha256=$plan.snapshotSha256
+    }
     $Result.planId=$plan.id
 }
 function Invoke-ArchiveMaintenanceTick([string]$Root,[string]$Lab,$Config,$State) {
@@ -336,24 +484,40 @@ function Invoke-ArchiveMaintenanceTick([string]$Root,[string]$Lab,$Config,$State
         Remove-Item -LiteralPath $path -ErrorAction Stop
         return
     }
-    if(Get-UpdateWorkerActivity){return}
+    $idleClock=[Diagnostics.Stopwatch]::StartNew()
+    while(($activity=Get-UpdateWorkerActivity)){
+        if($activity -cne 'worker_running' -or $request.operation -cin @('Plan','ApplyArchiveCapacity') -or
+            -not (Wait-UpdateWorkerPoll $idleClock)){return}
+    }
     Write-ArchiveMaintenanceRecord $claim @{id=$request.id;requestSha256=(Get-UpdateHash $bytes);utc=$result.utc}
     Remove-Item -LiteralPath $path -ErrorAction Stop
     try{
-        if($request.operation -ceq 'Plan'){
-            $archive=Join-Path $private 'completed-packages'
-            $entries=@(Get-ArchiveMaintenanceArchive $Root $archive $Config $State $true)
-            $snapshot=Get-ArchiveMaintenanceSnapshot $Root $Lab $entries
+        if($request.operation -cnotin @('Plan','ApplyArchiveCapacity') -and -not (Test-UpdateQueueComplete $Lab)){throw 'Unfinished client job.'}
+        if($request.operation -cin @('Plan','PlanPackages','PlanRequests')){
+            if($request.operation -ceq 'PlanRequests'){
+                $entries=@(Get-ArchiveMaintenanceRequests $Lab (Join-Path $Lab 'before-revision-10\requests') $State)
+            }else{
+                $entries=@(Get-ArchiveMaintenanceArchive $Root (Join-Path $private 'completed-packages') $Config $State $true)
+            }
+            $snapshot=Get-ArchiveMaintenanceSnapshot $Root $Lab $entries -AllowPartial:($request.operation -cne 'Plan')
             $inventory=Get-UpdateInboxInventory $Root $Config $State
-            if($inventory.eligible -lt 1){throw 'No eligible packages to retire.'}
+            if($request.operation -ceq 'Plan' -and $inventory.eligible -lt 1){throw 'No eligible packages to retire.'}
             Assert-ArchiveMaintenanceFresh $request
             $planPath=Join-Path $private ('maintenance-plan-'+$request.id+'.json')
             $expires=[DateTime]::UtcNow.AddHours(2).ToString('o')
-            Write-ArchiveMaintenanceRecord $planPath @{id=$request.id;sequence=$State.sequence;expiresUtc=$expires;snapshotSha256=$snapshot}
+            $plan=@{id=$request.id;sequence=$State.sequence;expiresUtc=$expires;snapshotSha256=$snapshot}
+            if($request.operation -cne 'Plan'){$plan.operation=$request.operation}
+            Write-ArchiveMaintenanceRecord $planPath $plan
             $result.planSha256=Get-UpdateHash (Read-UpdateBytes $Root $planPath 8192)
             $result.expiresUtc=$expires
             $result.inboxEntries=$inventory.entries
             $result.archived=$entries.Count
+            if($request.operation -ceq 'PlanRequests'){$result.originalClaims=@($entries|Where-Object {$_.migrationSha256}).Count}
+            if($request.operation -cne 'Plan'){
+                $result.archiveSha256=Get-ArchiveMaintenanceDigest $entries
+                $result.receiptsSha256=Get-ArchiveMaintenanceDigest @($entries.receiptSha256)
+                $result.snapshotSha256=$snapshot
+            }
             $result.eligible=$inventory.eligible
             $result.status='planned'
         }else{
@@ -362,6 +526,25 @@ function Invoke-ArchiveMaintenanceTick([string]$Root,[string]$Lab,$Config,$State
     }catch{
         if(Test-Path -LiteralPath $active){$result.status='blocked_reconciliation'}
         $result.failureType=$_.Exception.GetType().Name
+        # Report only fixed categories. Never return exception text, paths or archived identifiers.
+        if($request.operation -cnotin @('Plan','ApplyArchiveCapacity')){
+            $result.reason=switch -CaseSensitive ($_.Exception.Message){
+                'Plan binding rejected.' {'plan_binding'}
+                'Unfinished client job.' {'unfinished_job'}
+                'Missing archived job claim.' {'claim_missing'}
+                'Invalid archived job claim.' {'claim_invalid'}
+                'Legacy capture proof differs.' {'legacy_capture'}
+                'Legacy frame differs.' {'legacy_frame'}
+                'Archived receipt differs.' {'job_receipt'}
+                'Duplicate archived job.' {'duplicate_job'}
+                'Expected a full request archive.' {'request_capacity'}
+                'Expected a full protected package archive.' {'package_capacity'}
+                'Retained package receipt differs.' {'package_receipt'}
+                'Planned predecessor changed.' {'snapshot_drift'}
+                'A compatible request archive reader is required.' {'reader_required'}
+                default {'verification_failed'}
+            }
+        }
     }
     Write-ArchiveMaintenanceRecord $resultPath $result
     if($result.status -ceq 'applied'){Remove-Item -LiteralPath $active -ErrorAction Stop}
@@ -388,7 +571,25 @@ function Invoke-UpdateTick([string]$Root,[string]$Lab) {
         Invoke-ArchiveMaintenanceTick $Root $Lab $config $state
         return
     }
-    $workerIdle=(Get-ScheduledTask -TaskName GsoClientLab-Worker -TaskPath '\').State -ceq 'Ready'
+    $workerState=(Get-ScheduledTask -TaskName GsoClientLab-Worker -TaskPath '\').State
+    $workerIdle=$workerState -ceq 'Ready'
+    if($workerState -cin @('Running','Queued')){
+        # A regular worker poll can coincide with every retirement tick. Do not spend a
+        # second idle budget when a new package still needs its own admission checks.
+        $inventory=Get-UpdateInboxInventory $Root $config $state
+        if($inventory.eligible -and $inventory.retained -lt $inventory.archiveLimit){
+            $unreported=@(Get-ChildItem -LiteralPath (Join-Path $Root 'inbox') -Filter '*.json' -File|
+                Where-Object {-not (Test-Path -LiteralPath (Join-Path $Root ('public\'+$_.Name)))})
+            if(-not $unreported.Count){
+                $clock=[Diagnostics.Stopwatch]::StartNew()
+                while((Get-UpdateWorkerActivity) -cne 'game_running' -and (Wait-UpdateWorkerPoll $clock)){
+                    $workerState=(Get-ScheduledTask -TaskName GsoClientLab-Worker -TaskPath '\').State
+                    if($workerState -eq 'Ready'){$workerIdle=$true;break}
+                    if($workerState -cnotin @('Running','Queued')){break}
+                }
+            }
+        }
+    }
     if($workerIdle){
         try{Move-UpdateCompletedPackages $Root $config $state}catch{
             Write-UpdateJson $retirementBlocked @{status='blocked_reconciliation';automaticRetryAllowed=$false;utc=[DateTime]::UtcNow.ToString('o')}
@@ -480,17 +681,26 @@ function Invoke-UpdateTick([string]$Root,[string]$Lab) {
                 foreach($entry in $codeManifest.files){if($entry.name -cnotin (Get-UpdateNames) -or $entry.sha256 -cne $state.codeHashes.($entry.name)){throw 'Installed manifest hash differs.'}}
                 $queue=Join-Path $Lab 'queue'
                 $archiveRoot=Join-Path $Lab 'before-revision-10\requests'
-                if(@(Get-ChildItem -LiteralPath $archiveRoot -File).Count+@($package.manifest.archive).Count -gt 128){throw 'Archive capacity reached; local maintenance required.'}
+                $heldRequests=@(Get-UpdateHeldRequests $Lab)
+                if($heldRequests.Count){Assert-RequestArchiveReader $package.payload['Broker.ps1']}
+                $otherArchives=@((Join-Path $Lab 'before-revision-06\requests'))+$heldRequests
+                $receiptHashes=@{}
+                if(@(Get-ChildItem -LiteralPath $archiveRoot -Force|Select-Object -First 129).Count+@($package.manifest.archive).Count -gt 128){throw 'Request archive capacity reached; signed rotation required.'}
                 foreach($entry in @($package.manifest.archive)){
                     $requestPath=Join-Path $queue ($entry.id+'.json')
                     $data=Read-UpdateBytes $Lab $requestPath 65536
                     if((Get-UpdateHash $data) -cne $entry.sha256){throw 'Request archive identity differs.'}
                     $request=ConvertFrom-UpdateBytes $data
-                    $result=Read-UpdateJson $Lab (Join-Path $Lab ('results\'+$entry.id+'\result.json'))
+                    $resultBytes=Read-UpdateBytes $Lab (Join-Path $Lab ('results\'+$entry.id+'\result.json')) 65536
+                    $receiptHashes[$entry.id]=Get-UpdateHash $resultBytes
+                    $result=ConvertFrom-UpdateBytes $resultBytes
                     if($request.id -cne $entry.id -or $result.id -cne $entry.id -or $result.cleanupVerified -isnot [bool] -or -not $result.cleanupVerified -or $result.configCleanupVerified -isnot [bool] -or -not $result.configCleanupVerified -or
                        $result.status -cnotin @('captured_unreviewed','interaction_captured_unreviewed','autonomous_captured_unreviewed','uncertain_timeout','uncertain_launch','uncertain_capture','uncertain_error','rejected_preflight') -or
                        (Get-UpdateUtc $result.completedUtc) -gt [DateTime]::UtcNow.AddSeconds(10)){throw 'Request is active, ambiguous or not reconciled.'}
                     if(Test-Path -LiteralPath (Join-Path $archiveRoot ($entry.id+'.json'))){throw 'Archive destination already exists.'}
+                    foreach($other in $otherArchives){
+                        if(Test-Path -LiteralPath (Join-Path $other ($entry.id+'.json'))){throw 'Request ID is already archived.'}
+                    }
                     $requests[$entry.id]=$data
                 }
                 $deferred=Get-UpdateWorkerActivity
@@ -516,6 +726,10 @@ function Invoke-UpdateTick([string]$Root,[string]$Lab) {
                     if((Get-UpdateHash (Read-UpdateBytes $Lab $source)) -cne $entry.sha256){throw 'Archive request changed during maintenance.'}
                     [IO.File]::Move($source,(Join-Path $archiveRoot ($entry.id+'.json')))
                     $archived.Add($entry.id)
+                    if((Get-UpdateHash (Read-UpdateBytes $Lab (Join-Path $archiveRoot ($entry.id+'.json')) 65536)) -cne $entry.sha256 -or
+                       (Get-UpdateHash (Read-UpdateBytes $Lab (Join-Path $Lab ('results\'+$entry.id+'\result.json')) 65536)) -cne $receiptHashes[$entry.id]){
+                        throw 'Archived request or receipt changed during maintenance.'
+                    }
                 }
                 Assert-UpdateTrust $Root $Lab $config
                 if((Get-UpdateHash (Read-UpdateBytes $Lab $marker)) -cne $markerHash){throw 'Maintenance marker drift.'}

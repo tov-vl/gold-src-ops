@@ -221,12 +221,70 @@ The existing forced-command gateway accepts `update-maintenance-stage <id> <leng
 for a signed maintenance request and `update-maintenance-status <id>` for its
 receipt. The gateway reports `archiveMaintenanceProtocol=signed-archive-v1`
 in `update-status`. One fixed maintenance slot remains available when the
-16-entry update inbox is full. The maintenance envelope accepts two named
-operations and carries the target, lab session, current updater sequence,
+16-entry update inbox is full. Each maintenance envelope carries one fixed
+operation, the target, lab session, current updater sequence,
 request ID and expiration. Apply also carries the plan ID and SHA-256. The
 gateway and the SYSTEM updater independently validate the signature.
 
-### Prepare and apply
+### Rotate a full generation
+
+Use the signed engine channel and the existing paired controller. Require
+`archiveRotation=signed-rotation-v1` in a fresh enabled and unblocked
+`update-status`. Check the expected runner sequence and nine code hashes,
+a closed game, an idle worker and completed jobs. Keep the paired session,
+permissions, gateway and signing keys unchanged.
+
+| Archive | Required inventory | Signed operations |
+|---|---|---|
+| `Packages` | `inbox.retained=128`. The inbox can contain 0 to 16 terminal entries, including protected failures. | `PlanPackages` then `ApplyPackages` |
+| `Requests` | `requestArchive.protocol=request-generations-v1` and `requestArchive.entries=128` in Broker `status`. | `PlanRequests` then `ApplyRequests` |
+
+Select one full archive. Pass the reviewed sequence and a new private
+directory for each operation. For example, rotate the package archive with
+
+```powershell
+./tools/client-lab/Invoke-ArchiveRotation.ps1 -Archive Packages -ExpectedSequence $sequence -SigningKeyDirectory $keyDirectory -ReceiptDirectory $attemptDirectory
+```
+
+Use `-Archive Requests` for the job archive. The controller records both IDs
+in `rotation.json` before contacting the target. It signs each operation
+once and polls only for receipts. The plan binds the archive type, sequence,
+state, configuration, policy, terminal inbox, archived bytes and receipts.
+It expires after two hours. An apply must reference the exact plan hash and
+can consume that plan only once. The updater checks idleness again under
+the maintenance marker, renames the full directory and recomputes the
+digests. Require `preserved=128` and matching `archiveSha256`,
+`receiptsSha256` and `snapshotSha256` on the plan and apply receipts.
+
+- Packages remain under `private/completed-packages-held-<apply-id>`.
+  The next idle ticks can retire up to eight verified installations each.
+  Protected failures stay in the inbox. Public receipts keep reserving IDs.
+- Jobs remain under `before-revision-10/requests-held-<apply-id>`.
+  A fresh protected directory takes the active name. Results, frames and
+  permanent one-attempt claims stay at their original paths. Broker reads
+  both legacy archives and up to 64 held generations. Ambiguous IDs, linked
+  paths or a missing reservation stop rotation. Moving an individual
+  completed job still requires a separate signed runner archive plan.
+
+Early `capture-panel` jobs reserved their IDs through exclusive request
+creation. For these jobs only, the updater accepts the original reservation
+when the protected revision 10 transaction is installed and its archive
+plan pins the request, terminal receipt and both verified frames. It
+checks the hashes again after the move. No new `.claim` file is created.
+The controller expects zero such jobs by default. If the independently
+retained migration records confirm a different count, supply the reviewed
+`-ExpectedOriginalClaims` with `-Archive Requests`. A count mismatch stops
+before apply. Modern jobs always require their empty claim file.
+
+Recheck both statuses and fetch prior receipts by ID. If staging times out
+or the controller stops, inspect the saved IDs with
+`Invoke-ArchiveCapacityMaintenance.ps1 -Operation Result -Id $id`.
+Do not submit a replacement request. A private active transaction blocks
+further changes after an interruption. Preserve the active, empty and held
+directories and all receipts until the exact rename boundary is reconciled.
+The offline checker below covers the original full-inbox package protocol.
+
+### Prepare and apply the original full-inbox plan
 
 1. Adopt the gateway and engine through one reviewed local migration. The
    recovery builder accepts the SHA-256 of a reviewed local archive plan as the

@@ -90,7 +90,7 @@ Copy-Item -Path (Join-Path $kit 'code\*') -Destination (Join-Path $sandbox 'code
 $core=@(Get-ChildItem -LiteralPath (Join-Path $sandbox 'code') -File)
 Write-LabJson (Join-Path $sandbox 'code-hashes.json') @{files=@($core|ForEach-Object{@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}})}
 Write-LabJson (Join-Path $sandbox 'policy.json') @{targetName='GSO-CLIENT-LAB';expiresUtc=[DateTime]::UtcNow.AddHours(1).ToString('o');panelsEnabled=$true;serverAddress='192.168.240.10';serverPort=27025;serverName='GsoClientLab';serverMap='de_dust2'}
-function Broker([string]$Command,[bool]$Accepted){
+function Broker([string]$Command,[bool]$Accepted,[switch]$Image){
     $info=New-Object Diagnostics.ProcessStartInfo
     $info.FileName=(Get-Process -Id $PID).Path
     $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
@@ -104,6 +104,7 @@ function Broker([string]$Command,[bool]$Accepted){
         $text=$output.GetAwaiter().GetResult();$errorOutput=$errorText.GetAwaiter().GetResult()
         Check (($process.ExitCode -eq 0) -eq $Accepted) ('Unexpected broker outcome: '+$Command+' '+$text+' '+$errorOutput)
         if($text.Length -gt 65536){throw 'Oversized broker metadata.'}
+        if($Image){return $text.Trim()}
         return ($text|ConvertFrom-Json)
     }finally{$process.Dispose()}
 }
@@ -163,6 +164,46 @@ New-Item -ItemType Directory -Path $archive|Out-Null
 $archived=Broker ('result '+$id) $true
 Check ($archived.id -ceq $id) 'Archived result became inaccessible.'
 Broker ('verify-rules '+$id+' ru') $false|Out-Null
+$generation=$archive+'-held-'+[guid]::NewGuid().ToString()
+[IO.Directory]::Move($archive,$generation)
+$null=[IO.Directory]::CreateDirectory($archive)
+$receiptFile=Join-Path $sandbox ('results\'+$id+'\result.json')
+$receiptDigest=(Get-FileHash -LiteralPath $receiptFile).Hash
+$imageBytes=[byte[]](0..53)
+[IO.File]::WriteAllBytes((Join-Path $sandbox ('results\'+$id+'\image-1.bin')),$imageBytes)
+$status=Broker 'status' $true
+Check ($status.pending -eq 0 -and $status.requestArchive.held -eq 1 -and $status.requestArchive.entries -eq 0) 'Archive generation counted as pending.'
+Check ((Broker ('result '+$id) $true).id -ceq $id) 'Held receipt unavailable.'
+Check ((Broker ('image '+$id+' 1') $true -Image) -ceq [Convert]::ToBase64String($imageBytes)) 'Held image changed.'
+Broker ('cancel '+$id) $false|Out-Null
+Broker ('verify-rules '+$id+' ru') $false|Out-Null
+Check ((Get-FileHash -LiteralPath $receiptFile).Hash -ceq $receiptDigest) 'Reading or replaying held evidence changed a receipt.'
+# Neither a result directory nor the original claim should be needed to reject a held ID.
+$reserved=[guid]::NewGuid().ToString()
+Write-LabJson (Join-Path $generation ($reserved+'.json')) @{id=$reserved}
+Broker ('run '+$reserved) $false|Out-Null
+Check (!(Test-Path -LiteralPath (Join-Path $sandbox ('queue\'+$reserved+'.json.claim')))) 'A held job was claimed a second time.'
+Broker ('result '+$reserved) $false|Out-Null
+# Checkpoint lookup must stay bound to the correct job across successive rotations.
+$second=$archive+'-held-'+[guid]::NewGuid().ToString()
+$savedId=[guid]::NewGuid().ToString()
+$secondResult=Join-Path $sandbox ('results\'+$savedId)
+$null=[IO.Directory]::CreateDirectory($second)
+$null=[IO.Directory]::CreateDirectory($secondResult)
+Write-LabJson (Join-Path $second ($savedId+'.json')) @{id=$savedId;action='verify-panel';panel='guns';language='en'}
+$frameFile=Join-Path $secondResult 'checkpoint-primary-exit.bmp'
+[IO.File]::WriteAllBytes($frameFile,$imageBytes)
+$savedFrame=@{name='primary-exit';bytes=$imageBytes.Length;sha256=(Get-FileHash -LiteralPath $frameFile).Hash}
+Write-LabJson (Join-Path $secondResult 'result.json') @{id=$savedId;interaction=@{checkpoints=@($savedFrame)}}
+$readFrame='checkpoint '+$savedId+' primary-exit'
+Check ((Broker $readFrame $true -Image) -ceq [Convert]::ToBase64String($imageBytes)) 'Held checkpoint changed.'
+Check ((Broker ('result '+$id) $true).id -ceq $id) 'First generation lost after another rotation.'
+[IO.File]::WriteAllBytes($frameFile,([byte[]](53..0)))
+Broker $readFrame $false|Out-Null
+Copy-Item -LiteralPath (Join-Path $second ($savedId+'.json')) -Destination $generation
+Broker ('result '+$savedId) $false|Out-Null
+Copy-Item -LiteralPath (Join-Path $generation ($id+'.json')) -Destination $archive
+Broker ('result '+$id) $false|Out-Null
 # The new command is fixed, opt-in, and cannot share manual step acknowledgements.
 $autoId=[guid]::NewGuid().ToString('D')
 Broker ('auto-rules '+$autoId+' en') $true|Out-Null

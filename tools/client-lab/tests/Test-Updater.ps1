@@ -625,6 +625,8 @@ try{
         Invoke-UpdateTick $fixture.root $fixture.lab
         Check ((Read-MaintenanceTestResult $changed).status -ceq 'rejected') 'changed archive cannot be applied'
     }finally{[IO.File]::WriteAllBytes($archivedItem.FullName,$before)}
+    . (Join-Path $PSScriptRoot 'Test-ArchiveRotation.ps1')
+    Test-ArchiveRotation $fixture
     $interrupted=Join-Path $sandbox 'archive-interrupt'
     $null=New-Item -ItemType Directory -Path $interrupted
     Copy-Item -LiteralPath $fixture.root -Destination $interrupted -Recurse
