@@ -174,6 +174,10 @@ try {
     }
     foreach ($lang in @('en', 'ru')) {
         foreach ($case in @(
+            @{Key='GS_STREAK_STATS';Text='%d / %d';Accepted=$true},
+            @{Key='GS_STREAK_STATS';Text='%d / %s';Accepted=$false},
+            @{Key='GS_STREAK_STATS';Text=(('a' * 160) + '%d / %d');Accepted=$false},
+            @{Key='GS_PROFILE_SCORE';Text='%d / %d';Accepted=$false},
             @{Key='GS_PROFILE_WEAPONS';Text='%s + %s';Accepted=$true},
             @{Key='GS_PROFILE_WEAPONS';Text='%s';Accepted=$false},
             @{Key='GS_PROFILE_WEAPONS';Text='%s + %d';Accepted=$false},
@@ -185,12 +189,12 @@ try {
         )) {
             $pattern = "(?ms)(\[$lang\]\r?\n(?:(?!\[ru\]|\[en\]).)*?^$($case.Key) = )[^\r\n]*"
             $probe = [regex]::Replace($dictionaryText, $pattern, { param($match) $match.Groups[1].Value + $case.Text })
-            if ($probe -ceq $dictionaryText -and $case.Text -cne '%s + %s') { throw 'Profile probe did not replace its target.' }
+            if ($probe -ceq $dictionaryText -and $case.Text -cne '%s + %s') { throw 'Menu probe did not replace its target.' }
             [IO.File]::WriteAllText($dictionaryProbe, $probe, $utf8)
             $accepted = $true
             try { & $dictionaryGate -DictionaryPath $dictionaryProbe | Out-Null }
             catch { $accepted = $false }
-            if ($accepted -ne $case.Accepted) { throw "Unexpected profile format result: $lang/$($case.Key)" }
+            if ($accepted -ne $case.Accepted) { throw "Unexpected menu format result: $lang/$($case.Key)" }
             $checks++
         }
     }

@@ -1206,10 +1206,16 @@ CheckProfileScore(language, const score[])
     new position = FindProfileUtf8(g_leader_html, expected);
     CheckSaved(start >= 0 && position >= start + strlen(heading),
         "connection score is distinct from saved totals and belongs below its heading");
-    CheckSaved(FindProfileUtf8(g_leader_html, language == 0
+    new reset = FindProfileUtf8(g_leader_html, language == 0
         ? "Сброс при переподключении или смене карты."
-        : "Resets on reconnect or map change.") > position,
-        "complete localized connection reset rule follows the score");
+        : "Resets on reconnect or map change.");
+    new streak = FindProfileUtf8(g_leader_html, language == 0 ? "Серия: " : "Streak: ");
+    formatex(heading, charsmax(heading), "<h2>%L</h2>", PLAYER_LANGUAGES[language], "GS_PROFILE_SAVED");
+    new saved = FindProfileUtf8(g_leader_html, heading);
+    formatex(heading, charsmax(heading), "<h2>%L</h2>", PLAYER_LANGUAGES[language], "GS_PROFILE_LOADOUT");
+    new loadout = FindProfileUtf8(g_leader_html, heading);
+    CheckSaved(position < reset && reset < streak && streak < saved && saved < loadout,
+        "session score, reset rule and streak precede saved totals and the next loadout");
 }
 
 CheckProfileLoadout(player)

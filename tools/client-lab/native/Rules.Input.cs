@@ -832,7 +832,6 @@ namespace GsoLab.Interaction
                 string hash;
                 using (var algorithm = SHA256.Create())
                 { hash = ToHex(algorithm.ComputeHash(body)); }
-                var expected = ExpectedBody(panel, language);
                 var buttonInk = 0;
                 for (var y = 925; y < 947; y++)
                 {
@@ -854,10 +853,36 @@ namespace GsoLab.Interaction
                 return new FrameObservation
                 {
                     BodySha256 = hash,
-                    PanelMatches = string.Equals(hash, expected, StringComparison.Ordinal) && buttonInk >= 20,
+                    PanelMatches = MatchesPanel(panel, language, hash, buttonInk),
                     // Absence and scene variation are prerequisites, not proof of control or acceptance.
                     SceneCandidate = background < 7200 && colors.Count > 32
                 };
+            }
+        }
+
+        internal static bool MatchesPanel(string panel, string language, string hash, int buttonInk)
+        {
+            var matches = string.Equals(panel, "rules", StringComparison.Ordinal)
+                ? MatchesRules(language, hash)
+                : string.Equals(hash, ExpectedBody(panel, language), StringComparison.Ordinal);
+            return matches && buttonInk >= 20;
+        }
+
+        private static bool MatchesRules(string language, string hash)
+        {
+            // Reviewed OpenGL bodies in each language: legacy, round-win hint, combat only.
+            switch (hash)
+            {
+                case "98ABF91AC6295CF2ECFAA9E4313D740D025C4F9B733732502E8476BDA431AC27":
+                case "86BA70D3F8CD84758EDCE21ED29FB58BE4FC14F3DAF85937AE54A15F4D5B12AD":
+                case "7D1C6CF7343467429FD77C0AB8D136F05AA51AABC32BEE21D5B78E8CCEC587B7":
+                    return string.Equals(language, "en", StringComparison.Ordinal);
+                case "7FBB711203E96B30136755219814B369E2BC7E521BCED8E67E8006F67DA5F505":
+                case "0BD9BE80B3631F4AFD4C0D306E3802D2D2FE12FB7377380F3E237B4BFFB3F803":
+                case "1D6CA1D4B456C0AD3951C42F7D1F7F7AC98B243E17617F001B33F025D1B727B3":
+                    return string.Equals(language, "ru", StringComparison.Ordinal);
+                default:
+                    return false;
             }
         }
 
@@ -865,10 +890,6 @@ namespace GsoLab.Interaction
         {
             switch (panel)
             {
-                case "rules":
-                    return string.Equals(language, "en", StringComparison.Ordinal) ?
-                        "98ABF91AC6295CF2ECFAA9E4313D740D025C4F9B733732502E8476BDA431AC27" :
-                        "7FBB711203E96B30136755219814B369E2BC7E521BCED8E67E8006F67DA5F505";
                 case "ranks":
                     return string.Equals(language, "en", StringComparison.Ordinal) ?
                         "FD12421105BBE5FE38E4C5A3B1E218129FDE453DE5F037DAACEBF4A11C7D7DD0" :

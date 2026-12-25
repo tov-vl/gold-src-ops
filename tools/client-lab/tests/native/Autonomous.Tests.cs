@@ -46,8 +46,25 @@ namespace GsoLab.Checks
             catch (InvalidOperationException) { refused = true; }
             Require(refused, "Expected a bounded rejection.");
         }
+        private static void CheckRulesBody(string language, string digest)
+        {
+            var other = string.Equals(language, "en", StringComparison.Ordinal) ? "ru" : "en";
+            Require(RulesFrameGate.MatchesPanel("rules", language, digest, 20), "Reviewed rules and OK must match.");
+            Require(!RulesFrameGate.MatchesPanel("rules", language, digest, 19), "A known body still needs OK.");
+            Require(!RulesFrameGate.MatchesPanel("rules", other, digest, 20), "Rules cannot cross languages.");
+            Require(!RulesFrameGate.MatchesPanel("ranks", language, digest, 20), "Rules cannot authorize another panel.");
+            var changed = (digest[0] == '0' ? "1" : "0") + digest.Substring(1);
+            Require(!RulesFrameGate.MatchesPanel("rules", language, changed, 20), "An unreviewed digest must fail.");
+        }
+
         internal static void Run()
         {
+            CheckRulesBody("ru", "7FBB711203E96B30136755219814B369E2BC7E521BCED8E67E8006F67DA5F505");
+            CheckRulesBody("en", "98ABF91AC6295CF2ECFAA9E4313D740D025C4F9B733732502E8476BDA431AC27");
+            CheckRulesBody("ru", "0BD9BE80B3631F4AFD4C0D306E3802D2D2FE12FB7377380F3E237B4BFFB3F803");
+            CheckRulesBody("en", "86BA70D3F8CD84758EDCE21ED29FB58BE4FC14F3DAF85937AE54A15F4D5B12AD");
+            CheckRulesBody("ru", "1D6CA1D4B456C0AD3951C42F7D1F7F7AC98B243E17617F001B33F025D1B727B3");
+            CheckRulesBody("en", "7D1C6CF7343467429FD77C0AB8D136F05AA51AABC32BEE21D5B78E8CCEC587B7");
             byte[] original;
             using (var bitmap = new Bitmap(1920, 1200, PixelFormat.Format24bppRgb))
             using (var graphics = Graphics.FromImage(bitmap))

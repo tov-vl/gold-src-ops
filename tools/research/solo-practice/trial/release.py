@@ -26,6 +26,7 @@ def inputs(cache):
     lock = json.loads(ENGINE['LOCK'].read_bytes())
     for asset in lock['assets']:
         ENGINE['download'](asset, cache)
+    ENGINE['download'](LAB['SUITE']['PLAYER_SOURCE'], cache)
 
     def fetch(url, pin):
         return ENGINE['download'](dict(name=url.rsplit('/', 1)[1], url=url, sha256=pin), cache)
