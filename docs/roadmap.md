@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 7155cd3](https://github.com/tov-vl/gold-src-ops/tree/7155cd3fc34732e84c790be7fff747a68598500e), reviewed on 2026-12-23.
+Planning baseline - [main at 20282b5](https://github.com/tov-vl/gold-src-ops/tree/20282b500a43b0cf5c45f3309600770497b85d36), reviewed on 2026-12-25.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -14,7 +14,9 @@ Keep operations on the existing schedule.
 [Team Spawns 0.1.0](team-spawns-0.1.0.md) advertised 32 slots on all five
 maps on the empty public server. The 32-client exercise ran in isolation.
 Performance and balance with 32 people remain open questions.
-[Player storage 0.42.0](round-scoring-0.42.0.md) governs round scoring.
+[Player storage 0.43.0](player-interface-0.43.0.md) adds a compact HUD
+and updates `/profile` and `/rules`. It retains the
+[0.42.0 round scoring rule](round-scoring-0.42.0.md).
 [Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md) shortens the transition
 after a scored win in small matches on bomb maps.
 [API v2.138.0](v2.138-public-counts.md) supplies public counts.
@@ -54,10 +56,10 @@ The [private trials](solo-practice-lab.md#bot-24-to-bot-36) settled on
 Dust2 layout C with Train as the control. Keep that layout unless a player
 reports a problem or a test reproduces one. The [schema 5 installer](solo-practice-installer.md)
 requires a matched pair. The [private Steam session](solo-practice-trial.md#single-use-steam-invitation)
-confirmed a single drill and ordinary play on reconnect. Use the paired
-rc.2 build for the invited pilot once verified. The December 23
-read-only check confirmed the expected stock host. A two-person handoff
-and ordinary scoring still need live evidence.
+confirmed a single drill and ordinary play on reconnect. Solo Practice
+rc.2 depends on the 0.42.0 dictionary. Build a compatible pair and
+repeat the isolated invitation and rollback checks on 0.43.0 first.
+A two-person handoff and ordinary scoring still need live evidence.
 
 1. Close the [remaining directory questions](backlog.md#private-practice-and-public-trial-criteria).
    HSZN counts one human. CS-Trackers shows two occupied slots without

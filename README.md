@@ -27,7 +27,7 @@ Web v2.140.0 shipped on 2026-12-22. API remains on
 | --- | --- | --- |
 | Application | [v2.140.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.140.0) | [Sharing after joining](docs/v2.140-play-sharing.md) |
 | Archive trigger | [archive-trigger-v2.132.1](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1) | [Accepted package and promotion](docs/archive-trigger-publication.md#stable-release-on-2026-12-08) |
-| Player storage | [player-storage-v0.42.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.42.0) | [Round scoring](docs/round-scoring-0.42.0.md) |
+| Player storage | [player-storage-v0.43.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.43.0) | [Player interface and production acceptance](docs/player-interface-0.43.0.md) |
 | Team Spawns | [team-spawns-v0.1.0](https://github.com/tov-vl/gold-src-ops/releases/tag/team-spawns-v0.1.0) | [32-slot rollout](docs/team-spawns-0.1.0.md) |
 | Adaptive Rounds | [adaptive-rounds-v0.1.0](https://github.com/tov-vl/gold-src-ops/releases/tag/adaptive-rounds-v0.1.0) | [Round transitions and production acceptance](docs/adaptive-rounds-0.1.0.md) |
 
