@@ -4,7 +4,7 @@ import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import pwd
 import stat
 import struct
@@ -155,6 +155,10 @@ class FixtureHost(u.Host):
             raise u.Uncertain('Interrupted start')
         self.validate_static('candidate' if p.read(self.base) == self.after else 'previous')
         u.base.run(['bash', str(self.persistent_guard), '--guard-game'])
+        for name in ('team-spawns.sha256', 'adaptive-rounds.sha256'):
+            checks = self.config_root / name
+            if checks.exists():
+                u.base.run(['/usr/bin/sha256sum', '--strict', '--check', '--status', str(checks)])
         self.active = True
         put(self.root / 'service-active', 'active')
         self.generation += 1
@@ -544,7 +548,7 @@ class ScoringTests(RefreshFixture):
         self.assertFalse(self.host.calls)
 
 
-class PlayerUiTests(RefreshFixture):
+class PlayerUiFixture(RefreshFixture):
     def prepare_refresh(self):
         super().prepare_refresh()
         self.add_refresh('STABLE_041', '0.42.0')
@@ -553,6 +557,8 @@ class PlayerUiTests(RefreshFixture):
         stock.start()
         self.addCleanup(stock.stop)
 
+
+class PlayerUiTests(PlayerUiFixture):
     def test_ui_and_reopen(self):
         self.verify_install(False)
 
@@ -565,6 +571,152 @@ class PlayerUiTests(RefreshFixture):
                 self.execute()
         self.assertFalse(self.journal.pending.exists())
         self.assertFalse(self.host.calls)
+
+    def test_ui_rejects_untracked_rounds(self):
+        put(self.config / 'adaptive-rounds.sha256', 'untracked')
+        self.assertEqual('refused', self.execute())
+        self.assertFalse(self.host.calls)
+
+
+class RoundsTests(PlayerUiFixture):
+    def setUp(self):
+        super().setUp()
+        drops = self.root / 'systemd' / (u.GAME + '.d')
+        override = patch.object(p, 'GAME_DROP_INS', drops)
+        override.start()
+        self.addCleanup(override.stop)
+        amx = self.server / p.AMXX
+        self.table = self.config / 'adaptive-rounds.sha256'
+        self.drop = drops / '60-adaptive-rounds.conf'
+        team = self.config / 'team-spawns.sha256'
+        self.members = [amx / 'plugins/goldsrcops_adaptive_rounds.amxx',
+                        amx / 'configs/plugins-goldsrcops-rounds.ini',
+                        amx / 'plugins/goldsrcops_team_spawns.amxx',
+                        amx / 'configs/plugins-goldsrcops-team-spawns.ini',
+                        team, drops / '50-team-spawns.conf', self.server / p.PLUGIN, self.server / p.MODULE]
+        self.install_plugins()
+        for path, checks in ((self.drop, self.table), (self.members[5], team)):
+            put(path, f'[Service]\nExecCondition=/usr/bin/sha256sum --strict --check --status {checks}\n', 0o644)
+
+        def lines(paths):
+            return ''.join(f'{p.digest(path.read_bytes())}  {path}\n' for path in paths).encode()
+
+        put(team, lines(self.members[2:4]), 0o640)
+        self.previous_table = lines(self.members)
+        self.next_table = self.previous_table.replace(p.digest(self.old[p.PLUGIN]).encode(),
+                                                     p.digest(self.new[p.PLUGIN]).encode())
+        put(self.table, self.previous_table, 0o640)
+        extension = lines([*self.members[2:6], self.members[0], self.table, self.drop, self.members[1]])
+        self.before += extension
+        self.after += extension.replace(p.digest(self.previous_table).encode(), p.digest(self.next_table).encode())
+        self.bind()
+
+    def install_plugins(self):
+        for key, (plugin, loader) in (('ROUNDS_010', self.members[:2]), ('TEAM_SPAWNS_010', self.members[2:4])):
+            put(plugin, amxx(['register_plugin'], key), 0o640)
+            put(loader, plugin.name + '\n', 0o640)
+            pin = patch.object(p, key, p.digest(p.read(plugin)))
+            pin.start()
+            self.addCleanup(pin.stop)
+
+    def bind(self):
+        put(self.base, self.before)
+        for key, raw in (('previous', self.before), ('candidate', self.after)):
+            ref = self.plan['baselines'][key]
+            put(Path(ref['path']), raw)
+            ref['sha256'] = p.digest(raw)
+        self.refresh()
+
+    def test_rounds_reopens_with_only_weapon_pin_changed(self):
+        self.terminal('accepted', 'candidate')
+        self.assertEqual(['stop', 'start'] * 2, self.host.calls)
+        self.assertEqual(self.next_table, p.read(self.table))
+        self.assertEqual(0o640, stat.S_IMODE(self.table.stat().st_mode))
+        self.assertEqual(5, sum(x != y for x, y in zip(self.before.splitlines(), self.after.splitlines())))
+        self.assertEqual(self.after, p.read(self.base))
+
+    def test_rounds_rejects_legacy_baseline_and_invalid_inputs(self):
+        with self.assertRaisesRegex(ValueError, 'exact reviewed transition'):
+            self.after = self.after.replace(p.digest(self.next_table).encode(), p.digest(self.previous_table).encode())
+            self.bind()
+            self.execute()
+        line = next(row for row in self.before.splitlines(True) if row.endswith(f'  {self.table}\n'.encode()))
+        corrupt = self.previous_table + self.previous_table.splitlines(True)[0]
+        for raw in (self.before.replace(line, b''), self.before + line,
+                    self.before.replace(p.digest(self.previous_table).encode(), p.digest(corrupt).encode()),
+                    self.before.replace(p.digest(p.read(self.drop)).encode(), b'0' * 64),
+                    self.before.replace(p.ROUNDS_010.encode(), b'1' * 64)):
+            with self.assertRaises(ValueError):
+                p.rounds_changes(raw, self.server, self.config, self.previous['sha256'], self.old, self.new)
+        self.assertFalse(self.journal.pending.exists())
+        self.assertFalse(self.host.calls)
+
+    def test_rounds_rejects_live_drift_before_stop(self):
+        for mode, data in ((0o600, self.previous_table), (0o640, self.next_table), (0o640, b'partial\n')):
+            put(self.table, data, mode)
+            with self.assertRaises(ValueError):
+                self.host.validate_static('previous')
+        self.assertEqual('refused', self.execute())
+        self.assertFalse(self.host.calls)
+
+    def test_rounds_rollback_preserves_progress(self):
+        accept = self.host.accept_pair
+        path = self.vault / u.base.bundle.NAMES[0]
+
+        def reject(which, phase):
+            accept(which, phase)
+            if phase == 'candidate-runtime':
+                self.assertEqual(self.next_table, p.read(self.table))
+                put(path, vault(b'new-progress'), 0o600)
+                raise ValueError('Completed runtime refusal')
+
+        self.host.accept_pair = reject
+        self.assertEqual('rolled-back', self.execute())
+        self.host.validate_static('previous')
+        self.assertEqual(['stop', 'start'] * 2, self.host.calls)
+        self.assertEqual(self.previous_table, p.read(self.table))
+        self.assertEqual(vault(b'new-progress'), path.read_bytes())
+        self.assertFalse(self.journal.pending.exists())
+
+    def test_rounds_interrupted_table_keeps_pending(self):
+        replace = os.replace
+
+        def interrupt(source, target):
+            if target == self.table:
+                raise OSError('Interrupted table replacement')
+            replace(source, target)
+
+        with patch.object(os, 'replace', interrupt), self.assertRaises(u.Uncertain):
+            self.execute()
+        self.assertTrue(self.journal.pending.exists())
+        self.assertEqual(['stop'], self.host.calls)
+        self.assertEqual(self.next_table, p.read(self.table.with_name(self.table.name + '.pair-new')))
+        with self.assertRaises(ValueError):
+            self.execute()
+
+    def test_rounds_rollback_after_each_write(self):
+        original = u.replace_exact
+        # Two guard copies are verified in place. Only six files change.
+        files = [self.server / p.PLUGIN, self.server / p.DICTIONARY, self.receipt,
+                 self.table, self.base, self.config / 'game-event-persistent-active']
+        for index, file in enumerate(files):
+            with self.subTest(file=file.name):
+                if index:
+                    self.setUp()
+                writes = []
+
+                def fail(path, expected, target, metadata, journal, phase):
+                    original(path, expected, target, metadata, journal, phase)
+                    writes.append(path.name)
+                    if phase.startswith('candidate-') and path.name == file.name:
+                        raise ValueError('Completed write refused')
+
+                with patch.object(u, 'replace_exact', fail):
+                    self.terminal('rolled-back', 'previous')
+                done = [item.name for item in files[:index + 1]]
+                self.assertEqual(done + done[::-1], writes)
+                self.assertEqual(self.previous_table, p.read(self.table))
+                self.assertEqual(self.before, p.read(self.base))
 
 
 class PairTests(InstallationFixture):
@@ -909,6 +1061,10 @@ class PairTests(InstallationFixture):
 
 
 class ContractTests(unittest.TestCase):
+    def test_rounds_plan_uses_target_paths(self):
+        *_, drop = p.rounds_paths(PurePosixPath('/var/lib/goldsrc/server'), PurePosixPath('/etc/goldsrcops/gameserver'))
+        self.assertEqual('/etc/systemd/system/goldsrcops-gameserver.service.d/60-adaptive-rounds.conf', str(drop))
+
     def test_native_inventory_bounds_and_required_contract(self):
         raw = amxx(['nvault_process_commit', 'nvault_process_version'])
         self.assertEqual({'nvault_process_commit', 'nvault_process_version'}, p.native_names(raw))

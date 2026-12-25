@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import stat
 import struct
@@ -24,6 +24,11 @@ GUARD_042 = '85e9fa85b7456f3392727687ccf93dfaf50c82e0550339a3fb27ec2faffea63b'
 # predecessors identify the paired module, not the original stock binary.
 STOCK_MODULE = '94dd7affa4bb086196aa4f9250c09267ba7c014b711e356315ffaf613f238aac'
 PATHS = (PLUGIN, CONFIG, LOADER, DICTIONARY, MODULE)
+# Offline plan assembly can run on Windows. The frozen paths are always Linux paths.
+GAME_DROP_INS = PurePosixPath('/etc/systemd/system/goldsrcops-gameserver.service.d')
+# The standalone pair archive carries neither installer. Admit only the stock 0.1.0 binaries.
+ROUNDS_010 = '7753952a2c4ab89adfdb990599317b7ef30f705973ab7f661c6c9e712352215b'
+TEAM_SPAWNS_010 = '76fbb9eeccde1fcb821b41922dee406d675462f8deb8a5e44614a7c0f4e6d580'
 FORBIDDEN = (b'NVAULT_FAIL', b'NVAULT_KILL', b'NVAULT_SLOW_IO',
              b'nvault_test_clock', b'nvault_test_failure')
 
@@ -238,6 +243,46 @@ def baseline_rows(raw):
         require(name not in seen or seen[name] == h, 'Conflicting duplicate baseline entry.')
         seen[name] = h
     return rows
+
+
+def rounds_paths(server, config):
+    root = server / AMXX
+    return (root / 'plugins/goldsrcops_adaptive_rounds.amxx', root / 'configs/plugins-goldsrcops-rounds.ini',
+            config / 'adaptive-rounds.sha256', GAME_DROP_INS / '60-adaptive-rounds.conf')
+
+
+def rounds_changes(baseline, server, config, previous_hash, previous, candidate):
+    """Derive both startup tables only from the frozen predecessor and the reviewed pair."""
+    rows = baseline_rows(baseline)
+    pins = {name: h for h, name in rows}
+    profile = rounds_paths(server, config)
+    if not any(str(path) in pins for path in profile):
+        return ()
+    plugin, loader, table, drop = profile
+    require(previous_hash == STABLE_042, 'Adaptive Rounds requires the reviewed 0.42.0 refresh.')
+    root = server / AMXX
+    team = root / 'plugins/goldsrcops_team_spawns.amxx'
+    team_loader = root / 'configs/plugins-goldsrcops-team-spawns.ini'
+    members = (plugin, loader, team, team_loader, config / 'team-spawns.sha256',
+               GAME_DROP_INS / '50-team-spawns.conf', server / PLUGIN, server / MODULE)
+    for path in (*members, table, drop):
+        require(sum(name == str(path) for _, name in rows) == 1, 'Incomplete or duplicate rounds binding.')
+    condition = f'[Service]\nExecCondition=/usr/bin/sha256sum --strict --check --status {table}\n'.encode()
+    require(pins[str(drop)] == digest(condition), 'Unexpected Adaptive Rounds guard.')
+    for binary, registration, expected in ((plugin, loader, ROUNDS_010), (team, team_loader, TEAM_SPAWNS_010)):
+        require(pins[str(binary)] == expected and pins[str(registration)] == digest((binary.name + '\n').encode()),
+                'Unexpected rounds plugin or loader.')
+    require(pins[str(server / PLUGIN)] == digest(previous[PLUGIN])
+            and pins[str(server / MODULE)] == digest(previous[MODULE]) == digest(candidate[MODULE]),
+            'Unexpected Adaptive Rounds storage pins.')
+
+    def render(weapon):
+        return ''.join(f'{digest(weapon) if path == server / PLUGIN else pins[str(path)]}  {path}\n'
+                       for path in members).encode()
+
+    before = render(previous[PLUGIN])
+    require(digest(before) == pins[str(table)], 'Unexpected Adaptive Rounds checksum table.')
+    return ((table, before, render(candidate[PLUGIN])),)
 
 
 def transition(old, server, config, previous, candidate, old_receipt, new_receipt, persistent_changes=()):

@@ -1,5 +1,11 @@
 [
   [
+    "RoundsTests.test_rounds_reopens_with_only_weapon_pin_changed",
+    "RoundsTests.test_rounds_rejects_legacy_baseline_and_invalid_inputs",
+    "RoundsTests.test_rounds_rejects_live_drift_before_stop",
+    "RoundsTests.test_rounds_interrupted_table_keeps_pending",
+    "RoundsTests.test_rounds_rollback_preserves_progress",
+    "PlayerUiTests.test_ui_rejects_untracked_rounds",
     "PlayerUiTests.test_ui_and_reopen",
     "PlayerUiTests.test_ui_refuses_wrong_pair_before_stop",
     "ScoringTests.test_scoring_and_reopen",
@@ -25,6 +31,7 @@
     "PairTests.test_packages_and_frozen_baseline_reject_corruption"
   ],
   [
+    "RoundsTests.test_rounds_rollback_after_each_write",
     "PlayerUiTests.test_ui_rollback_restores_both_files",
     "ScoringTests.test_scoring_rollback",
     "ScoringTests.test_scoring_refuses_paired_module_as_original_overlay",
@@ -49,6 +56,7 @@
     "PairTests.test_consistently_rehashed_testing_or_non_i386_module_is_rejected",
     "PairTests.test_stale_baseline_plan_fails_before_claim",
     "ContractTests.test_duplicate_json_and_conflicting_baseline_entries_rejected",
+    "ContractTests.test_rounds_plan_uses_target_paths",
     "ContractTests.test_native_inventory_bounds_and_required_contract",
     "ContractTests.test_semantics_ignore_checkpoint_entry_order",
     "ContractTests.test_semantics_include_values_timestamps_and_names"

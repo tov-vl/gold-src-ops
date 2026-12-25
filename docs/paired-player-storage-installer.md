@@ -24,9 +24,36 @@ plugin and its RU/EN dictionary together. Require the exact predecessor
 manifest, the reviewed dictionary digest and the unchanged module, native
 proof, loader and configuration. Use plan and receipt schema 3. Preserve
 both installed guards, the original pilot overlay pin and live player data.
-Four backup baseline rows change for the plugin, dictionary, receipt and
-persistent marker. Restore all four on rollback. Check 0.42.0 before the
-transition and after rollback, and 0.43.0 at both candidate starts.
+Without Adaptive Rounds the four changed baseline rows cover the plugin,
+dictionary, receipt and persistent marker. With stock Adaptive Rounds
+0.1.0 and Team Spawns 0.1.0 a fifth row covers `adaptive-rounds.sha256`.
+Do not install rc.1 on that profile. Its installer leaves the previous
+weapon plugin hash in the startup condition.
+
+For rc.2 derive the extra change from the frozen predecessor baseline.
+Use Linux paths for the server and configuration directories. On Windows,
+use `pathlib.PurePosixPath` for both paths when preparing the plan.
+Pass the returned tuple alongside the guard and marker to the baseline builder.
+
+```python
+rounds = pair.rounds_changes(before, server, config, previous["sha256"], old, new)
+after = pair.transition(before, server, config, old, new, old_receipt, new_receipt,
+                        (guard, marker, *rounds))
+```
+
+The installer independently reconstructs the eight entries in installation
+order. Only the weapon plugin hash changes. Require the exact startup
+condition, both stock plugins and loaders, the Team Spawns bindings and
+the unchanged nVault hash. Reject partial profiles, an untracked rounds
+file, unexpected table permissions or a stale candidate baseline before
+stopping the game. Keep both startup conditions enabled.
+
+The table participates in the same journal as the other replacements.
+Write it before the baseline and final marker. Restore in reverse order
+on a classified failure. Preserve pending on uncertain writes. Verify
+0.42.0 before the transition and after rollback, and 0.43.0 at both
+candidate starts. The original Adaptive Rounds removal tool requires
+0.42.0. Return to that pair first if removing Adaptive Rounds.
 
 ### Refresh the accepted pair to 0.42.0
 

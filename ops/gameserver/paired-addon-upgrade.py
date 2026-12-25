@@ -109,7 +109,8 @@ def validate_plan(plan, server, config, guard_path=PERSISTENT_GUARD, backup_guar
     old_receipt = pair.receipt(plan['previous']['sha256'], {p: pair.digest(v) for p, v in old.items()}, refresh)
     new_receipt = pair.receipt(plan['candidate']['sha256'], {p: pair.digest(v) for p, v in new.items()}, True)
     guard, marker, _ = persistent_files(plan, config, guard_path, backup_guard_path, new, old)
-    require(pair.transition(before, server, config, old, new, old_receipt, new_receipt, (guard, marker)) == after,
+    rounds = pair.rounds_changes(before, server, config, plan['previous']['sha256'], old, new)
+    require(pair.transition(before, server, config, old, new, old_receipt, new_receipt, (guard, marker, *rounds)) == after,
             'Candidate baseline is not the exact reviewed transition.')
     require(set(plan['hooks']) == set(HOOKS))
     for hook in plan['hooks'].values():
@@ -185,7 +186,9 @@ class Host(base.Host):
         self.changes = [(self.server / p, self.previous[p], self.candidate[p]) for p in payload]
         guard, marker, backup_guard = persistent_files(self.plan, self.config_root, self.persistent_guard,
                                                       self.installed_backup_guard, self.candidate, self.previous)
-        self.changes += [(self.receipt_path, self.old_receipt, self.new_receipt), backup_guard, guard,
+        self.rounds = pair.rounds_changes(self.before, self.server, self.config_root, self.plan['previous']['sha256'],
+                                         self.previous, self.candidate)
+        self.changes += [(self.receipt_path, self.old_receipt, self.new_receipt), backup_guard, guard, *self.rounds,
                          (self.base, self.before, self.after), marker]
         self.metadata = {}
 
@@ -214,6 +217,14 @@ class Host(base.Host):
         return result
 
     def validate_static(self, which=None):
+        if not self.rounds:
+            require(not any(os.path.lexists(path) for path in pair.rounds_paths(self.server, self.config_root)),
+                    'Untracked Adaptive Rounds profile.')
+        else:
+            table = self.rounds[0][0]
+            info = table.lstat()
+            require(stat.S_IMODE(info.st_mode) == 0o640 and info.st_gid == (self.server / pair.AMXX).stat().st_gid,
+                    'Unexpected Adaptive Rounds table permissions.')
         self.validate_changes(self.before, which)
 
     def validate_changes(self, baseline, which):
