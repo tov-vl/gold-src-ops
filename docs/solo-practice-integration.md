@@ -103,7 +103,7 @@ native countdown. An ordinary build has no dependency on either symbol.
   and assets required for play. Exclude fixture commands and test clients.
   A missing practice asset should disable the drill and leave storage,
   the ordinary HUD and menus operational.
-- Compare default-off behavior with [0.42.0](round-scoring-0.42.0.md)
+- Compare default-off behavior with [0.43.0](player-interface-0.43.0.md)
   on all five maps without YaPB. With it present, allow one labeled
   opponent only on Train and Dust2. Verify a missing graph, dictionary
   or partial layout cannot leave a bot, objective, vote or changed rule.

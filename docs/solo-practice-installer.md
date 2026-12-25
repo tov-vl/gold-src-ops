@@ -2,7 +2,7 @@
 
 **Local qualification only.** No release, host change or public session is
 authorized by a successful build or rehearsal. Follow the [trial gates](solo-practice-trial.md)
-and [R3 procedure](release-process.md). Keep the original 0.42.0 profile
+and [R3 procedure](release-process.md). Keep the [0.43.0 profile](player-interface-0.43.0.md)
 with stock Adaptive Rounds 0.1.0 until the directory decisions, release,
 target checks and rollback are approved. The previous schema 4 plans predate
 Adaptive Rounds. Retire both directions of those plans.
@@ -11,7 +11,7 @@ Adaptive Rounds. Retire both directions of those plans.
 
 Use the [locked practice inputs](../tools/research/solo-practice/README.md#build-and-check-the-offline-preview)
 and the [paired runtime](solo-practice-rollback.md). Supply the exact previous
-guard from the 0.42.0 installation, independently checked against `GUARD_042`.
+guard retained by 0.43.0, independently checked against `GUARD_042`.
 With the frozen assets already local, the build and rehearsals use networkless
 containers. Choose a new output file.
 
@@ -49,7 +49,7 @@ in a protected operator directory. Do not copy fixture receipts or hook scripts.
 | --- | --- |
 | `schema`, `operationId`, `action` | Integer 5, unique lowercase identifier, `install` or `remove` |
 | `previous`, `candidate` | Stock then practice for installation. Reverse them for removal. |
-| Stock descriptor | `directory` of the verified 0.42.0 pair and `sha256` of its manifest |
+| Stock descriptor | `directory` of the verified 0.43.0 pair and `sha256` of its manifest |
 | Practice descriptor | `archive` file reference and `sha256` of the host manifest inside it |
 | `rounds` | File reference for the complete practice companion ZIP, bound to the reviewed Solo Practice archive. |
 | `stockInputs` | File references for the original `producer`, Metamod `loader`, `guard`, persistent `marker`, backup `baseline` after ROUND-11 and stock `rounds` AMXX extracted from the verified stock ZIP. Reuse these exact files for removal. |
@@ -204,11 +204,11 @@ agent state. The target still requires real hooks and off-host recovery.
 
 ## Build and verify the host package
 
-BOT-65 targets `solo-practice-v0.1.0-rc.2.zip` and
+BOT-65 targeted `solo-practice-v0.1.0-rc.2.zip` and
 `adaptive-rounds-practice-v0.1.0-rc.2.zip` together for schema 5.
 The earlier rehearsal hashes above describe rc.1. Its open admission
-policy is unsuitable for an invited player. The [new build](../tools/research/solo-practice/trial/release.py)
-starts off with zero quota. Only the player binary and manifest changed
+policy is unsuitable for an invited player. The rc.2 build
+started off with zero quota. Only the player binary and manifest changed
 inside Solo Practice. The companion manifest binds the new ZIP while its
 plugin and loader remain identical. Never mix the two generations.
 
@@ -217,6 +217,37 @@ plugin and loader remain identical. Never mix the two generations.
 | Solo Practice rc.2 | `90ffd176fad94d82b9691c4870c4796bcfc3b6e0b0918d80cd419ba4448c9ad6` |
 | Host manifest | `1da055bbc3f396c98e5cae7057857a21cb1e600d86778fdd05417f56fefc1e52` |
 | Practice-aware Adaptive Rounds rc.2 | `65253c5d1595af3cb0ad6ca6a9db8201e0c79735228e42a197d0d0f096ee9365` |
+
+### BOT-68 local 0.43.0 pair
+
+Use the [builder](../tools/research/solo-practice/trial/release.py) with
+the 0.43.0 player source and dictionary. The local rc.3 archives are
+unsigned. Keep both earlier generations out of the installation plan.
+The stock Adaptive Rounds ZIP still describes its original 0.42.0
+installation. For removal, restore its unchanged plugin and loader with
+the 0.43.0 player and the matching eight checksums.
+
+| Local input | SHA-256 |
+| --- | --- |
+| Solo Practice rc.3 | `a314d738b50443b1271ceec338b1defd393c5d4f836b2eb0fabd13ffe62f2f80` |
+| Host manifest | `1df8a91aab7de603387d1096fea18f5c04e7cb9871499adac238ddece5fbad4b` |
+| Practice-aware Adaptive Rounds rc.3 | `bbb624133beace96f4aceabc7351502b3320410f365fc4f300c71189db8801c5` |
+
+The 13 invitation cases used synthetic identities. They checked one
+admission, refusal on rejoin, expiry and account mismatch. Refusal
+checks now compare values and timestamps in both closed vaults.
+A deliberate weapon choice survives rejoin. Training produced no
+scored kills or round events. Ordinary scoring resumed on handoff
+and on manual stop. The paired rehearsal rejected a missing gate
+and exercised all five Adaptive Rounds hooks on Train and Dust2.
+
+All 24 schema 5 installer tests passed with simulated services.
+Only the player and rounds rows changed in the eight-entry startup
+table. Removal restored the exact table and backup baseline.
+Four engine rollback cases covered both plugin orders on both maps
+and preserved the records written during ordinary play. The
+[private Steam checks](solo-practice-trial.md#bot-69-and-bot-70) used
+the same archives. Target installation remains pending.
 
 Require the [invitation checks](solo-practice-trial.md#single-use-steam-invitation)
 before planning any host change. Use Python 3.11 or later and Docker with Linux

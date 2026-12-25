@@ -125,13 +125,8 @@ def matches(row, roster):
             and values == (total, bots, total-bots, 32, total, bots))
 
 
-def assess(rows, markers, level):
-    """Use a separate empty control or the three ordered live phase markers."""
+def validate_samples(rows, level):
     require(level in ('de_train', 'de_dust2'), 'bad map')
-    require(tuple(markers) in (('idle',), ('drill', 'ordinary', 'empty')), 'bad phase order')
-    anchors = list(markers.values())
-    require(all(type(t) is int and t > 0 for t in anchors)
-            and all(a < b for a, b in zip(anchors, anchors[1:])), 'bad anchors')
     for i, row in enumerate(rows):
         require(type(row['seq']) is int and row['seq'] == i, 'missing or repeated sample')
         require(type(row['ns']) is int and type(row['end']) is int and row['ns'] < row['end'],
@@ -142,6 +137,15 @@ def assess(rows, markers, level):
                     'overlapping or accelerated samples')
         if row['info'] != 'timeout':
             require(row['info']['map'] == level and row['info']['app'] == 10, 'wrong identity')
+
+
+def assess(rows, markers, level):
+    """Use a separate empty control or the three ordered live phase markers."""
+    validate_samples(rows, level)
+    require(tuple(markers) in (('idle',), ('drill', 'ordinary', 'empty')), 'bad phase order')
+    anchors = list(markers.values())
+    require(all(type(t) is int and t > 0 for t in anchors)
+            and all(a < b for a, b in zip(anchors, anchors[1:])), 'bad anchors')
     result = {}
     for i, (phase, start) in enumerate(markers.items()):
         stop = min(start + WINDOW_NS, anchors[i+1]) if i+1 < len(anchors) else start + WINDOW_NS

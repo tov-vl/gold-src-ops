@@ -60,7 +60,7 @@ def rounds_changes(plan, server, config, tracked, player):
             and tracked.get(str(server / ROUND_LOADER)) == p.digest(loader)
             and tracked.get(str(server / TEAM_LOADER)) == p.digest((team.PLUGIN + '\n').encode())
             and tracked.get(str(server / SPAWNS)) == team.PLUGIN_SHA256
-            and tracked.get(str(server / p.PLUGIN)) == rounds.WEAPONS
+            and tracked.get(str(server / p.PLUGIN)) == rounds.PRACTICE_BASE_WEAPONS
             and tracked.get(str(server / p.MODULE)) == rounds.NVAULT, 'Unexpected rounds predecessor')
     paths = (server / ROUNDS, server / ROUND_LOADER, server / SPAWNS, server / TEAM_LOADER,
              config / 'team-spawns.sha256', OVERRIDES / '50-team-spawns.conf',
@@ -85,7 +85,7 @@ def transition(plan, server, config, guard, backup_guard):
     stable, practice = ((plan['candidate'], plan['previous']) if remove else
                         (plan['previous'], plan['candidate']))
     require(stable['sha256'] == payload.STABLE)
-    _, stock = p.package(stable, True, version='0.42.0')
+    _, stock = p.package(stable, True, version='0.43.0')
     require(set(practice) == {'sha256', 'archive'})
     archive = p.reference(practice['archive'], payload.LIMIT)
     require(p.digest(archive) == rounds.PRACTICE_ZIP, 'Unreviewed practice archive')
@@ -107,7 +107,7 @@ def transition(plan, server, config, guard, backup_guard):
     require(not any(n.startswith('nvault_') for n in p.native_names(producer)))
     require('goldsrcops_practice_gate_v1' in p.native_names(files[EVENTS]))
     require({'nvault_process_version', 'nvault_process_commit', 'is_user_authorized'}
-            <= p.native_names(files[p.PLUGIN], expected_version='0.42.0'))
+            <= p.native_names(files[p.PLUGIN], expected_version='0.43.0'))
     requirements = build['requires']
     for name in (p.MODULE, p.CONFIG, p.DICTIONARY):
         require(p.digest(stock[name]) == requirements[Path(name).name])
@@ -210,7 +210,7 @@ class PracticeHost(u.Host):
         self.validate_static('previous')
 
     def versions(self):
-        return '0.42.0', '0.42.0'
+        return '0.43.0', '0.43.0'
 
     def practice_for(self, which):
         return which == ('previous' if self.removing else 'candidate')

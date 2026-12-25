@@ -49,6 +49,8 @@ jobs:
           python3 -IB tools/research/solo-practice/tests/test_trial_package.py
           python3 -IB tools/research/solo-practice/tests/test_release.py
           python3 -IB tools/research/solo-practice/tests/test_companion.py
+          python3 -IB tools/research/solo-practice/tests/test_isolated_a2s.py
+          python3 -IB tools/research/solo-practice/tests/test_rejoin.py
       - name: Compile from pinned inputs
         run: |
           python3 -IB tools/research/solo-practice/trial/release.py build "$RUNNER_TEMP/package" --cache "$RUNNER_TEMP/inputs"

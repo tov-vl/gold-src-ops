@@ -13,14 +13,14 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ENGINE = runpy.run_path(str(HERE.parents[2] / 'smoke' / 'engine-ci.py'))
 
-# Stable player storage 0.42.0 and its byte-identical rc.1 (docs/round-scoring-0.42.0.md).
-STORAGE_SHA256 = '7fc2a0310e6e01ce710312f1b3508e6dc0a9b21cdc7a1ee8ec604c595208d6b6'
-# rc.2 is compiled against its own source and the matching signed dictionary.
+# Stable player storage 0.43.0 and its byte-identical rc.2 (docs/player-interface-0.43.0.md).
+STORAGE_SHA256 = '93f099dda73265e8b42f7c88372fae3de3fa2cfa8c7cf9c68a2e3e3a467939c3'
+# Practice uses the signed player revision and the matching signed dictionary.
 PLAYER_SOURCE = dict(name='goldsrcops_weapon_selection.sma',
                      url='https://raw.githubusercontent.com/tov-vl/gold-src-ops/'
-                         '79e4d41b1d8960cf524575db49bf265f5248472a/samples/amxmodx-weapon-selection/'
+                         '20282b500a43b0cf5c45f3309600770497b85d36/samples/amxmodx-weapon-selection/'
                          'goldsrcops_weapon_selection.sma',
-                     sha256='d1b674b7e5acea84a16e1d6f19f6e541e5fac9ed96d474573a1194e7d933e8b0')
+                     sha256='57f5a69f72b988d06e4bc40946e6a5aff9c025c41f2c82849f21dfce24d76983')
 
 
 def stage_engine(cache, steam_client, work, player_storage):
@@ -98,7 +98,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--steam-client', type=Path, required=True)
-    parser.add_argument('--player-storage', type=Path, help='Also run host tests with the verified 0.42.0 ZIP')
+    parser.add_argument('--player-storage', type=Path, help='Also run host tests with the verified 0.43.0 ZIP')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='solo-practice-') as temporary:
         run(args.cache, args.steam_client, Path(temporary).resolve(), args.player_storage)

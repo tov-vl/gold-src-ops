@@ -31,9 +31,16 @@ def verify_map(mode, level, block):
     require(bool(re.search(r'\] YaPB +RUN +- +yapb\.so +v4\.4\.957 ', block)) == (mode != 'no-module'),
             'Unexpected module state')
     LAB['unique'](block, r'\[GoldSrcOps\] enabled=1 pending=0 max_pending=\d+ emitted=0 failed=0 ignored=0')
-    for line in ('WEAPON_SELECTION_STATUS version=0.42.0 enabled=1', 'PLAYER_STATS_STATUS version=0.42.0 storage=nvault',
-                 'PLAYER_LEADERBOARD_STATUS version=0.42.0 ready=1 entries=2', 'MAP_MENU_STATUS version=0.2.0 enabled=1'):
+    for line in ('WEAPON_SELECTION_STATUS version=0.43.0 enabled=1', 'PLAYER_STATS_STATUS version=0.43.0 storage=nvault',
+                 'PLAYER_LEADERBOARD_STATUS version=0.43.0 ready=1 entries=2', 'MAP_MENU_STATUS version=0.2.0 enabled=1'):
         require(block.count(line) == 1, 'Ordinary profile unavailable')
+    for key, fields in (
+        ('HUD', ('messages=1', 'score=compact_kd', 'storage_writes=explicit_toggle')),
+        ('PROFILE', ('languages=ru_en', 'source=loaded_player_state', 'storage_writes=none')),
+        ('RULES', ('languages=ru,en', 'respawn=live', 'protection=live', 'storage_writes=none')),
+    ):
+        status = LAB['unique'](block, rf'PLAYER_{key}_STATUS (.+)')
+        require({'version=0.43.0', *fields} <= set(status.split()), 'Unexpected player ' + key)
     off = 'requested=0 phase=off reason=' + ('disabled' if ready else 'unavailable') + CLEAN
     armed = 'requested=1 phase=waiting reason=admission' + CLEAN if ready else off
     phases = re.split(r'^(?:COLD|STALE|ARM|END)_CHECK *$', block, flags=re.M)

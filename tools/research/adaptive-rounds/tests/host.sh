@@ -44,7 +44,7 @@ pid=$!
 wait_for 'Executing AMX Mod X Configuration File' 16
 send goldsrcops_rounds_status goldsrcops_weapons_status
 wait_for 'ADAPTIVE_STATUS version=' 5
-wait_for 'WEAPON_SELECTION_STATUS version=0.42.0 enabled=1' 5
+wait_for 'WEAPON_SELECTION_STATUS version=0.43.0 enabled=1' 5
 send quit
 wait "$pid"
 grep '^ADAPTIVE_' "$log"

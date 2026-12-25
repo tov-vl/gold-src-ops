@@ -118,7 +118,7 @@ def fixture_hook():
         refresh = (root / 'paired-refresh').exists()
         versions = ('0.39.0', '0.40.0')
         if refresh:
-            versions = {'practice-lab': ('0.42.0', '0.42.0'), '0.41.0': ('0.40.0', '0.41.0'),
+            versions = {'practice-lab': ('0.43.0', '0.43.0'), '0.41.0': ('0.40.0', '0.41.0'),
                         '0.42.0': ('0.41.0', '0.42.0'), '0.43.0': ('0.42.0', '0.43.0')}[
                 (root / 'paired-refresh').read_text()]
         result.update(manifestSha256=manifest, addonVersion=versions[int(candidate)],

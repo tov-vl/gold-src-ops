@@ -20,7 +20,7 @@ if __name__ == '__main__' and sys.argv[1:2] == ['--runtime']:
     if practice and (root / 'blocked-gate').exists():
         gate = 'blocked'
     print(json.dumps(dict(schema=1, phase=phase, state='verified', planSha256=identity,
-                          manifestSha256=manifest, processContract=1, addonVersion='0.42.0',
+                          manifestSha256=manifest, processContract=1, addonVersion='0.43.0',
                           storageHealthy=True, map='de_train', practiceState='disabled' if practice else 'absent',
                           botQuota=quota, botCount=0, maxPlayers=32, roundsHooks=5,
                           roundsProfile='practice' if practice else 'stock', roundsGate=gate)))
@@ -73,7 +73,7 @@ class HostTests(fixture['InstallationFixture']):
 
     def prepare_refresh(self):
         self.previous = dict(directory=str(package / 'pair'), sha256=payload.STABLE)
-        _, self.old = p.package(self.previous, True, version='0.42.0')
+        _, self.old = p.package(self.previous, True, version='0.43.0')
         archive = ref(package / 'host.zip')
         p.require(archive['sha256'] == os.environ['PRACTICE_PIN'])
         with zipfile.ZipFile(package / 'host.zip') as contents:
@@ -118,10 +118,13 @@ class HostTests(fixture['InstallationFixture']):
                         self.server / module['SPAWNS'], self.server / module['TEAM_LOADER'],
                         self.config / 'team-spawns.sha256', drops / '50-team-spawns.conf',
                         self.server / p.PLUGIN, self.server / p.MODULE]
+        team_loader = b'goldsrcops_team_spawns.amxx\n'
+        team_checks = (f'{ref(self.entries[2])["sha256"]}  {self.entries[2]}\n'
+                       f'{p.digest(team_loader)}  {self.entries[3]}\n').encode()
         for path, data in [(self.entries[0], lab['checked'](package / 'stock.amxx')),
                            (self.entries[1], b'goldsrcops_adaptive_rounds.amxx\n'),
-                           (self.entries[3], b'goldsrcops_team_spawns.amxx\n'),
-                           (self.entries[4], b'team checks fixture\n'), (self.entries[5], b'team override fixture\n'),
+                           (self.entries[3], team_loader),
+                           (self.entries[4], team_checks), (self.entries[5], b'team override fixture\n'),
                            (self.condition, f'[Service]\nExecCondition=/usr/bin/sha256sum --strict --check --status {checks}\n'.encode())]:
             lab['owned'](path, data)
             changes.append((path, data, data))
@@ -175,12 +178,16 @@ class HostTests(fixture['InstallationFixture']):
         self.prepare_removal()
         profile = p.read(self.config / 'adaptive-rounds.sha256').splitlines()
         self.assertEqual(len(profile), 8)
+        self.assertEqual(p.digest(p.read(self.server / p.DICTIONARY)), p.MENU_043)
+        self.assertEqual(ref(self.server / p.MODULE)['sha256'], module['rounds'].NVAULT)
         self.assertEqual([i for i, row in enumerate(self.startup.splitlines()) if row != profile[i]], [0, 6])
         self.terminal('accepted', 'candidate')
         self.assertEqual(p.read(self.config / 'adaptive-rounds.sha256'), self.startup)
         self.assert_guards(True)
         self.assertEqual(self.immutable, [p.read(path) for path in self.controls])
         self.assertEqual(p.read(self.base), self.before)
+        self.assertEqual(lab['checked'](self.server / p.PLUGIN), self.old[p.PLUGIN])
+        self.assertEqual(p.read(self.server / p.DICTIONARY), self.old[p.DICTIONARY])
         self.assertFalse((self.server / module['BOT']).exists())
         self.assertFalse((self.server / module['LANG']).exists())
 
@@ -250,6 +257,20 @@ class HostTests(fixture['InstallationFixture']):
         self.plan['candidate']['sha256'] = self.candidate['archive']['sha256']
         with self.assertRaisesRegex(ValueError, 'Wrong practice manifest'):
             self.open_plan()
+
+    def test_reject_previous_player_pair_before_stop(self):
+        self.plan['previous'] = dict(self.previous, sha256=p.STABLE_042)
+        with self.assertRaises(ValueError):
+            self.open_plan()
+        self.assertFalse(self.journal.pending.exists())
+        self.assertEqual(self.host.calls, [])
+
+    def test_wrong_player_dictionary_refuses_installation(self):
+        path = self.server / p.DICTIONARY
+        path.write_bytes(b'old dictionary')
+        self.assertEqual(self.execute(), 'refused')
+        self.assertEqual(self.host.calls, [])
+        self.assertEqual(p.read(self.base), self.before)
 
     def test_require_matched_rounds(self):
         self.plan['schema'] = 4

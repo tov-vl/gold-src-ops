@@ -53,7 +53,7 @@ if [[ $1 == combined ]]; then
 fi
 send quit
 wait "$pid"
-grep -q 'WEAPON_SELECTION_STATUS version=0.42.0 enabled=1' "$log"
+grep -q 'WEAPON_SELECTION_STATUS version=0.43.0 enabled=1' "$log"
 grep '^ADAPTIVE_' "$log"
 if grep -Eqi 'Run time error|Native error|Host_Error|FATAL ERROR|bad load|load fails|invalid (player|entity)|errors=[1-9]' "$log" ||
     compgen -G "$amxx/logs/error_*.log" >/dev/null; then

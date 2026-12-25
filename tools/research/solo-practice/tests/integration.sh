@@ -111,6 +111,13 @@ empty_spool() {
         return 1
     fi
 }
+report_vaults() {
+    local stem
+    for stem in goldsrcops-player-stats-v1 goldsrcops-player-preferences-v1; do
+        [[ -s $vault/$stem.vault && ! -s $vault/$stem.journal && $(stat -c %s "$vault/$stem.vault") -le 1536 ]]
+        printf 'VAULT %s %s\n' "$stem" "$(base64 -w0 "$vault/$stem.vault")"
+    done
+}
 take_event() {
     local records=("$spool"/*)
     [[ ${#records[@]} == 1 && ${records[0]} == *.json && -f ${records[0]} ]]
@@ -145,6 +152,7 @@ else
             wait_for 'PROBE_REFUSED' 12
             finish
             empty_spool
+            report_vaults
             exit 0
         fi
     fi
@@ -155,6 +163,7 @@ else
         wait_for 'PROBE_REFUSED' 12
         finish
         empty_spool
+        report_vaults
         exit 0
     fi
     send goldsrcops_events_status 'echo CHECK_CLEAN'
@@ -176,10 +185,7 @@ else
     finish
     take_event "$outcome"
 fi
-for stem in goldsrcops-player-stats-v1 goldsrcops-player-preferences-v1; do
-    [[ -s $vault/$stem.vault && ! -s $vault/$stem.journal && $(stat -c %s "$vault/$stem.vault") -le 1536 ]]
-    printf 'VAULT %s %s\n' "$stem" "$(base64 -w0 "$vault/$stem.vault")"
-done
+report_vaults
 if [[ $mode != baseline && $mode != private && $mode != ready ]]; then
     log=/tmp/readback.log
     boot

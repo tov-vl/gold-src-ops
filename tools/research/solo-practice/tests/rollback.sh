@@ -33,7 +33,7 @@ ordinary_boot() {
     wait_for ORDINARY_READY 5
     finish > "/tmp/$1.status"
     empty_spool
-    grep -q '^WEAPON_SELECTION_STATUS version=0.42.0 enabled=1' "$log"
+    grep -q '^WEAPON_SELECTION_STATUS version=0.43.0 enabled=1' "$log"
     grep -q '^MAP_MENU_STATUS version=0.2.0 enabled=1' "$log"
     grep -q '^PLAYER_STATS_STATUS .*storage=nvault .*errors=0' "$log"
     grep -q '^\[GoldSrcOps\] enabled=1 pending=0 .*emitted=0 failed=0' "$log"

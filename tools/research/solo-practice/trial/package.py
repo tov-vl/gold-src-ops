@@ -72,7 +72,7 @@ def run(image, work, mounts, script, *args, timeout=100):
 
 def check_plugins(player, producer):
     # Check the real AMX data, not the compressed wrapper or source text.
-    for raw, version in ((player, '0.42.0'), (producer, None)):
+    for raw, version in ((player, '0.43.0'), (producer, None)):
         names = PAIR['native_names'](raw, expected_version=version)
         if version:
             require({'nvault_process_version', 'nvault_process_commit', 'is_user_authorized'} <= names,
@@ -100,7 +100,7 @@ def prepare(args, root):
     out.mkdir()
     image = LAB['inputs'](args, work)
     shutil.copyfile(HERE / 'build.sh', work / 'build.sh')
-    # Hash the exact translation unit used by the private Steam acceptance.
+    # Include the invitation policy in the hashed translation unit.
     policy = read(HERE / 'practice-trial.inc') + b'\n' + read(HERE.parent / 'invitation/admission.inc')
     (work / 'practice-trial.inc').write_bytes(policy)
     log = run(image, work, [(out, '/export')], 'build.sh')
@@ -131,7 +131,7 @@ def prepare(args, root):
         'profile': 'solo-practice-preview-v1', 'deployable': False, 'startup': 'off', 'quota': 0,
         'practiceMaps': list(LAB['PRACTICE']), 'rotation': list(LAB['MAPS']),
         'readOnlyTrees': [BOT.rstrip('/')], 'metamodBaseSha256': digest(base),
-        'inputs': {'playerStorage0420': LAB['SUITE']['STORAGE_SHA256'], 'teamSpawns010': LAB['SPAWNS'],
+        'inputs': {'playerStorage0430': LAB['SUITE']['STORAGE_SHA256'], 'teamSpawns010': LAB['SPAWNS'],
                    'yapb44957': LAB['YAPB'], 'engine': image, 'compilerAssets': digest(read(LAB['SUITE']['ENGINE']['LOCK']))},
         'requires': {name: digest(read(work / name)) for name in
                      ('nvault_amxx_i386.so', 'goldsrcops_team_spawns.amxx', 'goldsrcops-player-menu.txt',

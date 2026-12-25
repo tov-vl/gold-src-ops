@@ -13,9 +13,9 @@ PKG = BUILDER['trial']
 LAB = PKG['LAB']
 ENGINE = LAB['SUITE']['ENGINE']
 require = PKG['require']
-NAME = 'solo-practice-v0.1.0-rc.2.zip'
-ZIP_SHA256 = '90ffd176fad94d82b9691c4870c4796bcfc3b6e0b0918d80cd419ba4448c9ad6'
-MANIFEST_SHA256 = '1da055bbc3f396c98e5cae7057857a21cb1e600d86778fdd05417f56fefc1e52'
+NAME = 'solo-practice-v0.1.0-rc.3.zip'
+ZIP_SHA256 = 'a314d738b50443b1271ceec338b1defd393c5d4f836b2eb0fabd13ffe62f2f80'
+MANIFEST_SHA256 = '1df8a91aab7de603387d1096fea18f5c04e7cb9871499adac238ddece5fbad4b'
 CHECKSUM = f'{ZIP_SHA256}  {NAME}\n'.encode('ascii')
 RELEASES = 'https://github.com/tov-vl/gold-src-ops/releases/download/'
 UPSTREAM = 'https://raw.githubusercontent.com/yapb/'
@@ -31,7 +31,7 @@ def inputs(cache):
     def fetch(url, pin):
         return ENGINE['download'](dict(name=url.rsplit('/', 1)[1], url=url, sha256=pin), cache)
 
-    storage = fetch(RELEASES + 'player-storage-v0.42.0/player-storage-v0.42.0-rc.1.zip',
+    storage = fetch(RELEASES + 'player-storage-v0.43.0/player-storage-v0.43.0-rc.2.zip',
                     LAB['SUITE']['STORAGE_SHA256'])
     spawns = fetch(RELEASES + 'team-spawns-v0.1.0/team-spawns-v0.1.0-rc.1.zip', LAB['SPAWNS'])
     bot = fetch('https://github.com/yapb/yapb/releases/download/4.4.957/yapb-4.4.957-linux.tar.xz', LAB['YAPB'])
