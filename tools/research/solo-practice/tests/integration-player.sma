@@ -6,6 +6,10 @@
 #include <reapi>
 #include <nvault>
 
+#if defined TEST_VISITS
+    native visits_fixture_enter(id);
+#endif
+
 // This translation unit is never installed. Only two simulated connections
 // get identities. The actual YaPB slot remains a bot, even after reuse.
 new fixtureSerial[4], statsWrites, preferenceWrites;
@@ -155,6 +159,9 @@ JoinProbe(bool:first, TeamName:side)
     Check(id == (first ? 1 : (handoff && !PracticeMayScore() ? 3 : 2)), "expected fixture slot");
     fixtureSerial[id] = get_user_userid(id);
     Check(fixtureSerial[id] > 0, "missing connection serial");
+#if defined TEST_VISITS
+    visits_fixture_enter(id);
+#endif
     rg_set_user_team(id, side);
     set_member(id, m_iJoiningState, JOINED);
     set_member(id, m_bJustConnected, false);

@@ -248,6 +248,21 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   agreed use for the result. Define population, time window, opt-in matching,
   missing coverage, exclusions and retention. Use anonymous totals. Keep
   manual notes if automation would not change the decision.
+  The [isolated prototype](../tools/research/gameplay-visits/README.md)
+  measures connections and possible encounters with synthetic participants.
+- **DATA-2 - Private Steam check completed.** The [two cycles](gameplay-visits-design-ru.md)
+  covered window close, explicit disconnect, reconnect, map change and
+  bidirectional packet loss. A timeout and a client disconnect both set
+  the drop flag. Report time to slot release and keep voluntary early
+  exits unknown. A map change closes one window and opens another.
+  Replay now checks all three admission markers and both directions of
+  packet loss. A server query without a connection recorded zero visits.
+  The December 26 LAN check caught a clock reversal during team selection.
+  The observer now uses server frame time. The [independent check](../tools/research/gameplay-visits/tests/verify_lan.py)
+  confirmed one spawn at 10.12 s and slot release at 58.34 s. The largest
+  difference across the window, spawn and slot measurements was 4.8 ms.
+  Keep the earlier interrupted and unsynchronized windows out of the totals.
+  No public collection or cross-visit matching is enabled.
 - **P2 GAME-1 - Validate one improvement.** Requires a documented player
   problem from PLAY-2 or GROUP-1. Compare the same scenario before and after,
   test the relevant technical boundary and record player confirmation and
