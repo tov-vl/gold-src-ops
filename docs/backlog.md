@@ -57,17 +57,28 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 
 ### Discovery and outreach
 
-- **P0 INDEX-1 - Check the next crawl.** Yandex listed the six
-  [sitemap](https://goldsrcops.com/sitemap.xml) pages on December 21.
-  Google also indexed all six. On December 22, [Web v2.139.0](v2.139-public-search.md)
-  passed ten production URL checks. Both engines accepted six crawl
-  requests each. The four history variants share home page canonicals.
-  Between December 29, 2026 and January 5, 2027, check the last crawl against
-  the release time, selected canonicals, exclusions and visible snippets.
-  Verify Yandex sitemap processing separately. A queued request does not
-  prove a new crawl. Compare 28 full days after each guide is crawled
-  with a comparable earlier period if available. Split by engine, language
-  and branded or unbranded queries. Leave hidden queries unclassified.
+- **P0 INDEX-1 - Check the next crawl.** On December 26, 2026, both
+  engines listed all six [sitemap](https://goldsrcops.com/sitemap.xml)
+  pages. All ten URLs returned HTTP 200. Titles, descriptions, headings,
+  canonicals and reciprocal language links matched [Web v2.139.0](v2.139-public-search.md).
+  Robots rules allowed crawling. The four history URLs point to the home
+  page in the same language and stay out of the sitemap.
+  - **Google.** The sitemap was processed on December 23. The December 24
+    canonical notice covers only the two `range=24h` URLs. Google chose
+    the intended home pages. No fix is needed. Both `range=7d` URLs were
+    still indexed separately. Their last crawls were December 7 (RU) and
+    October 14 (EN), before the December 22 release.
+  - **Yandex.** All six requests were processed. The crawl log showed
+    five HTTP 200 responses on December 22. The latest visible entry for
+    `/play?lang=en` was December 14. A home page snippet still showed
+    four slots instead of 32. Sitemap processing was unconfirmed.
+  - **December 29, 2026 to January 5, 2027.** Check post-release crawl
+    dates, selected canonicals and exclusions for the weekly URLs. Recheck
+    Yandex sitemap processing, the English guide and visible snippets,
+    especially capacity. For each engine and guide language, compare 28
+    full days after a confirmed crawl with a comparable earlier period
+    if available. Separate branded and unbranded queries. Leave hidden
+    queries unclassified.
 - **P0 OUTREACH-1 - Arrange one ordinary session.** The December 22
   review found 0/32 on CS-Trackers, HSZN and FragFPS. The first two
   linked to the guide. FragFPS showed Steam and returned a count after

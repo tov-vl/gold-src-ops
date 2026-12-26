@@ -41,11 +41,14 @@ decisive kill. Measure time to control in the next live round and time
 to first contact separately. The [earlier ten-second result](backlog.md#before-the-pilot)
 used native timers. The new timings still need human observation.
 
-**P0. Discovery.** [INDEX-1](backlog.md#discovery-and-outreach) covers all
-six public URLs. Google and Yandex already listed them before the Web
-update. Check the first crawl after release for each page, then compare
-visibility of the play guide by language and query type. Keep page requests,
-joins and voluntary returns separate. Review PLAY-2 before broader outreach.
+**P0. Discovery.** On December 26, both search engines listed all six
+public pages. Google showed the new titles and grouped both daily history
+URLs with their localized home pages as intended. A Yandex snippet still
+advertised four slots even though the site shows 32. Keep [INDEX-1](backlog.md#discovery-and-outreach)
+open for the two weekly URLs in Google and the Yandex refresh. Compare
+play guide visibility by language and query type after each engine
+recrawls it. Keep page requests, joins and voluntary returns separate.
+Review PLAY-2 before broader outreach.
 
 **P0. Solo practice - hold installation.** The public server still runs
 stock Adaptive Rounds without bots. The proposed drill gives one visitor
