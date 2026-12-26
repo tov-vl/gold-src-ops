@@ -263,6 +263,14 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   difference across the window, spawn and slot measurements was 4.8 ms.
   Keep the earlier interrupted and unsynchronized windows out of the totals.
   No public collection or cross-visit matching is enabled.
+- **DATA-3 - Single-window rehearsal completed.** The [isolated profile](../tools/research/gameplay-visits/README.md#single-window-rehearsal)
+  limits observation to one map and 15 minutes. A local operator can stop
+  with partial connections marked separately or discard the whole window.
+  Keep the private summary in memory for at most 15 more minutes. No disk
+  history, public reporting or automatic restart. Both Dust2 runs produced
+  five ordinary round events, 160 seconds apart. Before a separate R3
+  decision, agree on the session and exclude test traffic. Skip collection
+  when the result would not change the next play session.
 - **P2 GAME-1 - Validate one improvement.** Requires a documented player
   problem from PLAY-2 or GROUP-1. Compare the same scenario before and after,
   test the relevant technical boundary and record player confirmation and

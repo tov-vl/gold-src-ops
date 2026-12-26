@@ -33,7 +33,36 @@ public plugin_cfg()
     register_srvcmd("test_visit_owner", "LoseOwner");
     register_srvcmd("test_visit_callback", "EarlierCallback");
     register_srvcmd("test_visit_reversal", "EarlierFrame");
+#if defined VISITS_PILOT
+    register_srvcmd("test_visit_cleared", "CheckCleared");
+#endif
 }
+
+#if defined VISITS_PILOT
+public CheckCleared()
+{
+    if (running || pilotWaiting || !used || pilotSocket != -1 || task_exists(VISIT_SAMPLE)
+        || task_exists(PILOT_WAIT) || entries || spawned || met || spectated || sawGate || resumed
+        || observedCs || teamCs || gatedCs || untilSpawnCs || untilPeerCs || dropCs
+        || pilotArmUtc || startedUtc || startedCs || lastCs || sampleCs || frameCs)
+    { set_fail_state("Observer still active"); }
+    for (new id = 1; id <= MAX_PLAYERS; id++)
+    {
+        for (new VisitSlot:j; j < VisitSlot; j++)
+        {
+            if (seat[id][j]) { set_fail_state("Slot not cleared"); }
+        }
+    }
+    for (new i; i < sizeof pilotRows; i++) { if (pilotRows[i]) { set_fail_state("Row retained"); } }
+    for (new i; i < sizeof bins; i++) { if (bins[i]) { set_fail_state("Bin retained"); } }
+    for (new i; i < sizeof ends; i++) { if (ends[i]) { set_fail_state("End retained"); } }
+    for (new i; i < sizeof dropped; i++)
+    {
+        if (dropped[i] || shortDrops[i]) { set_fail_state("Stage retained"); }
+    }
+    server_print("DRIVER_CLEARED");
+}
+#endif
 
 // Inject a missing observation into the test plugin only. Never change host time.
 public LoseSample() { sampleCs -= 101; VisitSample(); }

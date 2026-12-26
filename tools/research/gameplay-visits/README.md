@@ -41,7 +41,8 @@ connection. These totals cannot measure unique people or returns.
   sampling gaps above one game second, more than two seconds of clock drift,
   over 24 hours or capacity exhaustion (65,535 entries). A process crash
   can erase the whole window. A missing report means missing evidence.
-  There are no disk checkpoints, external transport or public projections.
+  There are no disk checkpoints or public projections. Only the single-window
+  build sends its closed summary to a local receiver.
 
 ## Reproduce
 
@@ -54,9 +55,7 @@ runs the server without a network or writable host mount. From the repository
 root, set `$cache` and choose a new local report path.
 
 ```powershell
-python -IB tools/research/gameplay-visits/tests/test_report.py
-python -IB tools/research/gameplay-visits/tests/test_steam.py
-python -IB tools/research/gameplay-visits/tests/test_lan.py
+python -IB -m unittest discover -s tools/research/gameplay-visits/tests -p "test_*.py"
 python -IB tools/research/gameplay-visits/tests/run.py `
   --cache $cache --steam-client "$cache/steamclient.so" `
   --player-storage "$cache/player-storage-v0.43.0-rc.2.zip" `
@@ -66,11 +65,11 @@ python -IB tools/research/gameplay-visits/tests/run.py `
 ```
 
 Omit `--output` to skip writing the local fixture summary. Repeat `--case`
-to select cases. The full run checks the following.
+to select cases. The default run checks the following.
 
 | Case | Expected observation |
 | --- | --- |
-| unit | Counter boundaries and slot cleanup in Pawn, exact native imports for all three observer builds |
+| unit | Counter boundaries and slot cleanup in Pawn, exact native imports for all four observer builds |
 | stock | Unmodified observer excludes the synthetic bot |
 | refuse, disabled | No collection with LAN disabled or an occupied server, no output before a successful start |
 | steam-refuse, steam-seal | The Steam build refuses a missing fixture and marks lost coverage when the private gate closes. These two tests use no Steam connection. |
@@ -85,6 +84,64 @@ The [driver](tests/visit-driver.sma) and [fixture](tests/visit-fixture.sma)
 explicitly admit synthetic connections to exercise the human path.
 They never ship. A positive synthetic result does not verify a Steam
 client, public availability, human behavior or total real-world coverage.
+
+## Single-window rehearsal
+
+DATA-3 uses a separate [pilot build](visit-pilot.inc) with `VISITS_PILOT=1`
+and the bundled AMXX sockets module. It cannot be combined with the practice
+or Steam fixture builds. It requires 32 slots, `sv_lan 0`, no practice or
+fixture cvar and the launcher's default `ip` cvar. Verify the actual socket
+binding separately. The cvar alone does not establish network isolation.
+
+1. In a private, unrecorded Linux terminal, start
+   `python3 -IB tools/research/gameplay-visits/pilot.py`. The [receiver](pilot.py)
+   accepts one connection on IPv4 loopback port 39743 within 60 seconds.
+   The one-byte ready signal confirms liveness only. Both local peers must
+   be trusted. Do not use a shared host where another process can take
+   either role. Verify terminal handling, recording, swap and dump settings
+   before considering a separate host installation.
+2. On the empty server, issue `goldsrcops_visits_pilot` without arguments.
+   The three-second handshake rechecks connecting slots. Once attempted,
+   the connection cannot be retried on this map. Use
+   `goldsrcops_visits_status` to see only active, waiting and consumed flags.
+3. Use `goldsrcops_visits_end` for a normal stop. Map end or 900 seconds
+   also closes the window. No automatic restart. Use
+   `goldsrcops_visits_cancel` to discard, including on any test traffic.
+   A broken window, loss of the receiver or an interrupted handshake also
+   discards the result. Play continues. Check for an inactive observer,
+   cleared wait and consumed attempt after stop. A fresh map starts off.
+4. The plugin sends at most 767 bytes once without waiting. `VISITS_SENT`
+   means only that the local socket accepted the write. Count a result
+   only if the receiver displays the complete validated summary. Enter
+   clears the alternate screen early. Otherwise it closes after 900 seconds.
+   Neither process writes the summary to a file or the game console. This
+   does not erase recordings or guarantee screen cleanup after a hard kill.
+
+For the isolated tests add `adaptive-rounds-v0.1.0-rc.1.zip` to the cache
+and have the Python image pinned below available locally. Append one
+option to the engine command above, using a fresh output path for each run.
+Only synthetic results may be saved by this test harness.
+
+- `--pilot` covers default off, refused or lost handshakes, bot exclusion,
+  stop, cancellation, missed samples, changes of slot owner or server profile,
+  receiver loss, map transition and opposing teams on Train and Dust2.
+  The driver checks player state around stop and witnesses another spawn.
+- `--pilot-long` runs two separate Dust2 servers in parallel for 15 minutes.
+  Compare the off control with automatic expiry. Require five ordinary
+  round events in each queue with matching counts, schema and cadence.
+  Read both seeded vaults independently in each case.
+
+Check the receiver with a real Linux pseudo-terminal and synthetic data.
+Omit `--expiry` for just redirection, Enter and termination checks.
+
+```powershell
+$lab = (Resolve-Path tools/research/gameplay-visits).Path
+$python = 'python@sha256:b18b261e1b4974b4f321451ad5251ded85abb22c2b8b262da527dda1d031ab30'
+docker run --rm --pull=never --network=none --user=1000:1000 --read-only `
+  --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=16 --memory=96m `
+  --mount "type=bind,source=$lab,target=/lab,readonly" --entrypoint /usr/bin/timeout `
+  $python 950 python -IBu /lab/tests/pilot-terminal.py --expiry
+```
 
 ## Private Steam check
 
@@ -176,7 +233,7 @@ This fixture does not establish Steam identity.
 
 ## Reading the result
 
-The lab opens with `goldsrcops_visits_begin` and closes with
+The three original lab profiles open with `goldsrcops_visits_begin` and close with
 `goldsrcops_visits_end` or a map or loss signal. Only the four final lines
 from `VISITS_V1` through `VISITS_DROPS` belong on standard input to
 `python -IB tools/research/gameplay-visits/report.py`. The reader rejects

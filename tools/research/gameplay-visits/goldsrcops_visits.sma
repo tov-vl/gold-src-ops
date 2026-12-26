@@ -16,9 +16,17 @@ const VISIT_SAMPLE = 8723;
 new bool:running, bool:used;
 new startedCs, lastCs, sampleCs, frameCs, startedUtc;
 
+#if defined VISITS_PILOT
+    #include "visit-pilot.inc"
+#endif
+
 public plugin_init()
 {
+#if defined VISITS_PILOT
+    register_plugin("GoldSrcOps single visit window", "0.1.0", "GoldSrcOps");
+#else
     register_plugin("GoldSrcOps connection observations (lab)", "0.1.0", "GoldSrcOps");
+#endif
     if (RegisterHookChain(RG_CSGameRules_Think, "VisitFrame") == INVALID_HOOKCHAIN
         || RegisterHookChain(RG_CBasePlayer_Spawn, "VisitSpawn", true) == INVALID_HOOKCHAIN
         || RegisterHookChain(RG_CSGameRules_GoToIntermission, "VisitMapEnd") == INVALID_HOOKCHAIN
@@ -27,14 +35,26 @@ public plugin_init()
         set_fail_state("Missing visit observation hooks");
         return;
     }
+#if defined VISITS_PILOT
+    register_srvcmd("goldsrcops_visits_pilot", "PilotArm");
+    register_srvcmd("goldsrcops_visits_cancel", "PilotCancel");
+    register_srvcmd("goldsrcops_visits_status", "PilotStatus");
+#else
     register_srvcmd("goldsrcops_visits_begin", "VisitBegin");
+#endif
     register_srvcmd("goldsrcops_visits_end", "VisitStop");
 }
 
-bool:VisitLab()
+bool:VisitProfile()
 {
     new address[48];
     get_cvar_string("ip", address, charsmax(address));
+#if defined VISITS_PILOT
+    // The managed launcher uses -ip. The +ip cvar stays at its default.
+    // Verify the actual service binding separately before any host rollout.
+    return MaxClients == 32 && equal(address, "localhost") && get_cvar_num("sv_lan") == 0
+        && !cvar_exists("goldsrcops_practice_enabled") && !cvar_exists("visit_fixture_private");
+#else
     if (MaxClients != 32 || !equal(address, "127.0.0.1")) { return false; }
 #if defined VISITS_STEAM_LAB
     // Separate test build. Require the fixture on every sample, even after changelevel.
@@ -47,6 +67,7 @@ bool:VisitLab()
 #else
     return !cvar_exists("goldsrcops_practice_enabled");
 #endif
+#endif
 }
 
 bool:VisitBlocked()
@@ -58,6 +79,7 @@ bool:VisitBlocked()
 #endif
 }
 
+#if !defined VISITS_PILOT
 public VisitBegin()
 {
     // On changelevel the engine may retain connecting slots. The Steam
@@ -67,11 +89,17 @@ public VisitBegin()
 #else
     new occupied = get_playersnum(1);
 #endif
-    if (used || !VisitLab() || occupied || VisitBlocked())
+    if (used || !VisitProfile() || occupied || VisitBlocked())
     {
         server_print("VISITS_REFUSED");
         return;
     }
+    VisitStartWindow();
+}
+#endif
+
+VisitStartWindow()
+{
     used = running = true;
     startedUtc = get_systime();
     startedCs = lastCs = sampleCs = frameCs = floatround(get_gametime() * 100.0);
@@ -79,23 +107,52 @@ public VisitBegin()
     server_print("VISITS_STARTED");
 }
 
-// A single final aggregate. Never print intermediate rows or per-client state.
+VisitRow(const line[])
+{
+#if defined VISITS_PILOT
+    add(pilotRows, charsmax(pilotRows), line);
+    add(pilotRows, charsmax(pilotRows), "^n");
+#else
+    server_print("%s", line);
+#endif
+}
+
+// Only the lab builds print aggregates. Never export intermediate or per-client state.
 VisitSeal(reason, fault = VISIT_OK)
 {
+#if defined VISITS_PILOT
+    if (pilotWaiting) { PilotCancel(); return; }
+#endif
     if (!running) { return; }
     running = false;
     remove_task(VISIT_SAMPLE);
     VisitFinish(lastCs, reason);
+#if defined VISITS_PILOT
+    if (fault != VISIT_OK || reason == VISIT_UNKNOWN || ends[VISIT_UNKNOWN])
+    {
+        PilotCancel();
+        return;
+    }
+#else
     if (fault != VISIT_OK) { server_print("VISITS_LOSS cause=%d", fault); }
-    server_print("VISITS_V1 start_utc=%d window_cs=%d reason=%d entries=%d dropped=%d map=%d stop=%d unknown=%d",
+#endif
+    new line[192];
+    formatex(line, charsmax(line), "VISITS_V1 start_utc=%d window_cs=%d reason=%d entries=%d dropped=%d map=%d stop=%d unknown=%d",
         startedUtc, lastCs - startedCs, reason, entries, ends[VISIT_DROP], ends[VISIT_MAP], ends[VISIT_STOP], ends[VISIT_UNKNOWN]);
-    server_print("VISITS_PLAY spawned=%d met=%d spectated=%d saw_gate=%d resumed=%d",
+    VisitRow(line);
+    formatex(line, charsmax(line), "VISITS_PLAY spawned=%d met=%d spectated=%d saw_gate=%d resumed=%d",
         spawned, met, spectated, sawGate, resumed);
-    server_print("VISITS_CS observed=%d team=%d gated=%d first_spawn=%d first_peer=%d to_drop=%d",
+    VisitRow(line);
+    formatex(line, charsmax(line), "VISITS_CS observed=%d team=%d gated=%d first_spawn=%d first_peer=%d to_drop=%d",
         observedCs, teamCs, gatedCs, untilSpawnCs, untilPeerCs, dropCs);
-    server_print("VISITS_DROPS stages=%d,%d,%d short=%d,%d,%d bins=%d,%d,%d,%d,%d",
+    VisitRow(line);
+    formatex(line, charsmax(line), "VISITS_DROPS stages=%d,%d,%d short=%d,%d,%d bins=%d,%d,%d,%d,%d",
         dropped[0], dropped[1], dropped[2], shortDrops[0], shortDrops[1], shortDrops[2],
         bins[0], bins[1], bins[2], bins[3], bins[4]);
+    VisitRow(line);
+#if defined VISITS_PILOT
+    PilotFinish();
+#endif
 }
 
 // ReHLDS sets global time to the player's command time during player think.
@@ -118,11 +175,23 @@ bool:VisitTick()
 {
     if (!running) { return false; }
     new fault = VisitClockFault(frameCs, lastCs, sampleCs, startedCs, get_systime() - startedUtc);
-    if (fault != VISIT_OK || !VisitLab())
+    if (fault != VISIT_OK || !VisitProfile())
     {
         VisitSeal(VISIT_UNKNOWN, fault != VISIT_OK ? fault : VISIT_PROFILE);
         return false;
     }
+#if defined VISITS_PILOT
+    if (socket_is_readable(pilotSocket, 0))
+    {
+        PilotCancel();
+        return false;
+    }
+    if (get_systime() - startedUtc >= PILOT_SECONDS || frameCs - startedCs >= PILOT_SECONDS * 100)
+    {
+        VisitSeal(VISIT_STOP);
+        return false;
+    }
+#endif
     lastCs = frameCs;
     return true;
 }
@@ -195,11 +264,17 @@ public client_disconnected(id, bool:drop, message[], maxlen)
 
 public VisitStop()
 {
+#if defined VISITS_PILOT
+    if (pilotWaiting) { PilotCancel(); return; }
+#endif
     if (VisitTick()) { VisitSeal(VISIT_STOP); }
 }
 
 public VisitMapEnd()
 {
+#if defined VISITS_PILOT
+    if (pilotWaiting) { PilotCancel(); return HC_CONTINUE; }
+#endif
     if (VisitTick()) { VisitSeal(VISIT_MAP); }
     return HC_CONTINUE;
 }

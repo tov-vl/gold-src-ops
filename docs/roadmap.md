@@ -125,6 +125,14 @@ In the private Steam test, both a normal disconnect and a timeout
 produced the same server drop flag. Report time to slot release separately
 from any confirmed reason for leaving. A loss of observation before spawn
 leaves the outcome unknown. Exclude such windows from completed-visit rates.
+
+DATA-3 prepares [one private observation](../tools/research/gameplay-visits/README.md#single-window-rehearsal)
+of ordinary connections. Start empty, stop within 15 minutes or at the map
+boundary and keep the result in memory for at most 15 more minutes. Use it
+to choose between investigating entry friction and arranging a shared play
+time. Keep collection off until there is a real occasion and a separate
+game-host rollout decision.
+
 For an opt-in study, report how many people had an opportunity to return,
 how many did and how many outcomes are unknown. Exclude synthetic
 sessions and bots. A2S counts cannot establish identity or repeat visits.
