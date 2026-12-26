@@ -77,7 +77,7 @@
             @if (_server is not null)
             {
                 <div data-play-connection>
-                    <a class="join-panel__steam" href="@SteamConnectUri">@(IsOnline && Occupancy is not "full" ? Text["JoinSteam"] : Text["TryJoin"])</a>
+                    <a class="join-panel__steam" href="@SteamConnectUri" data-play-steam>@(IsOnline && Occupancy is not "full" ? Text["JoinSteam"] : Text["TryJoin"])</a>
                     <div class="play-share" hidden="@(Occupancy is not ("empty" or "partial"))">
                         <p class="play-share__invite">@Text["InviteFriend"]</p>
                         <p class="play-share__pc">@Text["OpenOnPc"]</p>

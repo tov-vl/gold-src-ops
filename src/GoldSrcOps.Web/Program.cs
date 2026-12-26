@@ -10,6 +10,7 @@ builder.Services.AddRazorComponents();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddHealthChecks();
 PublicPlayerSearchConfiguration.Configure(builder.Services, builder.Configuration);
+builder.Services.AddPublicPlayActions();
 WebTelemetryConfiguration.Configure(builder.Services, builder.Configuration);
 var reverseProxyEnabled = ReverseProxyConfiguration.Configure(
     builder.Services,
@@ -119,6 +120,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
@@ -142,6 +144,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapHealthChecks("/health/live")
     .AllowAnonymous();
+app.MapPublicPlayActions();
 app.MapAuthenticationEndpoints(authenticationEnabled);
 app.MapOperatorCommandEndpoints();
 app.MapOperatorMapChangeEndpoints();

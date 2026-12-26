@@ -17,7 +17,7 @@
             <p class="eyebrow">@Text["FleetEyebrow"]</p>
             <h1 id="page-title">GoldSrcOps</h1>
             <p class="lede">@Text["StatusLede"]</p>
-            <a class="intro__play" href="@Text.Link("/play")">@Text["HomePlay"] <span aria-hidden="true">→</span></a>
+            <a class="intro__play" href="@Text.Link("/play")" data-play-guide>@Text["HomePlay"] <span aria-hidden="true">→</span></a>
         </div>
         <GamePreview Text="Text" />
     </section>
@@ -182,7 +182,7 @@
                             <span class="public-server__connect-label">@Text["ConnectionCommand"]</span>
                             <code>@ConnectCommand</code>
                             <div class="public-server__actions">
-                                <a class="public-server__steam" href="@SteamConnectUri">@Text["ConnectWithSteam"]</a>
+                                <a class="public-server__steam" href="@SteamConnectUri" data-play-steam>@Text["ConnectWithSteam"]</a>
                                 <button class="public-server__copy"
                                         type="button"
                                         data-copy-connect="@ConnectCommand"
@@ -191,7 +191,7 @@
                                         aria-describedby="public-server-copy-status">@Text["CopyCommand"]</button>
                             </div>
                             <p id="public-server-copy-status" class="public-server__copy-status" aria-live="polite"></p>
-                            <a href="@Text.Link("/play")">@Text["PlayGuideLink"]</a>
+                            <a href="@Text.Link("/play")" data-play-guide>@Text["PlayGuideLink"]</a>
                         </div>
                     </div>
                 </section>

@@ -79,7 +79,14 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     full days after a confirmed crawl with a comparable earlier period
     if available. Separate branded and unbranded queries. Leave hidden
     queries unclassified.
-- **P0 OUTREACH-1 - Arrange one ordinary session.** Send one volunteer
+- **P0 JOIN-5 - Verified locally, disabled by default.** Chromium exercised
+  all [five connection actions](observability.md#public-play-actions) in
+  Russian and English. The isolated pipeline exported the expected totals
+  after a Collector outage. Production activation still needs a reviewed
+  proxy log exclusion and Web configuration. Verify both before collecting.
+  Compare the first complete week with page requests and game observations
+  separately. No user matching, conversion rate or directory attribution.
+- **P0 OUTREACH-1 - Arrange one ordinary session when PLAY-1 resumes.** Send one volunteer
   [a private invitation with two start times](community-outreach-ru.md). Record
   whether the guest reached the guide, attempted to join, gained control
   and played a round with the host. Broader posts follow PLAY-2.
