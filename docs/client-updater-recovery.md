@@ -237,7 +237,11 @@ permissions, gateway and signing keys unchanged.
 | Archive | Required inventory | Signed operations |
 |---|---|---|
 | `Packages` | `inbox.retained=128`. The inbox can contain 0 to 16 terminal entries, including protected failures. | `PlanPackages` then `ApplyPackages` |
-| `Requests` | `requestArchive.protocol=request-generations-v1` and `requestArchive.entries=128` in Broker `status`. | `PlanRequests` then `ApplyRequests` |
+| `Requests` | Broker `status` reports `requestArchive.protocol=request-generations-v1`, `entries=128` and `held` from 0 to 63. | `PlanRequests` then `ApplyRequests` |
+
+At `requestArchive.held=64` the broker still serves receipts. Stop before
+planning another job rotation. Keep the 64 held directories, the active
+archive and every claim intact for a separate capacity review.
 
 Select one full archive. Pass the reviewed sequence and a new private
 directory for each operation. For example, rotate the package archive with
@@ -248,8 +252,12 @@ directory for each operation. For example, rotate the package archive with
 
 Use `-Archive Requests` for the job archive. The controller records both IDs
 in `rotation.json` before contacting the target. It signs each operation
-once and polls only for receipts. The plan binds the archive type, sequence,
-state, configuration, policy, terminal inbox, archived bytes and receipts.
+once and polls only for receipts. For a schema 2 attempt the controller
+passes the first plan digest to the sender as `-ExpectedPlanSha256`. The
+sender checks the digest again before reading the signing key for apply
+and records it in the local apply claim. A mismatch stops the operation.
+The plan binds the archive type, sequence, state, configuration, policy,
+terminal inbox, archived bytes and receipts.
 It expires after two hours. An apply must reference the exact plan hash and
 can consume that plan only once. The updater checks idleness again under
 the maintenance marker, renames the full directory and recomputes the
@@ -282,7 +290,48 @@ or the controller stops, inspect the saved IDs with
 Do not submit a replacement request. A private active transaction blocks
 further changes after an interruption. Preserve the active, empty and held
 directories and all receipts until the exact rename boundary is reconciled.
-The offline checker below covers the original full-inbox package protocol.
+
+### Reconcile a rotation by ID
+
+Keep the original attempt directory intact. The verifier reads only
+`rotation.json` and the corresponding claim, stage and result files. It
+rejects mixed attempts and linked paths. If a separate record of the
+original `rotation.json` digest exists, supply it as `$pin`.
+
+```powershell
+python -B tools/client-lab/verify_archive_rotation.py $attemptDirectory --rotation-sha256 $pin
+```
+
+Omit `--rotation-sha256` when no earlier digest is available. The report
+then says `rotationPinned=false`. A digest calculated from the same copy at
+review time cannot establish its prior contents. Older attempts without
+a schema can be checked, but lack the plan digest in the apply claim.
+Only a matching schema 2 claim sets `planHashMatchesClaim=true`.
+
+If a response was lost, verify the recorded IDs against the operator record.
+Read both IDs through the existing pairing into a new private directory
+outside the attempt. The following commands only read the target.
+
+```powershell
+$attempt = Get-Content -LiteralPath (Join-Path $attemptDirectory 'rotation.json') -Raw | ConvertFrom-Json
+$null = New-Item -ItemType Directory -Path $observations -ErrorAction Stop
+foreach ($id in $attempt.planId, $attempt.applyId) {
+    $result = ./tools/client-lab/Invoke-ArchiveCapacityMaintenance.ps1 -Operation Result -Id $id
+    $result | Out-File -LiteralPath (Join-Path $observations "$id.result.json") -Encoding utf8NoBOM -NoClobber
+}
+python -B tools/client-lab/verify_archive_rotation.py $attemptDirectory --rotation-sha256 $pin --observations $observations
+```
+
+| Exit | Decision |
+|---|---|
+| 0 | Both phases agree on the operation, sequence, plan, 128 entries, archive, receipts and snapshot digests. Check the two live statuses and sample retained results. |
+| 1 | Inconsistent or malformed evidence. Preserve the records and investigate. |
+| 2 | A phase was unobserved, uncertain, rejected or blocked. Read by the same IDs and reconcile the existing attempt. |
+
+`not_reported` does not prove that the target never received the request.
+No outcome permits automatic replay. This checks receipt consistency only.
+It cannot authenticate copied files or inspect the protected directories.
+For the original full-inbox protocol use the separate snapshot verifier below.
 
 ### Prepare and apply the original full-inbox plan
 
