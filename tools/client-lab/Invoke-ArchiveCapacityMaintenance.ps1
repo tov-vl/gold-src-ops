@@ -6,12 +6,30 @@ param(
     [string]$PlanId,
     [string]$SigningKeyDirectory,
     [string]$ReceiptDirectory,
-    [ValidateRange(0,2147483647)][int]$ExpectedSequence
+    [ValidateRange(0,2147483647)][int]$ExpectedSequence,
+    [string]$ExpectedPlanSha256
 )
 $ErrorActionPreference='Stop'
 . ([scriptblock]::Create([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'templates/updater/Update.Common.ps1.in'))))
 . ([scriptblock]::Create([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'templates/updater/Update.Engine.ps1.in'))))
 Import-Module (Join-Path $PSScriptRoot 'Lab.Tooling.psm1') -Force
+
+function Get-ArchiveApplyPlanHash($Plan,[string]$Operation,[string]$PlanId,[int]$Sequence,[string]$ExpectedHash) {
+    $legacy=$Operation -ceq 'ApplyArchiveCapacity'
+    $expected=if($legacy){'Plan'}else{$Operation.Replace('Apply','Plan')}
+    if($Plan.id -isnot [string] -or $Plan.id -cne $PlanId -or
+       $Plan.operation -isnot [string] -or $Plan.operation -cne $expected -or
+       $Plan.status -isnot [string] -or $Plan.status -cne 'planned' -or
+       !(Test-UpdateInteger $Plan.sequence) -or $Plan.sequence -ne $Sequence -or
+       (Get-UpdateUtc $Plan.expiresUtc) -le [DateTime]::UtcNow -or
+       $Plan.planSha256 -isnot [string] -or $Plan.planSha256 -cnotmatch '\A[0-9A-F]{64}\z'){
+        throw 'A fresh verified Plan receipt is required.'
+    }
+    if((!$legacy -or $ExpectedHash) -and $Plan.planSha256 -cne $ExpectedHash){
+        throw 'The reviewed plan hash is missing or changed. Reconcile before signing.'
+    }
+    return $Plan.planSha256
+}
 
 $private=Join-Path $env:USERPROFILE '.ssh\gso-client-lab'
 $pairing=Read-UpdateJson $private (Join-Path $private 'pairing.json')
@@ -83,11 +101,8 @@ $planHash=$null
 if($Operation -cin @('ApplyArchiveCapacity','ApplyPackages','ApplyRequests')){
     Assert-UpdateId $PlanId
     $plan=Invoke-ArchiveMaintenanceSsh ('update-maintenance-status '+$PlanId)
-    $expected=if($Operation -ceq 'ApplyArchiveCapacity'){'Plan'}else{$Operation.Replace('Apply','Plan')}
-    if($plan.id -cne $PlanId -or $plan.operation -cne $expected -or $plan.status -cne 'planned' -or $plan.sequence -ne $state.sequence -or
-       (Get-UpdateUtc $plan.expiresUtc) -le [DateTime]::UtcNow){throw 'A fresh verified Plan receipt is required.'}
-    $planHash=$plan.planSha256
-}elseif($PlanId){
+    $planHash=Get-ArchiveApplyPlanHash $plan $Operation $PlanId $state.sequence $ExpectedPlanSha256
+}elseif($PlanId -or $ExpectedPlanSha256){
     throw 'Plan does not take a previous request ID.'
 }
 $public=[Text.Encoding]::UTF8.GetString((Read-UpdateBytes $SigningKeyDirectory (Join-Path $SigningKeyDirectory 'public-key.xml') 8192))
@@ -117,7 +132,9 @@ $null=Test-ArchiveMaintenanceEnvelope $bytes $config $state
 $sha=Get-UpdateHash $bytes
 $null=New-Item -ItemType Directory -Path $receiptRoot -Force
 $claim=Join-Path $receiptRoot ($Id+'.claim.json')
-Write-ArchiveMaintenanceRecord $claim @{id=$Id;operation=$Operation;planId=$PlanId;sha256=$sha;utc=$now.ToString('o')}
+$record=@{id=$Id;operation=$Operation;planId=$PlanId;sha256=$sha;utc=$now.ToString('o')}
+if($Operation -cin @('ApplyPackages','ApplyRequests')){$record.planSha256=$planHash}
+Write-ArchiveMaintenanceRecord $claim $record
 $response=Invoke-ArchiveMaintenanceSsh ('update-maintenance-stage '+$Id+' '+$bytes.Length) $bytes
 if($response.id -cne $Id -or $response.status -cne 'staged' -or $response.sha256 -cne $sha){throw 'Stage receipt differs. Reconcile by ID.'}
 Write-ArchiveMaintenanceRecord (Join-Path $receiptRoot ($Id+'.staged.json')) $response
