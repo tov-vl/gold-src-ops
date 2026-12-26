@@ -133,6 +133,11 @@ to choose between investigating entry friction and arranging a shared play
 time. Keep collection off until there is a real occasion and a separate
 game-host rollout decision.
 
+DATA-4 checked the ordinary game profile. DATA-5 rehearsed an
+[inactive installation and rollback](gameplay-visits-installer.md) on the
+isolated server. Keep the public host unchanged until a session and a
+decision that would use the result are both identified.
+
 For an opt-in study, report how many people had an opportunity to return,
 how many did and how many outcomes are unknown. Exclude synthetic
 sessions and bots. A2S counts cannot establish identity or repeat visits.

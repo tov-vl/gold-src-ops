@@ -13,7 +13,9 @@ connection. These totals cannot measure unique people or returns.
   build refuses a practice profile. The practice build requires the scoring
   native. Both require an empty server, including connecting slots.
   The separate Steam test build handles an automatic map reconnect as
-  described below. No release or installer enables this plugin.
+  described below. The [host package](../../../docs/gameplay-visits-installer.md)
+  uses the separate single-window build. Collection stays off
+  after installation.
 - Each of 32 [slots](visit-counters.inc) holds a transient engine connection
   number for ownership checks, time counters and flags. No name, IP, Steam
   identity, disconnect message, per-player log, storage key or cross-map
