@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-25 at [main c40b559](https://github.com/tov-vl/gold-src-ops/tree/c40b55960072fd26145304de46f69f1711bb46b0).
+Reviewed on 2026-12-26 at [main ba8460e](https://github.com/tov-vl/gold-src-ops/tree/ba8460ecade456dc6993605b95ab35377effe9d9).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -46,8 +46,8 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 - **ROUND-7 to ROUND-12 - [Adaptive Rounds 0.1.0 released](adaptive-rounds-0.1.0.md).**
   The empty 32-slot server passed R3 acceptance. Combat respawn remains
   enabled. A scored win with two to four players across both teams on
-  a bomb map uses a 0.8 s pause and 2 s freeze. For PLAY-1, refresh the
-  private preflight baseline and check P03-P05 with both players. Record
+  a bomb map uses a 0.8 s pause and 2 s freeze. For PLAY-1, repeat the
+  preflight against the accepted baseline and check P03-P05. Record
   the camera, win message, return of control and time to contact.
 - **GAME-3 through GAME-18 - [Player interface 0.43.0 released](player-interface-0.43.0.md).**
   The compact HUD, score-first `/profile` and RU/EN `/rules` passed
@@ -79,18 +79,27 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     full days after a confirmed crawl with a comparable earlier period
     if available. Separate branded and unbranded queries. Leave hidden
     queries unclassified.
-- **P0 OUTREACH-1 - Arrange one ordinary session.** The December 22
-  review found 0/32 on CS-Trackers, HSZN and FragFPS. The first two
-  linked to the guide. FragFPS showed Steam and returned a count after
-  refresh. A cached four-slot SOURHOST result remains unverified.
-  In the seven days ending December 25 at 19:42 MSK, 32 browser-like
-  requests reached `/play`. None named these directories as the referrer.
-  Four successful polls saw one occupied slot each and no round end was
-  recorded. Direct Steam joins can bypass the site. These counts cannot
-  link an individual visit to a player or identify a failed join.
-  Use the [personal invitation](community-outreach-ru.md) with a proposed
-  time, zone and link. Record whether the guest reached the page, joined
-  and played a round. Broader posts follow PLAY-2.
+- **P0 OUTREACH-1 - Arrange one ordinary session.** Send one volunteer
+  [a private invitation with two start times](community-outreach-ru.md). Record
+  whether the guest reached the guide, attempted to join, gained control
+  and played a round with the host. Broader posts follow PLAY-2.
+  - In the seven days ending December 26 at 21:40 MSK, 25 browser-like
+    requests reached `/play`. Fourteen had no referrer, ten came from
+    the site and one named Google. Seven of 10,064 successful polls saw
+    one occupied slot each. No poll reported two occupied slots. Eleven
+    minutes had no poll and five polls failed. The game log recorded
+    eight disconnects. There were no round-end events with participants.
+    Short visits can fall between polls. A disconnect count does not
+    identify distinct players or measure time spent playing.
+  - After the cutoff, three test clicks reached the guide. CS-Trackers
+    and HSZN omitted the referrer. MonWave sent it but still described
+    a four-player server beside its 32-slot counter. Correct the existing
+    description. FragFPS and SOURHOST offer direct Steam links.
+    No directory can be credited with a game connection from these data.
+  - Two synthetic `ref` requests reached the access log. The localized
+    canonical and invitation URLs stayed clean. Before using a fixed
+    label per directory, verify that it survives the actual referral.
+    Exclude test traffic. No listing URL changed during the check.
 
 ### Private practice and public trial criteria
 
@@ -203,8 +212,9 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 - **PLAY-0 - Verified locally and on the empty server.** Both A2S
   packet formats, a four-slot regression, mid-check drift, stale and
   missing activation signals and mismatched files have fixture coverage.
-  The [December observation](gameplay-pilot.md#server-preflight-evidence-on-2026-12-15)
-  confirmed the accepted 32-slot profile. Repeat just before PLAY-1.
+  The [December 26 check](gameplay-pilot.md#server-preflight-evidence-on-2026-12-26)
+  confirmed the 32-slot profile with Player Storage 0.43.0. Repeat just
+  before PLAY-1.
 - **BOT-1 - Lab decision recorded.** [Five-map results](solo-practice-lab.md)
   rule out adding a bot to the public round as tested. The bot can leave
   before the objective verdict. Public occupancy also omits bot identity.

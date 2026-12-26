@@ -57,6 +57,10 @@ Keep real identities, raw screenshots/chat and exact host data outside Git.
 
 | Observation | Actor / map / repeat | Measurement boundaries | Actual value or description | Evidence |
 | --- | --- | --- | --- | --- |
+| Could A find and share the invitation after joining? | | | Not observed | |
+| How far did B get? | | Guide, join attempt, control, shared round. Note the first obstacle | Not observed | |
+| B's first join attempt to first controlled movement | | Note Steam handoff, console fallback or help | Not measured | |
+| Decisive kill to control in the next live round | | Note win message and camera | Not measured | |
 | Death to new spawn / first controllable frame | | | Not measured | |
 | Time from spawn to next encounter | | | Not measured | |
 | Repeated deaths near spawn | | | Not observed | |
