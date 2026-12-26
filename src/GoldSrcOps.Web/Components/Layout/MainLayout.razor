@@ -18,7 +18,7 @@
         </a>
         <nav class="primary-nav" aria-label="@Chrome["PrimaryNavigation"]">
             <NavLink href="@Text.Link("/")" Match="NavLinkMatch.All">@Chrome["StatusNav"]</NavLink>
-            <NavLink href="@Text.Link("/play")" lang="@Text.Code">@Text["PlayNav"]</NavLink>
+            <NavLink href="@Text.Link("/play")" lang="@Text.Code" data-play-guide="@(PagePath is "/" or "/leaderboard")">@Text["PlayNav"]</NavLink>
             <NavLink href="@Text.Link("/leaderboard")" lang="@Text.Code">@Text["TopNav"]</NavLink>
             <AuthorizeView Policy="@WebSecurity.ReaderPolicy">
                 <Authorized>
@@ -101,7 +101,9 @@
         }
     }
 
-    private bool IsPublic => new Uri(Navigation.Uri).AbsolutePath is "/" or "/play" or "/leaderboard";
+    private string PagePath => new Uri(Navigation.Uri).AbsolutePath;
+
+    private bool IsPublic => PagePath is "/" or "/play" or "/leaderboard";
 
     private PublicPageText Chrome => IsPublic ? Text : PublicPageText.For("en");
 

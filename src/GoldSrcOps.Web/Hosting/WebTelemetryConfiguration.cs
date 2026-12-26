@@ -33,7 +33,7 @@ public static class WebTelemetryConfiguration
         services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService("GoldSrcOps.Web"))
             .WithMetrics(metrics => metrics
-                .AddMeter(PublicApiMetrics.MeterName)
+                .AddMeter(PublicApiMetrics.MeterName, PublicPlayMetrics.MeterName)
                 .AddView(PublicApiMetrics.DurationName, new ExplicitBucketHistogramConfiguration
                 {
                     Boundaries = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 5.5, 7.5, 10]

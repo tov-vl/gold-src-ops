@@ -1,3 +1,5 @@
+@inject PublicPlayMetrics PlayMetrics
+
 <!DOCTYPE html>
 <html lang="@DocumentLanguage">
 
@@ -16,7 +18,7 @@
 
 <body>
     <Routes />
-    <script src="@Assets["public-join.js"]" defer></script>
+    <script src="@Assets["public-join.js"]" defer data-play-actions="@(IsPublicPage && PlayMetrics.Enabled)"></script>
     <script src="@Assets["public-leaderboard.js"]" defer></script>
     <script src="@Assets["public-player-search.js"]" defer></script>
     <script src="@Assets["public-play-status.js"]" defer></script>
@@ -29,6 +31,8 @@
     [CascadingParameter]
     private HttpContext Context { get; set; } = default!;
 
-    private string DocumentLanguage => Context.Request.Path.Value is "/" or "/play" or "/leaderboard"
+    private bool IsPublicPage => Context.Request.Path.Value is "/" or "/play" or "/leaderboard";
+
+    private string DocumentLanguage => IsPublicPage
         ? PublicPageText.For(Context.Request.Query["lang"].FirstOrDefault()).Code : "en";
 }

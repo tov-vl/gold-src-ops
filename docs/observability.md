@@ -245,6 +245,67 @@ failures and ratio with a five-minute hold. It does not alert on missing passive
 observations or deliver personal notifications. See the
 [thresholds, diagnosis and recovery guide](web-public-api-alerts.md).
 
+## Public play actions
+
+JOIN-5 is off by default. When enabled, Web keeps five process-local
+totals on the existing private metrics pipeline. Each accepted report
+adds one to a single series. The only application label is `action`.
+
+| Byte | Action | What counts |
+|---|---|---|
+| 1 | `guide_click` | Activating a play guide link from home or the leaderboard |
+| 2 | `steam_click` | Activating a Steam link on home or the guide, even if Steam never opens |
+| 3 | `command_copy` | The clipboard accepts the connection command |
+| 4 | `invite_copy` | The clipboard accepts the localized invitation link |
+| 5 | `help_open` | A visitor expands a connection troubleshooting answer, including a reopen |
+
+Direct page loads, status refreshes, rank links, closing an answer and
+manual copy fallbacks add nothing. A click does not establish that the
+client launched or a player joined. Counts cannot identify distinct
+people, reconstruct sequences, attribute a visit to a directory or
+measure conversion. Repeat actions count. Clients can omit or forge
+reports. Traffic from other clients and scripts can exhaust the shared
+limit of 60 requests per ten seconds per Web process.
+
+The public script makes one best-effort same-origin `POST /play/action`
+with one byte of `application/octet-stream` and no query, credentials or
+referrer. It never waits for the response before continuing the action
+and never retries. Web requires `Sec-Fetch-Site: same-origin`, rejects
+cookies, authorization and referrer headers, and bounds the read to two
+seconds. It retains no event log, visitor key, address, command text or
+invitation URL. No browser storage or external analytics service is used.
+
+**Before enabling.** The tracked proxy configuration logs requests
+independently. The Web service in Compose does not yet pass the switch.
+Review both changes separately from the application. In a local Caddy
+2.11.4 test, this matcher in the Web site block excluded five accepted
+and two rejected reports while preserving guide and health requests.
+
+```caddyfile
+@play_actions path /play/action /play/action/
+log_skip @play_actions
+```
+
+Verify the exclusion with synthetic traffic on the target proxy and
+confirm that no intermediary records request bodies. Only then pass
+`PublicPlayActions__Enabled=true` to Web with private OTLP export enabled.
+Recreate Web to apply the setting. To stop, set it back to `false` and
+recreate Web. Keep the log exclusion for stale tabs. Reports from those
+tabs receive an empty 404. Page links and clipboard controls still work.
+
+The [isolated Web rehearsal](v2.72-public-api-observability.md#verification-and-recovery-boundary)
+checks that all five counters start at zero and reach Prometheus after
+the Collector returns. For a complete week of observations, use
+
+```promql
+sum by (action) (increase(goldsrcops_web_play_actions_total{job="goldsrcops",service_name="GoldSrcOps.Web"}[7d]))
+```
+
+Treat the result as an estimate. Prometheus extrapolates across sample
+boundaries. Check coverage, restarts and known test windows first.
+The Web process retains totals across a Collector outage, but a restart
+resets them and can lose unexported actions. Missing series mean unknown.
+
 ## Game-event agent diagnostics
 
 The v2.96 operations package adds a passive observer of the existing agent status

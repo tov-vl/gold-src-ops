@@ -17,7 +17,11 @@ stack = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stack)
 docker, mount, wait = stack.docker, stack.mount, stack.wait
 METRIC = 'goldsrcops_web_public_api_duration_seconds'
+PLAY_METRIC = 'goldsrcops_web_play_actions_total'
 LABELS = '{job="goldsrcops",service_name="GoldSrcOps.Web"}'
+RESOURCE_LABELS = {'__name__', 'instance', 'job', 'exported_job', 'exported_instance', 'service_name', 'service_instance_id',
+                   'telemetry_sdk_name', 'telemetry_sdk_language', 'telemetry_sdk_version', 'otel_scope_name',
+                   'otel_scope_version', 'otel_scope_schema_url'}
 
 FIXTURE = r'''
 var builder = WebApplication.CreateBuilder(args);
@@ -113,7 +117,7 @@ def main():
             api_ip = json.loads(docker('inspect', api))[0]['NetworkSettings']['Networks'][edge]['IPAddress']
             prometheus = start('prometheus', ['--publish', '127.0.0.1::9090', '--tmpfs', '/prometheus:uid=65534,gid=65534,mode=0700', '--mount', mount(config, '/etc/prometheus/prometheus.yml'), images['PROMETHEUS']])
             grafana = start('grafana', ['--publish', '127.0.0.1::3000', '--tmpfs', '/var/lib/grafana:uid=472,gid=0,mode=0700', '--tmpfs', '/var/log/grafana:uid=472,gid=0,mode=0700', '--tmpfs', '/tmp', '--env', 'GF_SECURITY_ADMIN_PASSWORD=fixture-monitor-only', '--env', 'GF_PLUGINS_PREINSTALL_DISABLED=true', '--env', 'GF_ANALYTICS_REPORTING_ENABLED=false', '--mount', mount(OBS / 'grafana/provisioning', '/etc/grafana/provisioning'), '--mount', mount(dashboards, '/etc/grafana/dashboards'), images['GRAFANA']])
-            web_options = ['--publish', '127.0.0.1::8080', '--tmpfs', '/tmp', '--env', 'Authentication__Enabled=false', '--env', 'DataProtection__PersistKeys=false', '--env', 'GoldSrcOpsApi__BaseUrl=http://' + api_ip + ':8080/', '--env', 'Telemetry__Otlp__Enabled=true', '--env', 'Telemetry__Otlp__Endpoint=http://otel-collector:4317', args.web_image]
+            web_options = ['--publish', '127.0.0.1::8080', '--tmpfs', '/tmp', '--env', 'Authentication__Enabled=false', '--env', 'DataProtection__PersistKeys=false', '--env', 'GoldSrcOpsApi__BaseUrl=http://' + api_ip + ':8080/', '--env', 'Telemetry__Otlp__Enabled=true', '--env', 'Telemetry__Otlp__Endpoint=http://otel-collector:4317', '--env', 'PublicPlayActions__Enabled=true', args.web_image]
             web = start('web', web_options)
             web_url, prom_url, graf_url = endpoint(web, 8080), endpoint(prometheus, 9090), endpoint(grafana, 3000)
             wait(lambda: raw(web_url + '/health/live')[0] == 200)
@@ -123,6 +127,13 @@ def main():
                 result = stack.request(prom_url + '/api/v1/query?' + urllib.parse.urlencode({'query': expression}))
                 assert result['status'] == 'success'
                 return result['data']['result']
+
+            def play_counts():
+                series = query(PLAY_METRIC + LABELS)
+                assert len(series) == 5, len(series)
+                for item in series:
+                    assert set(item['metric']) <= RESOURCE_LABELS | {'action'}, set(item['metric'])
+                return {item['metric']['action']: float(item['value'][1]) for item in series}
 
             wait(lambda: stack.request(graf_url + '/api/health')['database'] == 'ok')
             dashboard = wait(lambda: stack.request(graf_url + '/api/dashboards/uid/goldsrcops-web-public-api', True))
@@ -146,7 +157,9 @@ def main():
             successful = query(METRIC + '_sum{job="goldsrcops",service_name="GoldSrcOps.Web",operation="leaderboard",outcome="success"}')
             assert float(successful[0]['value'][1]) >= 1.2
             for value in values:
-                assert set(value['metric']) <= {'__name__', 'instance', 'job', 'exported_job', 'exported_instance', 'service_name', 'service_instance_id', 'telemetry_sdk_name', 'telemetry_sdk_language', 'telemetry_sdk_version', 'otel_scope_name', 'otel_scope_version', 'otel_scope_schema_url', 'operation', 'outcome'}, set(value['metric'])
+                assert set(value['metric']) <= RESOURCE_LABELS | {'operation', 'outcome'}, set(value['metric'])
+            expected = {'guide_click': 1, 'steam_click': 2, 'command_copy': 1, 'invite_copy': 1, 'help_open': 1}
+            assert play_counts() == dict.fromkeys(expected, 0)
             try:
                 raw(web_url + '/metrics')
                 raise AssertionError('Web unexpectedly exposes metrics')
@@ -160,15 +173,20 @@ def main():
             assert raw(web_url + '/leaderboard')[0] == 200
             docker('network', 'disconnect', telemetry, web)
             assert raw(web_url + '/play')[0] == 200
+            for code in (1, 2, 2, 3, 4, 5):
+                request = urllib.request.Request(web_url + '/play/action', data=bytes([code]), headers={
+                    'Content-Type': 'application/octet-stream', 'Sec-Fetch-Site': 'same-origin'})
+                assert raw(request) == (204, b'')
             docker('network', 'connect', telemetry, web)
             docker('start', collector)
             assert raw(web_url + '/')[0] == 200
             wait(lambda: any(float(value['value'][1]) > observed[('status', 'success')] for value in query(METRIC + '_count{job="goldsrcops",service_name="GoldSrcOps.Web",operation="status",outcome="success"}')), seconds=100)
+            assert play_counts() == expected
             snapshot = json.loads(docker('inspect', web))[0]
             assert snapshot['RestartCount'] == 0 and snapshot['State']['Running']
             assert json.loads(docker('network', 'inspect', telemetry))[0]['Internal']
             assert not json.loads(docker('inspect', collector))[0]['HostConfig']['PortBindings']
-            print(json.dumps({'passed': True, 'operations': 4, 'runtime_outcomes': ['success', 'not_found', 'error', 'timeout'], 'dashboard_queries': 6, 'empty_state': True, 'collector_outage': True, 'network_rollback': True, 'public_metrics': False}))
+            print(json.dumps({'passed': True, 'operations': 4, 'runtime_outcomes': ['success', 'not_found', 'error', 'timeout'], 'dashboard_queries': 6, 'empty_state': True, 'collector_outage': True, 'network_rollback': True, 'public_metrics': False, 'play_actions': expected}))
         except Exception:
             if 'web' in locals():
                 print(docker('logs', web)[-6000:])

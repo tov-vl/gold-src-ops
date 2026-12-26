@@ -27,7 +27,12 @@ slots. The corrected MonWave description now matches its 32-slot counter.
 
 ## 2. Make the first visit easy
 
-**P0. Get to a shared round.** Suggest two start times to one volunteer
+**P0. While PLAY-1 is deferred.** Check [five public actions](observability.md#public-play-actions)
+to learn whether visitors try Steam, copy a command or look for help.
+JOIN-5 is opt-in. Review the proxy logging boundary before enabling it.
+Keep action totals separate from game visits and player counts.
+
+**P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
 and specify the time zone. Once both agree and preflight passes, the host
 joins first and shares the localized play link.
 Observe where the guest needs help, from opening the page to moving and
@@ -52,7 +57,7 @@ open for the two weekly URLs in Google and the Yandex refresh. Compare
 play guide visibility by language and query type after each engine
 recrawls it. Some directories omit the referrer or open Steam directly.
 Ask the guest how they found the server if they are willing to share.
-Keep page requests, joins and voluntary returns separate. Review PLAY-2
+Keep page requests, actions, joins and voluntary returns separate. Review PLAY-2
 before broader outreach.
 
 **P0. Solo practice - hold installation.** The public server still runs

@@ -39,6 +39,7 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
     private readonly HttpMessageHandler? _commandDispatchHealthHandler;
     private readonly IIncidentDeliveryHealthClient? _incidentDeliveryHealthClient;
     public PlayerSearchFixtureHandler SearchHandler { get; } = new();
+    public bool PlayActionsEnabled { get; init; }
     private readonly bool serverEnabled;
     private readonly PublicServerJoinResponse? serverJoinResponse;
     private readonly HttpStatusCode? serverJoinFailureStatus;
@@ -90,6 +91,7 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
                 {
                     ["GoldSrcOpsApi:BaseUrl"] = "https://api.example.test/",
                     ["Authentication:Enabled"] = "false",
+                    ["PublicPlayActions:Enabled"] = PlayActionsEnabled.ToString(),
                     ["PublicPlayerSearch:Enabled"] = searchEnabled.ToString(),
                 });
         });
