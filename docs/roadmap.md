@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at c40b559](https://github.com/tov-vl/gold-src-ops/tree/c40b55960072fd26145304de46f69f1711bb46b0), reviewed on 2026-12-25.
+Planning baseline - [main at ba8460e](https://github.com/tov-vl/gold-src-ops/tree/ba8460ecade456dc6993605b95ab35377effe9d9), reviewed on 2026-12-26.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -22,18 +22,21 @@ after a scored win in small matches on bomb maps.
 [API v2.138.0](v2.138-public-counts.md) supplies public counts.
 [Web v2.140.0](v2.140-play-sharing.md) keeps the localized play link
 available after joining while the server reports free places.
-All three monitored listings showed 32 slots on December 22.
+On December 26, [five directories](community-outreach-ru.md) showed 32
+slots. The corrected MonWave description now matches its 32-slot counter.
 
 ## 2. Make the first visit easy
 
-**P0. Get to a shared round.** Invite one volunteer for a specific time
-with a time zone and the localized play link. The host joins first.
+**P0. Get to a shared round.** Suggest two start times to one volunteer
+and specify the time zone. Once both agree and preflight passes, the host
+joins first and shares the localized play link.
 Observe where the guest needs help, from opening the page to moving and
 playing on opposite teams. Record the first obstacle before offering help.
 Use the [gameplay review](gameplay-product-review-ru.md) to choose what
 to observe. Search results and directory replies do not block PLAY-1.
-[PLAY-0](gameplay-pilot.md#server-preflight-evidence-on-2026-12-15)
-verified the 32-slot preflight. Repeat it immediately before the pilot.
+[PLAY-0](gameplay-pilot.md#server-preflight-evidence-on-2026-12-26)
+confirmed 32 slots and Player Storage 0.43.0 on the empty server.
+Repeat the check immediately before the pilot.
 
 **During the pilot.** Check whether the host can share the link unaided
 after joining. On Dust2, observe the win message and camera after a
@@ -47,8 +50,10 @@ URLs with their localized home pages as intended. A Yandex snippet still
 advertised four slots even though the site shows 32. Keep [INDEX-1](backlog.md#discovery-and-outreach)
 open for the two weekly URLs in Google and the Yandex refresh. Compare
 play guide visibility by language and query type after each engine
-recrawls it. Keep page requests, joins and voluntary returns separate.
-Review PLAY-2 before broader outreach.
+recrawls it. Some directories omit the referrer or open Steam directly.
+Ask the guest how they found the server if they are willing to share.
+Keep page requests, joins and voluntary returns separate. Review PLAY-2
+before broader outreach.
 
 **P0. Solo practice - hold installation.** The public server still runs
 stock Adaptive Rounds without bots. The proposed drill gives one visitor

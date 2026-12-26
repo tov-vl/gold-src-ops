@@ -56,9 +56,11 @@ existing control-plane RCON path with fixed read-only status, version and CVAR
 queries. Both A2S_INFO samples must show the same allowed map, 32 slots,
 zero players and zero bots. The accepted backup baseline must pin the
 [Team Spawns 0.1.0](team-spawns-0.1.0.md) plugin and loader, and both
-installed files must match the release. Use the baseline digest accepted
-after [Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md) in the private
-profile. Finish this check before the players join.
+installed files must match the release. Pin the addon version, manifest
+and backup baseline from the same accepted installation.
+[Player Storage 0.43.0](player-interface-0.43.0.md#production-acceptance) updated the
+baseline and the Adaptive Rounds checksum table. Keep the digests private.
+Finish this check before the players join.
 
 The check reads at most 2,000 journal entries from the current service
 invocation. It requires one Team Spawns marker after the last ReGameDLL
@@ -88,7 +90,7 @@ Expected reference values come from the accepted
 | `mp_forcerespawn` | `1` | Configured automatic-respawn delay; observe death animation and engine scheduling separately |
 | `mp_respawn_immunitytime` | `2` | Configured spawn protection duration |
 | `mp_respawn_immunity_force_unset` | `2` | Primary/secondary attack removes protection; movement alone does not |
-| `mp_freezetime` | `5` | Round freeze time, not the respawn delay |
+| `mp_freezetime` | `5` | Empty-server reference. [Adaptive Rounds](adaptive-rounds-0.1.0.md#what-players-should-see) uses a 2 s freeze after a scored win with 2-4 players across both teams on bomb maps. |
 | `mp_friendlyfire` | `0` | Teammate shots do not cause ordinary friendly-fire damage |
 | `mp_roundtime` / `mp_c4timer` | `2.5` minutes / `35` seconds | Normal engine-owned round and bomb timers |
 | `mp_timelimit` | `25` minutes | A natural map change may occur during a longer pilot |
@@ -130,6 +132,19 @@ per team, 21 final starts per team and 18 additions in total. The check
 confirmed player storage 0.42.0 and map menu 0.2.0. Time left was
 `07:44`. Repeat the preflight immediately before the human pilot.
 
+### Server Preflight Evidence On 2026-12-26
+
+At 19:33 and 19:37 UTC, two read-only runs returned `ready` with all
+87 checks matching in each run for Player Storage 0.43.0 and Map Menu
+0.2.0. Both A2S samples in each run showed `cs_office`, 32 slots, no
+players and no bots. The map and service invocation stayed stable during
+each check. Time left decreased from `20:32` to `16:38`.
+
+The report verifier rejected three earlier incomplete results. The
+successful checks used terminal sessions for the relay and runtime
+query with the same profile, host keys and acceptance criteria.
+Repeat the full check just before the players join.
+
 ## Session Order
 
 | Elapsed time | Work |
@@ -153,6 +168,11 @@ For each row record actual actions, observed result, actors, map/round and a
 sanitized evidence reference. A result based only on an earlier automated test
 stays `Not tested` in this pilot. Repeat P03-P06 with actors exchanged when
 possible and retain both observations.
+
+For P01, A joins first and shares the localized play link. B tries to
+join independently. Note whether A could share the link, whether B
+reached the guide, attempted to join and gained control, and the first
+obstacle before assistance. Record any help given.
 
 | ID | Actions and preconditions | Expected result / observation |
 | --- | --- | --- |
