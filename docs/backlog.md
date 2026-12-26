@@ -271,6 +271,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   five ordinary round events, 160 seconds apart. Before a separate R3
   decision, agree on the session and exclude test traffic. Skip collection
   when the result would not change the next play session.
+- **DATA-4 / DATA-5 - Inactive package rehearsed locally.** The read-only
+  host review established the ordinary 32-slot profile. The
+  [installer rehearsal](gameplay-visits-installer.md) kept observation off
+  across five maps and a cold restart. Rollback preserved both synthetic
+  vaults and restored the original baseline. Verify the downloaded CI
+  artifact before proposing R3. Installation and observation are separate
+  decisions.
 - **P2 GAME-1 - Validate one improvement.** Requires a documented player
   problem from PLAY-2 or GROUP-1. Compare the same scenario before and after,
   test the relevant technical boundary and record player confirmation and
