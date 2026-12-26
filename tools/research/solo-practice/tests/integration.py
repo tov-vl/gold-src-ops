@@ -131,7 +131,7 @@ def check_storage(log, normal, choice, rollback=False):
             require(stamp == STAMP if value == original[key] else stamp > STAMP, 'Vault timestamp drift')
 
 
-def check_event(log, level, outcome):
+def check_event(log, level, outcome, *, synthetic_players=2):
     name, payload = unique(log, 'EVENT ' + outcome + r' ([a-f0-9-]{36})\.json ([A-Za-z0-9+/=]{1,5464})')
     raw = base64.b64decode(payload, validate=True)
     require(0 < len(raw) <= 4096 and uuid.UUID(name).version == 4 and str(uuid.UUID(name)) == name, 'Spool identity')
@@ -141,7 +141,7 @@ def check_event(log, level, outcome):
             and row['spoolVersion'] == 1 and row['recordId'] == name, 'Envelope')
     require(set(event) == {'type', 'map', 'occurredAtUtc', 'players', 'bots'} and event['type'] == 'round.ended'
             and event['map'] == level and type(event['bots']) is int and type(event['players']) is int
-            and event['players'] == event['bots'] == 2, 'Event schema or synthetic counts')
+            and event['players'] == event['bots'] == synthetic_players, 'Event schema or synthetic counts')
     when = datetime.datetime.strptime(event['occurredAtUtc'], '%Y-%m-%dT%H:%M:%SZ')
     return name, when.replace(tzinfo=datetime.UTC), raw
 
