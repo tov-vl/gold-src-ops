@@ -307,12 +307,19 @@ fresh `-OutputPath`. Review the package identity before staging it once with
 same ID and independently verify installed hashes/task state. A signed package
 expires after 24 hours. Signing and staging do not authorize a new permission.
 
-The active queue allows eight requests and the archive 128. Status lists exact
+The active queue allows eight requests and each archive generation holds
+128 requests. Status lists exact
 completed request IDs/hashes. `New-ArchivePlan.ps1 -InventoryPath ...
 -ResultDirectory ... -Id ... -OutputPath ...` creates an advisory plan for at
 most eight jobs. Pass it as `-ArchivePlan` when signing maintenance. The engine
 rechecks identity, cleanup, terminal status, worker idleness and request hashes.
-It moves requests only; results/images remain and acceptance status is unchanged.
+It moves requests only. Results, images, checkpoints, claims and acceptance
+status stay in place. Check `requestArchive.entries` and `requestArchive.held`
+in `status` before selecting jobs. If the active archive is full, use
+[signed rotation](client-updater-recovery.md#rotate-a-full-generation)
+first. Rotation alone does not remove any job from the active queue.
+Keep the generation-aware Broker in subsequent signed bundles so held
+results stay accessible through `result`, `image` and `checkpoint`.
 The repository engine adds both interaction/autonomous unreviewed terminal
 states and strict cleanup booleans. The adopted lab has exercised this support
 with one completed autonomous request while preserving its result and image.

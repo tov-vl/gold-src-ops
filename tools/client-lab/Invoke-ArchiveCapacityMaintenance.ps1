@@ -1,11 +1,12 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Plan','ApplyArchiveCapacity','Result')][string]$Operation,
+    [Parameter(Mandatory)][ValidateSet('Plan','ApplyArchiveCapacity','PlanPackages','ApplyPackages','PlanRequests','ApplyRequests','Result')][string]$Operation,
     [string]$Id,
     [string]$PlanId,
     [string]$SigningKeyDirectory,
-    [string]$ReceiptDirectory
+    [string]$ReceiptDirectory,
+    [ValidateRange(0,2147483647)][int]$ExpectedSequence
 )
 $ErrorActionPreference='Stop'
 . ([scriptblock]::Create([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'templates/updater/Update.Common.ps1.in'))))
@@ -70,13 +71,20 @@ Assert-UpdateId $Id
 if(-not $SigningKeyDirectory -or -not $ReceiptDirectory){throw 'Signing key and local receipt directory required.'}
 $receiptRoot=Assert-LabOutputPath $ReceiptDirectory
 $state=Invoke-ArchiveMaintenanceSsh 'update-status'
+if($PSBoundParameters.ContainsKey('ExpectedSequence') -and $state.sequence -ne $ExpectedSequence){throw 'Unexpected runner sequence.'}
 if(-not $state.PSObject.Properties['archiveMaintenanceProtocol'] -or $state.archiveMaintenanceProtocol -cne 'signed-archive-v1' -or
    -not $state.enabled -or $state.blocked -or -not $state.cryptoVerifierReady){throw 'Archive maintenance is unavailable.'}
+if($Operation -cnotin @('Plan','ApplyArchiveCapacity') -and
+   (-not $state.PSObject.Properties['archiveRotation'] -or $state.archiveRotation -cne 'signed-rotation-v1' -or
+    (Get-UpdateUtc $state.utc) -lt [DateTime]::UtcNow.AddSeconds(-120) -or (Get-UpdateUtc $state.utc) -gt [DateTime]::UtcNow.AddSeconds(10))){
+    throw 'Signed rotation is unavailable.'
+}
 $planHash=$null
-if($Operation -ceq 'ApplyArchiveCapacity'){
+if($Operation -cin @('ApplyArchiveCapacity','ApplyPackages','ApplyRequests')){
     Assert-UpdateId $PlanId
     $plan=Invoke-ArchiveMaintenanceSsh ('update-maintenance-status '+$PlanId)
-    if($plan.id -cne $PlanId -or $plan.status -cne 'planned' -or $plan.sequence -ne $state.sequence -or
+    $expected=if($Operation -ceq 'ApplyArchiveCapacity'){'Plan'}else{$Operation.Replace('Apply','Plan')}
+    if($plan.id -cne $PlanId -or $plan.operation -cne $expected -or $plan.status -cne 'planned' -or $plan.sequence -ne $state.sequence -or
        (Get-UpdateUtc $plan.expiresUtc) -le [DateTime]::UtcNow){throw 'A fresh verified Plan receipt is required.'}
     $planHash=$plan.planSha256
 }elseif($PlanId){

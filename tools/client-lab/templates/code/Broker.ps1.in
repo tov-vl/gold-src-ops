@@ -1,6 +1,19 @@
 ﻿#requires -Version 5.1
 param([string]$Root = 'C:\ProgramData\GsoClientLab')
 . (Join-Path $Root 'code\Lab.Common.ps1')
+function Get-LabHeldRequestArchives([string]$Lab) {
+    $parent=Join-Path $Lab 'before-revision-10'
+    if(-not (Test-Path -LiteralPath $parent)){return}
+    if((Get-Item -LiteralPath $parent -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked request archive root.'}
+    $held=@(Get-ChildItem -LiteralPath $parent -Filter 'requests-held-*' -Force|Select-Object -First 65)
+    if($held.Count -gt 64){throw 'Request generation limit exceeded.'}
+    foreach($dir in $held){
+        if(-not $dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+           -not $dir.Name.StartsWith('requests-held-',[StringComparison]::Ordinal)){throw 'Invalid request archive generation.'}
+        Assert-LabId $dir.Name.Substring('requests-held-'.Length)
+        $dir.FullName
+    }
+}
 try {
     Assert-LabCode $Root
     . (Join-Path $Root 'code\Interaction.ps1')
@@ -16,6 +29,14 @@ try {
         $state.gunsBaselineCapture=$true
         $state.desktopShow=$true
         $state.desktopShowSteam=$true
+        $activeArchive=Join-Path $Root 'before-revision-10\requests'
+        $generations=@(Get-LabHeldRequestArchives $Root)
+        $activeCount=0
+        if(Test-Path -LiteralPath $activeArchive){
+            if((Get-Item -LiteralPath $activeArchive -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked request archive.'}
+            $activeCount=@(Get-ChildItem -LiteralPath $activeArchive -Force|Select-Object -First 129).Count
+        }
+        $state.requestArchive=@{protocol='request-generations-v1';entries=$activeCount;limit=128;held=$generations.Count}
         $state.mapCycle=$state.panelAccess -and ('guns' -cin $state.autonomousPanels)
         $state.gunsLanRejoin='guns' -cin $state.autonomousPanels
         $state.terminalArchiveCandidates=@(Get-LabTerminalArchiveCandidates $Root)
@@ -43,6 +64,18 @@ try {
         exit 0
     }
     $paths = Get-LabPaths $Root $request.id
+    foreach($dir in (Get-LabHeldRequestArchives $Root)){
+        $candidate=Join-Path $dir ($request.id+'.json')
+        if(Test-Path -LiteralPath $candidate){
+            if(Test-Path -LiteralPath $paths.archivedRequest){throw 'Ambiguous request generation.'}
+            $paths.archivedRequest=$candidate
+        }
+    }
+    if(Test-Path -LiteralPath $paths.archivedRequest){
+        if((Test-Path -LiteralPath $paths.request) -or $request.operation -cnotin @('result','image','checkpoint')){
+            throw 'Archived requests are read-only.'
+        }
+    }
     if ($request.operation -in @('run','capture','verify-rules','auto-rules','auto-panel','capture-guns','guns-round','guns-rejoin','guns-steam-round','guns-observe','map-cycle','public-first-spawn')) {
         if ((Test-Path -LiteralPath (Join-Path $Root 'maintenance-revision-06.json')) -or (Test-Path -LiteralPath (Join-Path $Root 'maintenance-revision-07.json'))) { throw 'Maintenance in progress.' }
         if (@(Get-ChildItem -LiteralPath (Join-Path $Root 'queue') -Filter '*.json' -File).Count -ge 8) { throw 'Session job limit reached.' }
@@ -111,10 +144,12 @@ try {
     }
     $resultPath = Join-Path $paths.result 'result.json'
     if (-not (Test-Path -LiteralPath $resultPath)) {
+        if(Test-Path -LiteralPath $paths.archivedRequest){throw 'Archived receipt missing.'}
         if ($request.operation -eq 'result') { @{ id = $request.id; status = 'queued' } | ConvertTo-Json -Compress; exit 0 }
         throw 'No image available.'
     }
     $result = Read-LabJson $resultPath
+    if($result.id -cne $request.id){throw 'Result identity differs.'}
     if($request.operation -ceq 'step') {
         if(Get-LabAutonomousMode $Root $jobRecord){throw 'Manual steps are disabled for an autonomous job.'}
         Assert-LabStepReady $jobRecord $result $request
