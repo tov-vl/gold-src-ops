@@ -116,8 +116,14 @@ Keep pilot attendance and invited repeats separate from voluntary returns.
 ### 5. Decide what activity is worth measuring
 
 After real visits, agree on the question, observation window and coverage
-before implementing aggregation. Report how many people had an opportunity
-to return, how many did and how many outcomes are unknown. Exclude synthetic
+before enabling any collection on the game host. The [measurement proposal](gameplay-visits-design-ru.md)
+separates unlinked lab counts from a possible opt-in study.
+In the private Steam test, both a normal disconnect and a timeout
+produced the same server drop flag. Report time to slot release separately
+from any confirmed reason for leaving. A loss of observation before spawn
+leaves the outcome unknown. Exclude such windows from completed-visit rates.
+For an opt-in study, report how many people had an opportunity to return,
+how many did and how many outcomes are unknown. Exclude synthetic
 sessions and bots. A2S counts cannot establish identity or repeat visits.
 Choose only measures that inform a decision. Candidates include distinct
 humans, session duration, first-minute exits, seven-day returns, peak human

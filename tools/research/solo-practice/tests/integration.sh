@@ -62,6 +62,12 @@ esac
     else
         compile goldsrcops_game_events goldsrcops_game_events GOLDSRCOPS_PRIVATE_PRACTICE=1
     fi
+    if [[ $profile == visits ]]; then
+        cp /inputs/{visit-fixture,goldsrcops_visits}.sma .
+        compile visit-fixture visit-fixture VISITS_PRACTICE=1
+        compile integration-player goldsrcops_weapon_selection GOLDSRCOPS_PRIVATE_PRACTICE=1 TEST_VISITS=1
+        exit 0
+    fi
     case $mode in
         baseline) cp /inputs/goldsrcops_weapon_selection.amxx ../plugins/ ;;
         private|ready) compile goldsrcops_weapon_selection goldsrcops_weapon_selection GOLDSRCOPS_PRIVATE_PRACTICE=1 ;;
@@ -79,8 +85,11 @@ events=goldsrcops_game_events.amxx
     if [[ $order == player ]]; then printf '%s\n' "$player" "$events"; else printf '%s\n' "$events" "$player"; fi
     printf 'goldsrcops_map_menu.amxx\ngoldsrcops_team_spawns.amxx\n'
 } > "$amxx/configs/plugins.ini"
-if [[ $profile == adaptive || $profile == combined ]]; then
+if [[ $profile == adaptive || $profile == combined || $profile == visits ]]; then
     source /inputs/adaptive.sh
+fi
+if [[ $profile == visits ]]; then
+    echo visit-fixture.amxx >> "$amxx/configs/plugins.ini"
 fi
 source /inputs/console.sh
 boot() {
@@ -97,7 +106,7 @@ boot() {
 finish() {
     send quit
     wait "$pid"
-    grep -E '^(PRACTICE_|PROBE_|ADAPTIVE_|[A-Z_]+_STATUS |\[GoldSrcOps\] enabled=|TEAM_SPAWNS )' "$log"
+    grep -E '^(PRACTICE_|PROBE_|ADAPTIVE_|VISITS_|[A-Z_]+_STATUS |\[GoldSrcOps\] enabled=|TEAM_SPAWNS )' "$log"
     if grep -Eqi 'INTEGRATION_FAILED|Run time error|Native error|Host_Error|FATAL ERROR|bad load|load fails|ML_[A-Z]*NOTFOUND|invalid (player|entity)|errors=[1-9]' "$log" || compgen -G "$amxx/logs/error_*.log" >/dev/null; then
         tail -n 75 "$log"
         exit 1
@@ -156,6 +165,7 @@ else
             exit 0
         fi
     fi
+    if [[ $profile == visits ]]; then send goldsrcops_visits_begin; fi
     send "test_practice_begin $mode"
     wait_for PROBE_CLEAN 41
     if [[ ${5:-} == rejoin ]]; then
@@ -180,6 +190,7 @@ else
         outcome=defuse
     fi
     wait_for PROBE_DONE 40
+    if [[ $profile == visits ]]; then send goldsrcops_visits_end; fi
     send goldsrcops_events_status 'echo CHECK_END'
     wait_for CHECK_END 4
     finish
