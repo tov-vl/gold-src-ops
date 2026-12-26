@@ -92,9 +92,10 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     Short visits can fall between polls. A disconnect count does not
     identify distinct players or measure time spent playing.
   - After the cutoff, three test clicks reached the guide. CS-Trackers
-    and HSZN omitted the referrer. MonWave sent it but still described
-    a four-player server beside its 32-slot counter. Correct the existing
-    description. FragFPS and SOURHOST offer direct Steam links.
+    and HSZN omitted the referrer. MonWave sent it. Its public listing
+    initially described a four-player server. After the December 26 edit,
+    the description and counter both showed 32 slots. The play link and
+    three tags stayed unchanged. FragFPS and SOURHOST offer direct Steam links.
     No directory can be credited with a game connection from these data.
   - Two synthetic `ref` requests reached the access log. The localized
     canonical and invitation URLs stayed clean. Before using a fixed

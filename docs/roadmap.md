@@ -23,7 +23,7 @@ after a scored win in small matches on bomb maps.
 [Web v2.140.0](v2.140-play-sharing.md) keeps the localized play link
 available after joining while the server reports free places.
 On December 26, [five directories](community-outreach-ru.md) showed 32
-slots. MonWave still described the server as a four-player game.
+slots. The corrected MonWave description now matches its 32-slot counter.
 
 ## 2. Make the first visit easy
 
