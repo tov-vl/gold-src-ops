@@ -129,20 +129,61 @@ in the offline lab. Run the file transition and journal tests on Linux with
 roots and stub the host checks. With systemd-analyze present the tests also
 verify the unit syntax.
 
-## Host preparation and rollback
+## Upgrade an existing 32-slot server
 
-**The procedure below applies to the initial 0.1.0 installation only.**
-The preview ZIP is for isolated testing. Host checks still require the
-0.1.0 digest. Upgrading an existing 32-slot server requires a separate
-transition that preserves the capacity override in both directions.
+The [upgrade tool](../../ops/gameserver/team-spawn-upgrade.py) accepts only
+the reviewed 0.1.0 and 0.1.1 ZIPs. Its starting profile has Player Storage
+0.43.0, Adaptive Rounds 0.1.0 and five active plugins. Keep practice and
+the visits observer absent. The preview remains for isolated testing until
+signed publication, independent verification and a separate R3 decision.
+Run `python3 -IB tools/smoke/test-team-spawn-upgrade.py` on Linux.
+
+1. From the reviewed revision, run `python3 -IB ops/gameserver/team-spawn-upgrade.py --inventory`.
+   Verify every listed file before running the root-owned bundle. Pin the
+   SHA-256 of the inventory bytes, including the final LF. Use the existing
+   SSH operator and privileged maintenance procedure for host checks.
+2. Plan with `install`, a fresh `--operation`, both absolute ZIP paths
+   (`--previous` and `--package`), `--installer-sha256`, `--unit-sha256`,
+   the original 0.1.0 `--baseline-sha256` and `--until` (UTC epoch seconds,
+   at most one hour ahead). The default plan checks the running service.
+   Use `--stopped` to plan with the service already down. Both checks require
+   the loaded unit and drop-ins to match disk with no reload pending. Keep
+   the plan and host fingerprints private.
+3. Before writing, verify the player backup and independent recovery, confirm
+   zero players, close admission, check again and stop the service. Repeat the
+   reviewed inputs with `--apply PLAN_SHA256`. Keep admission closed throughout
+   acceptance. The tool takes the existing four locks and records the sources
+   and closed vault digests. It stages the plugin, Team Spawns checks, backup
+   baseline and Adaptive Rounds checks in that order. It never starts the service.
+4. With the same action and original inputs, use `--reconcile` without
+   `--until` to inspect the journal and files. Only a staged receipt with
+   no pending claim permits startup. Verify both startup checks, the backup
+   baseline, 32 slots, all five plugins and all five maps, including the
+   Dust2 signal with zero additions. Check the vaults and event producer.
+5. To undo a completed installation, plan `rollback` under the same operation
+   with the original 0.1.0 baseline digest and a fresh deadline. Bind it to
+   the successful installation receipt. Apply that plan with the service
+   stopped. Check all three inventories and the restored 0.1.0 runtime.
+   Rollback writes in reverse order and preserves player progress.
+
+After an interruption keep the service stopped and inspect the original
+action with `--reconcile`. Exit 2 means unresolved. A recognized pending
+transition can yield a fresh `restoreSha256` when reconciled with `--until`
+and unchanged closed data. Review it before using `--restore RESTORE_SHA256`
+with that deadline. This restores the starting files of the interrupted
+action. Check the restored receipt, inventories and runtime before reopening.
+Stop on drift, missing evidence or interrupted restoration. Never replay a
+write, clear a claim manually or use the initial four-slot rollback here.
 
 An offline rehearsal with Player Storage 0.43.0 and Adaptive Rounds 0.1.0
 changed the plugin and three checksum files. The Team Spawns inventory
 changed one entry, the Adaptive Rounds inventory two and the backup baseline
 three. All five maps and a cold restart passed. Restoring the four original
 files preserved 32 slots and the contents and timestamps of both synthetic
-vaults. This rehearsal used a simulated service configuration. The existing
-installer cannot perform this upgrade.
+vaults. This rehearsal used a simulated service configuration. Dependent
+installers pinned to 0.1.0 still require separate compatibility review.
+
+## Initial 0.1.0 installation and return to four slots
 
 This overlay requires a separate reviewed R3 rollout. The
 [installer](../../ops/gameserver/team-spawn-install.py) stages files only.
