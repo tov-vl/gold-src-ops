@@ -74,6 +74,9 @@ if ($FirstSpawnPlanPath) {
     $now = [DateTime]::UtcNow
     if ($expires -le $now -or $expires -gt $now.AddMinutes(45)) { throw 'First-spawn plan must expire within 45 minutes.' }
     $plan.expiresUtc = $expires.ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture)
+    # Bind capacity to the reviewed route. It is not a caller-supplied plan field.
+    $capacity = if ($plan.port -eq 27015) { 32 } else { 4 }
+    $plan | Add-Member -NotePropertyName maxPlayers -NotePropertyValue $capacity
     $tokens.FIRST_SPAWN_PLAN = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($plan | ConvertTo-Json -Compress)))
 }
 $scenario = Join-Path $PSScriptRoot 'templates/scenario/FirstSpawn.ps1.in'

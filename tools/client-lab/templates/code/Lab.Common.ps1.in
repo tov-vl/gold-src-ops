@@ -202,6 +202,24 @@ function ConvertFrom-LabInfo([byte[]]$Bytes) {
     return @{ name=$name; map=$map; folder=$folder; app=$app; players=$players; maximum=$maximum; bots=$bots; version=$version }
 }
 
+function Assert-LabFirstSpawnPreflight($Report) {
+    $target = $script:LabPublicFirstSpawn
+    foreach ($limit in $Report.a2s.maxPlayers, $Report.checks.'game.maxPlayers'.observed, $Report.checks.'game.maxPlayers.after'.observed) {
+        if (($limit -isnot [int] -and $limit -isnot [long]) -or $limit -ne $target.maxPlayers) {
+            throw 'First-spawn capacity differs from the signed plan.'
+        }
+    }
+    $bytes = [Text.Encoding]::ASCII.GetBytes(('{0}:{1}' -f $target.address,$target.port))
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $endpointHash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
+    finally { $sha.Dispose() }
+    $age = ([DateTime]::UtcNow - (ConvertTo-LabUtc $Report.observedAtUtc)).TotalSeconds
+    if ($Report.schema -ne 1 -or $Report.result -cne 'ready' -or $Report.firstSpawnTargetSha256 -ine $endpointHash -or
+        $age -lt 0 -or $age -gt 40 -or $Report.a2s.players -ne 0 -or $Report.a2s.bots -ne 0 -or
+        $Report.checks.mp_auto_join_team.observed -cne '0' -or $Report.checks.humans_join_team.observed -cne 'any' -or
+        $Report.checks.'game.firstSpawnWindow'.observed -ne $true) { throw 'Fresh first-spawn server preflight is required.' }
+}
+
 function Get-LabFixtureReady($Policy) {
     Assert-LabPanelPolicy $Policy
     $local = New-Object Net.IPEndPoint([Net.IPAddress]::Parse('{{TARGET_IPV4}}'),0)

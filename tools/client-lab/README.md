@@ -105,9 +105,11 @@ and exposed the automatic weapon menu.
 For `mp_auto_join_team=0` and `humans_join_team=any`, use `New-LabBundle.ps1`
 with `-FirstSpawnPlanPath` and the eight reviewed `-GunsBaselinePath` entries.
 The private JSON plan has `schema` 1, one fresh `id`, a UTC `expiresUtc` within
-45 minutes, the exact IPv4 `address`, `port` and A2S `name`. Port 27015 targets
-the reviewed game endpoint. Port 27025 is restricted to the profile's LAN
-controller address. Review and sign the generated runner with the existing
+45 minutes, the exact IPv4 `address`, `port` and A2S `name`. The builder binds
+32 slots to the public endpoint on port 27015 and four slots to the LAN
+controller on port 27025. It rejects a supplied `maxPlayers` field. Generate
+a fresh plan and bundle whenever the exact server name changes, including
+on rollback. Review and sign the generated runner with the existing
 updater workflow. The plan is bound to the code bytes and expires independently
 of the access lease. The usual owned desktop and renderer log checks apply.
 
@@ -120,8 +122,11 @@ python -B tools/release/check-gameplay-pilot.py --profile $pilotProfile --profil
 ```
 
 Proceed on `ready` with the reviewed endpoint and an empty server. The
-controller checks the report's freshness and endpoint digest against the
-signed plan. The fixed broker command is `public-first-spawn <id>`, with no
+controller checks freshness, the endpoint digest and capacity in the A2S
+summary and both preflight samples. The worker independently requires the
+capacity bound to the signed plan on every A2S check. It expects no bots,
+zero players before launch and one during observation.
+The fixed broker command is `public-first-spawn <id>`, with no
 payload or target arguments. For the LAN fixture use the same operation
 without the public report argument. The fixture must use the manual-join
 profile and show the native admission menus.
