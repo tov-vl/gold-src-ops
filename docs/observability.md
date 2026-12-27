@@ -275,23 +275,23 @@ cookies, authorization and referrer headers, and bounds the read to two
 seconds. It retains no event log, visitor key, address, command text or
 invitation URL. No browser storage or external analytics service is used.
 
-**Before enabling.** The tracked proxy configuration logs requests
-independently. The Web service in Compose does not yet pass the switch.
-Review both changes separately from the application. In a local Caddy
-2.11.4 test, this matcher in the Web site block excluded five accepted
-and two rejected reports while preserving guide and health requests.
+**Before enabling.** Deploy the [proxy rules](../ops/production/Caddyfile)
+first. With only `log_skip`, Caddy 2.11.4 still recorded the request
+in its error log when it could not reach Web. The Web site routes
+both spellings of the action path to a named logger and excludes just
+`http.log.error.play_actions` from the default log. Retain normal access
+and error logs for other requests.
 
-```caddyfile
-@play_actions path /play/action /play/action/
-log_skip @play_actions
-```
-
-Verify the exclusion with synthetic traffic on the target proxy and
-confirm that no intermediary records request bodies. Only then pass
-`PublicPlayActions__Enabled=true` to Web with private OTLP export enabled.
-Recreate Web to apply the setting. To stop, set it back to `false` and
-recreate Web. Keep the log exclusion for stale tabs. Reports from those
-tabs receive an empty 404. Page links and clipboard controls still work.
+Run the [Compose checks](../tools/smoke/play-actions-compose.py). Rehearse
+an unavailable upstream with the pinned proxy image in isolation. On the
+running proxy, verify that test requests are absent from both logs while
+guide requests are visible. Confirm no intermediary captures bodies.
+Keep the private OTLP exporter enabled. Set
+`GOLDSRCOPS_PUBLIC_PLAY_ACTIONS_WEB_ENABLED=true` only after those checks.
+Compose passes it to Web as `PublicPlayActions__Enabled`. Recreate Web.
+To stop, restore `false` and recreate Web. Keep both log exclusions for
+stale tabs. Those reports receive an empty 404. Page links and clipboard
+controls still work.
 
 The [isolated Web rehearsal](v2.72-public-api-observability.md#verification-and-recovery-boundary)
 checks that all five counters start at zero and reach Prometheus after
@@ -305,6 +305,9 @@ Treat the result as an estimate. Prometheus extrapolates across sample
 boundaries. Check coverage, restarts and known test windows first.
 The Web process retains totals across a Collector outage, but a restart
 resets them and can lose unexported actions. Missing series mean unknown.
+Compare the sample count, series count and resets for each action. A
+replacement process can create a second series without a visible reset.
+Old totals may remain visible after collection stops.
 
 ## Game-event agent diagnostics
 

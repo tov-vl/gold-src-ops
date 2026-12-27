@@ -29,7 +29,7 @@ slots. The corrected MonWave description now matches its 32-slot counter.
 
 **P0. While PLAY-1 is deferred.** Check [five public actions](observability.md#public-play-actions)
 to learn whether visitors try Steam, copy a command or look for help.
-JOIN-5 is opt-in. Review the proxy logging boundary before enabling it.
+JOIN-5 is opt-in. Check access and error logs before [activation](v2.141-play-actions.md).
 Keep action totals separate from game visits and player counts.
 
 **P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
