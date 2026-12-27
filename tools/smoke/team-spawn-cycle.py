@@ -12,14 +12,22 @@ import time
 CAPACITY = {'de_dust2': (20, 20), 'de_inferno': (16, 21), 'de_nuke': (10, 24),
             'de_train': (12, 21), 'cs_office': (10, 21)}
 ROTATION = (*CAPACITY, 'de_dust2')
+# Reviewed integer layout. Each LF-terminated row is side (CT=0, T=1),
+# one-based index, x, y, z, yaw, in BSP then registration order per side.
+LAYOUT = {
+    'de_dust2': '74df06abb446d242986afeee176f898b7a479d1efc5d561611f140c304727a91',
+    'de_inferno': '782a749da38d17ceee369505aa7aa540166c6a5870cb069657cbfbdbb7687215',
+    'de_nuke': 'b1e0ddb14d7818b4a1561bbbf4ae3c8babe533e5eead1b7f6c82dda5fba61c2a',
+    'de_train': 'd47b7a5881cf785834a1f7da3a9317946813530a326e179500863bb6d6dfa1a4',
+    'cs_office': '3b0644d17cce1d6ac9b90dcd25b8acf1c51ebeb73471ed4b760b6c7b8dcb20ab',
+}
 FAILURE = re.compile(r'Run time error|Load fails|bad load|ML_NOTFOUND|Host_Error|FATAL ERROR|errors=[1-9]')
 
 
 def markers(level):
     original, target = CAPACITY[level]
-    registration = ('TEAM_SPAWNS skipped' if original == target else
-                    f'TEAM_SPAWNS map={level} original={original} per_team={target} added={2 * (target - original)}')
-    return [registration,
+    return [f'TEAM_SPAWNS map={level} original={original} per_team={target} added={2 * (target - original)}',
+            f'SPAWN_LAYOUT map={level} sha256={LAYOUT[level]}',
             f'SPAWN_CYCLE map={level} n=32 ct=16 t=16 alive=32 joined=32 moved=32 deaths=0 solid=0 '
             f'rounds=1 dllCT={target} dllT={target} freeze=5']
 
@@ -28,7 +36,7 @@ def validate(text, levels):
     if FAILURE.search(text):
         raise ValueError('Engine or plugin error')
     observed = [line.strip() for line in text.splitlines()
-                if line.strip().startswith(('TEAM_SPAWNS ', 'SPAWN_CYCLE '))]
+                if line.strip().startswith(('TEAM_SPAWNS ', 'SPAWN_LAYOUT ', 'SPAWN_CYCLE '))]
     if observed != [item for level in levels for item in markers(level)]:
         raise ValueError(f'Unexpected registration or player state at {levels[-1]}')
     return observed
@@ -79,7 +87,7 @@ def run():
                     send('lab_spawn_cycle')
                     text = wait_for('SPAWN_CYCLE map=', index, 19)
                     evidence = validate(text, ROTATION[:index])
-                    print(*evidence[-2:], sep='\n', flush=True)
+                    print(*evidence[-3:], sep='\n', flush=True)
                 send('quit')
                 if process.wait(timeout=10) != 0:
                     raise RuntimeError('Server did not exit cleanly')

@@ -19,6 +19,24 @@ installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 
 
+class PackageTests(unittest.TestCase):
+    def test_preview_and_installed_profiles_are_not_interchangeable(self):
+        with (mock.patch.object(package, 'PLUGIN_SHA256', package.digest(b'installed')),
+              mock.patch.object(package, 'PREVIEW_SHA256', package.digest(b'preview'))):
+            for plugin, preview in ((b'installed', False), (b'preview', True)):
+                with self.subTest(preview=preview):
+                    raw = package.build(plugin, preview=preview)
+                    sha = package.digest(raw)
+                    self.assertEqual(package.verify(raw, sha, preview=preview)[0], plugin)
+                    with self.assertRaises(ValueError):
+                        package.verify(raw, sha, preview=not preview)
+                    with self.assertRaises(ValueError):
+                        package.build(plugin, preview=not preview)
+                    if preview:
+                        with self.assertRaises(ValueError):
+                            package.verify(raw, sha)
+
+
 class InstallTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

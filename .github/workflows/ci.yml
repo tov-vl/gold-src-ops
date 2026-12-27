@@ -400,7 +400,7 @@ jobs:
           ./tools/smoke/amxx-team-spawns.ps1 -CacheDirectory (Join-Path $env:RUNNER_TEMP 'map-menu-toolchain')
           python -B tools/smoke/test-team-spawn-cycle.py
           if ($LASTEXITCODE -ne 0) { throw 'Team spawn rotation verifier failed.' }
-          python -I -B ops/gameserver/team_spawn_package.py `
+          python -I -B ops/gameserver/team_spawn_package.py --preview `
             "$env:RUNNER_TEMP/map-menu-toolchain/team-spawns/goldsrcops_team_spawns.amxx" `
             "$env:RUNNER_TEMP/team-spawns.zip"
 
