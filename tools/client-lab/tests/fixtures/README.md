@@ -46,3 +46,25 @@ label. The scene and chat are omitted. On this frame, the AK-47 label has
 238 of 272 exact-white pixels and 246 matches with a per-channel minimum of
 251. The replay verifies that this closes initial selection admission and
 rejects dim text, a bright background and a dimmed adjacent label.
+
+## Russian exit label on Nuke
+
+These two fixtures cover three OpenGL frames from the isolated first-step
+check on 2026-12-27. The first two frames produce the same projection.
+
+| Frame | Original SHA-256 | Fixture |
+| --- | --- | --- |
+| First spawn | `026A8FA2FEDB892EBEACD6A1066122635998348BE653B386A3B5641EF5C4A22F` | `russian-first-spawn-exit.bmp.gz` |
+| Before moving | `A57CDFF8C1E34352D073F796317F21B7EEE9C98E740832D2CA7933174E592C13` | `russian-first-spawn-exit.bmp.gz` |
+| Stopped | `D07789882C9737942F9132195376929E1E490D3EF5C019D8C27D40DBEFAF5D2D` | `russian-first-spawn-exit-after-step.bmp.gz` |
+
+The projections retain only the classifier color categories inside the six
+menu rectangles. Other pixels are black. The [replay](../Test-FirstSpawnAdmission.ps1)
+pins the SHA-256 of each decompressed projection. Both contain all 562
+exact-white exit strokes. The extra 65 and 57 white pixels occupy 66 distinct
+positions in total. Each borders a reference pixel horizontally or vertically.
+The positions are zero-based offsets in the 84 by 28 exit region, in row order.
+
+Only a complete exit mask can use these extra positions above the usual 10%
+noise limit. Moving a single extra pixel to another edge, losing a core
+pixel or losing a weapon row must still block this match.

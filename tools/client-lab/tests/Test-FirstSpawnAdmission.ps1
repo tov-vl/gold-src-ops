@@ -119,6 +119,37 @@ if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($dimAk47) -or
 }
 Write-Host 'The retained AK-47 frame passed. Dim text, bright background and an adjacent dim label stayed blocked.'
 
+$exitBefore=Read-FirstSpawnFixture 'russian-first-spawn-exit.bmp.gz' '0bb34eaf97413f79ffa8ab87bf2a198ffac0baa61c6211a525300dfd9d327bb4'
+$exitAfter=Read-FirstSpawnFixture 'russian-first-spawn-exit-after-step.bmp.gz' 'c5e6d71ee8daa055f800eafe73768535628a9a12a23a5e5d7d8e8a2ad49f1c02'
+foreach($frame in $exitBefore,$exitAfter){
+    $seen=Get-LabInitialSelectionFrame $frame
+    if(![GsoLab.Interaction.RussianWeaponMenuGate]::Matches($frame) -or !$seen.spawn -or
+        $seen.language -cne 'ru' -or $seen.team -or $seen.class){
+        throw 'The Russian menu with a bright exit label must confirm spawn before and after the first step.'
+    }
+    $gate=[ordered]@{phase='await-class';actions=@()}
+    if((Get-LabInitialSelectionPhase $gate $seen.team $seen.class $seen.spawn) -or $gate.phase -cne 'spawn-confirmed'){
+        throw 'The bright exit label left class selection open.'
+    }
+}
+
+# On the first letter, x=48 is a core pixel and x=56 is a reviewed edge.
+# Moving the edge to x=47 keeps the number of white pixels and touches the same letter.
+$rowOffset=54+((1199-671)*1920)*3
+$missingCore=[byte[]]$exitBefore.Clone()
+[Array]::Clear($missingCore,$rowOffset+48*3,3)
+$shiftedEdge=[byte[]]$exitBefore.Clone()
+[Array]::Copy($exitBefore,$rowOffset+56*3,$shiftedEdge,$rowOffset+47*3,3)
+[Array]::Clear($shiftedEdge,$rowOffset+56*3,3)
+$missingWeapon=[byte[]]$exitAfter.Clone()
+foreach($y in 431..457){[Array]::Clear($missingWeapon,54+((1199-$y)*1920+45)*3,42*3)}
+foreach($invalid in $missingCore,$shiftedEdge,$missingWeapon){
+    if([GsoLab.Interaction.RussianWeaponMenuGate]::Matches($invalid)){
+        throw 'A partial exit label, unreviewed edge or missing weapon row was accepted.'
+    }
+}
+Write-Host 'Russian exit edges passed on Nuke. Missing strokes, shifted ink and a missing weapon stayed blocked.'
+
 $late=Read-FirstSpawnFixture 'late-class-menu.bmp.gz' 'bca29a3b9121a9751ed26ceeda24b5266ed753a52c20c819fb3ebee263cf1f70'
 $observed=Get-LabInitialSelectionFrame $late
 if(!$observed.class -or $observed.team -or !$observed.spawn -or !(Test-LabInitialSelectionButton $late 'public-initial-class')){

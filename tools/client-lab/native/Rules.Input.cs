@@ -1740,7 +1740,7 @@ namespace GsoLab.Interaction
         private sealed class TextRegion
         {
             internal TextRegion(int x, int y, int width, int height, bool title, int pixels, string reference,
-                byte minimumWhiteChannel = byte.MaxValue)
+                byte minimumWhiteChannel = byte.MaxValue, string whiteEdges = null)
             {
                 X = x;
                 Y = y;
@@ -1750,6 +1750,7 @@ namespace GsoLab.Interaction
                 Pixels = pixels;
                 Reference = Convert.FromBase64String(reference);
                 MinimumWhiteChannel = minimumWhiteChannel;
+                WhiteEdges = whiteEdges == null ? null : Convert.FromBase64String(whiteEdges);
             }
 
             internal readonly int X;
@@ -1760,6 +1761,7 @@ namespace GsoLab.Interaction
             internal readonly int Pixels;
             internal readonly byte[] Reference;
             internal readonly byte MinimumWhiteChannel;
+            internal readonly byte[] WhiteEdges;
         }
 
         // Two halves of the primary title, three weapon names, and the localized exit label.
@@ -1771,7 +1773,9 @@ namespace GsoLab.Interaction
             new TextRegion(x: 45, y: 431, width: 42, height: 27, title: false, pixels: 234, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGDB8wD9gwPAP/4ABw3EcAA4Oh3MAODgczg/g4HA4/4DHw2EAAxsbxwEcTGT8A3Awm/EDwMFsxgEAB+MYBwAMjGMcADgwhHEAfuAQzgFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="),
             new TextRegion(x: 45, y: 463, width: 62, height: 24, title: false, pixels: 272, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIMDBAADD/wAIcDgA4PAfAAccBgA4AAbAAccAAA/AAVDAGQDgAzAANnAHAOgADoAI3AAAO4ABMAZ/AEAOcACMwR98mAMMgGPwDB//AwPgPxwHwP9gAPgPhwEADhgAB8fBAIADB8CAcXAA4MAAMGAcGAA4OAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", minimumWhiteChannel: 251),
             new TextRegion(x: 45, y: 492, width: 58, height: 26, title: false, pixels: 279, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYMAADCAAGIABAziAAHAADg7gAAfwATg4wAMc4Afg4IAPUIAdgIMDOmADcAAeH+yACMABbGyQA2MAB7CxYQ6MARzAbMb/EAZwALMZ/+M/wAGMY4CD/wAHMI4BDgcHHOAQDjgMGHCAQzjgMODAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
-            new TextRegion(x: 46, y: 666, width: 84, height: 28, title: false, pixels: 562, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMA/AAAAAAAAAAAA/A8AAAAAAAAAAMD/AAAAAAAAAAAAPB4AAAAAAAAAAMDj8ACexwMG8B8APA4P4Hk8/AP/AcB/8AAe7+F/8B8A/AcP4OEODgfvAcD/8Q8efOBwcB4APBz/58EHDw/nAcDD83AefPDweB4APDwP78EHDofjAcDD8fAe7uBwOB4A/B8P5/Ee/uf/A8D/8D+ex8E//j8A/AP/4Hk8YOD/AwAAAAAAAAAAHjwAAAAAAAAAAODBAwAAAAAAAAAAHjwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+            new TextRegion(x: 46, y: 666, width: 84, height: 28, title: false, pixels: 562, reference: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMA/AAAAAAAAAAAA/A8AAAAAAAAAAMD/AAAAAAAAAAAAPB4AAAAAAAAAAMDj8ACexwMG8B8APA4P4Hk8/AP/AcB/8AAe7+F/8B8A/AcP4OEODgfvAcD/8Q8efOBwcB4APBz/58EHDw/nAcDD83AefPDweB4APDwP78EHDofjAcDD8fAe7uBwOB4A/B8P5/Ee/uf/A8D/8D+ex8E//j8A/AP/4Hk8YOD/AwAAAAAAAAAAHjwAAAAAAAAAAODBAwAAAAAAAAAAHjwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                // Extra white pixels bordering the exit text in the two reviewed Nuke masks.
+                whiteEdges: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEAAAAAAAAAAAAAAQBAAIQZAAAAABAAAAAAAAAAAACAAAAAAAAAAAAAAAgAABARkQgAAAAAADAAghCAiAAAACIAAAAAAIAIAAAAAIgAAAAAAAAAAAAAACAIAQgEAAAgAgAAERGJBAAAACCACAAAAAAAAAAAAUAAKAIAAAAAAAQAAwRAmAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
         };
 
         public static bool Matches(byte[] bytes)
@@ -1817,7 +1821,7 @@ namespace GsoLab.Interaction
             for (var y = fromRow; y < toRow; y++)
             {
                 var offset = PixelOffset(region.X + x, region.Y + y);
-                if (!ReferenceContains(region, y * region.Width + x) &&
+                if (!MaskContains(region.Reference, y * region.Width + x) &&
                     bytes[offset + 2] >= 225 && bytes[offset + 1] >= 215 && bytes[offset] >= 180)
                 {
                     brightRows++;
@@ -1831,13 +1835,14 @@ namespace GsoLab.Interaction
             var expected = region.Pixels;
             var hits = 0;
             var extra = 0;
+            var reviewedEdgesOnly = region.WhiteEdges != null;
             var maskIndex = 0;
             for (var y = 0; y < region.Height; y++)
             {
                 var offset = PixelOffset(region.X, region.Y + y);
                 for (var x = 0; x < region.Width; x++, offset += 3, maskIndex++)
                 {
-                    var reference = ReferenceContains(region, maskIndex);
+                    var reference = MaskContains(region.Reference, maskIndex);
                     if (occludedColumns != null && occludedColumns[x])
                     {
                         if (reference) { expected--; }
@@ -1851,11 +1856,17 @@ namespace GsoLab.Interaction
                           bytes[offset] >= region.MinimumWhiteChannel;
                     if (!matchesColor) { continue; }
                     if (reference) { hits++; }
-                    else { extra++; }
+                    else
+                    {
+                        extra++;
+                        if (reviewedEdgesOnly && !MaskContains(region.WhiteEdges, maskIndex)) { reviewedEdgesOnly = false; }
+                    }
                 }
             }
 
-            return expected * 10 >= region.Pixels * 9 && hits * 10 >= expected * 9 && extra * 10 <= expected;
+            var fullLabelWithEdges = reviewedEdgesOnly && hits == region.Pixels;
+            return expected * 10 >= region.Pixels * 9 && hits * 10 >= expected * 9 &&
+                   (extra * 10 <= expected || fullLabelWithEdges);
         }
 
         private static int PixelOffset(int x, int y)
@@ -1863,9 +1874,9 @@ namespace GsoLab.Interaction
             return HeaderBytes + ((FrameHeight - 1 - y) * FrameWidth + x) * 3;
         }
 
-        private static bool ReferenceContains(TextRegion region, int index)
+        private static bool MaskContains(byte[] mask, int index)
         {
-            return (region.Reference[index >> 3] & (1 << (index & 7))) != 0;
+            return (mask[index >> 3] & (1 << (index & 7))) != 0;
         }
     }
 }
