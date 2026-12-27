@@ -135,6 +135,7 @@ services:
       GameHostHealth__GrafanaBaseUrl: ${GOLDSRCOPS_OPERATOR_GRAFANA_BASE_URL:-}
       ProviderOperations__Enabled: "false"
       PublicPlayerSearch__Enabled: ${GOLDSRCOPS_PUBLIC_PLAYER_SEARCH_WEB_ENABLED:-false}
+      PublicPlayActions__Enabled: ${GOLDSRCOPS_PUBLIC_PLAY_ACTIONS_WEB_ENABLED:-false}
       Telemetry__Otlp__Enabled: "true"
       Telemetry__Otlp__Endpoint: http://otel-collector:4317
       ReverseProxy__KnownProxy: ${GOLDSRCOPS_PROXY_IP:?Set GOLDSRCOPS_PROXY_IP}

@@ -772,6 +772,35 @@ Assert-Condition `
 Assert-Condition `
     -Condition ([string]$web.environment.GoldSrcOpsApi__BaseUrl -eq "http://api:8080/") `
     -Message "The Web host must use the private API service endpoint."
+$actionSetting = "GOLDSRCOPS_PUBLIC_PLAY_ACTIONS_WEB_ENABLED"
+$actionValue = if ($environmentValues.ContainsKey($actionSetting)) { $environmentValues[$actionSetting] } else { "false" }
+Assert-Condition `
+    -Condition ($actionValue -cin @("false", "true") -and
+        (Get-PropertyValue -InputObject $web.environment -Name "PublicPlayActions__Enabled") -ceq $actionValue) `
+    -Message "Public play actions require an explicit true or false matching the Web setting."
+
+# Keep the exclusion on rollback because existing tabs can still report.
+$caddyFile = Join-Path $PSScriptRoot "Caddyfile"
+Assert-TrackedBindMount `
+    -Service $caddy `
+    -ServiceName "caddy" `
+    -Target "/etc/caddy/Caddyfile" `
+    -ExpectedPath $caddyFile
+$proxyLines = [IO.File]::ReadAllLines($caddyFile).ForEach({ $_.Trim() }) -join "`n"
+$webBlock = @(
+    '{$GOLDSRCOPS_WEB_HOSTNAME} {'
+    'import common'
+    '@play_actions path /play/action /play/action/'
+    'log_skip @play_actions'
+    'log_name @play_actions play_actions'
+    'reverse_proxy web:8080'
+    '}'
+) -join "`n"
+Assert-Condition `
+    -Condition ($proxyLines.Contains($webBlock) -and
+        $proxyLines.Contains("`nlog default {`nexclude http.log.error.play_actions`n}`n}`n")) `
+    -Message "Caddy must omit public play action requests from access and error logs."
+
 Assert-Condition `
     -Condition ([string]$web.environment.ProviderOperations__Enabled -eq "false" -and
         $null -eq (Get-PropertyValue -InputObject $web.environment -Name "ProviderOperations__BaseUrl") -and

@@ -1,6 +1,9 @@
 {
 	admin off
 	email {$GOLDSRCOPS_ACME_EMAIL}
+	log default {
+		exclude http.log.error.play_actions
+	}
 }
 
 (common) {
@@ -26,6 +29,9 @@
 
 {$GOLDSRCOPS_WEB_HOSTNAME} {
 	import common
+	@play_actions path /play/action /play/action/
+	log_skip @play_actions
+	log_name @play_actions play_actions
 	reverse_proxy web:8080
 }
 
