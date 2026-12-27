@@ -83,7 +83,8 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Collection is active on the public site. The deployment default stays off.
   Review December 28 through January 3 inclusive (MSK) after the
   [first full week](v2.141-play-actions.md#first-full-week) closes.
-  Check for missing samples, new series and resets before interpreting
+  Use the [read-only report](../tools/research/engagement/README.md)
+  to check for missing samples, new series and resets before interpreting
   [the five totals](observability.md#public-play-actions). Compare page
   requests and game observations separately. No user matching,
   conversion rate or directory attribution.
