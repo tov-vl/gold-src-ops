@@ -94,6 +94,8 @@ bool:CheckPositions()
     else { return false; }
 
     new Float:eyes[2][24][3];
+    static layout[1536];
+    new used;
     for (new side = 0; side < 2; side++)
     {
         new entity, count;
@@ -102,11 +104,21 @@ bool:CheckPositions()
         {
             if (count >= target) { return false; }
             pev(entity, pev_origin, eyes[side][count]);
+            new Float:angles[3];
+            pev(entity, pev_angles, angles);
+            if (used > charsmax(layout) - 32) { return false; }
+            used += formatex(layout[used], charsmax(layout) - used, "%d,%d,%d,%d,%d,%d^n",
+                side, count + 1, floatround(eyes[side][count][0]), floatround(eyes[side][count][1]),
+                floatround(eyes[side][count][2]), floatround(angles[1]));
             eyes[side][count][2] += 18.0;
             count++;
         }
         if (count != target) { return false; }
     }
+
+    new digest[65];
+    hash_string(layout, Hash_Sha256, digest, charsmax(digest));
+    server_print("SPAWN_LAYOUT map=%s sha256=%s", map, digest);
 
     new tr = create_tr2(), visible;
     for (new ct = 0; ct < target; ct++)

@@ -4,6 +4,7 @@
 #include <amxmodx>
 #include <fakemeta>
 #include <reapi>
+#include <xs>
 
 #define TEAM_CAPACITY 24
 #define MAX_ADDED 28
@@ -11,6 +12,8 @@
 new const CLASSES[][] = { "info_player_start", "info_player_deathmatch" };
 new Float:g_positions[2][TEAM_CAPACITY][3];
 new Float:g_yaw[2][TEAM_CAPACITY];
+new g_native[2][TEAM_CAPACITY];
+new Float:g_expected_yaw[2][TEAM_CAPACITY];
 new g_count[2], g_original, g_target;
 new g_created[MAX_ADDED], g_created_count;
 
@@ -18,7 +21,7 @@ new g_created[MAX_ADDED], g_created_count;
 
 public plugin_init()
 {
-    register_plugin("GoldSrcOps Team Spawns", "0.1.0", "GoldSrcOps");
+    register_plugin("GoldSrcOps Team Spawns", "0.1.1", "GoldSrcOps");
 
     new map[32], expected[65], actual[65], path[80];
     get_mapname(map, charsmax(map));
@@ -59,10 +62,28 @@ bool:ReadOriginals()
         while ((entity = engfunc(EngFunc_FindEntityByString, entity, "classname", CLASSES[side])) > 0)
         {
             if (g_count[side] >= g_original) { return false; }
-            pev(entity, pev_origin, g_positions[side][g_count[side]++]);
+            new slot = g_count[side]++;
+            g_native[side][slot] = entity;
+            g_yaw[side][slot] = -1.0;
+            pev(entity, pev_origin, g_positions[side][slot]);
         }
         if (g_count[side] != g_original) { return false; }
     }
+    return true;
+}
+
+// A one-based BSP slot is only valid for the reviewed coordinates and original yaw.
+bool:Turn(side, number, x, y, z, before, after)
+{
+    new slot = number - 1;
+    if (side < 0 || side > 1 || slot < 0 || slot >= g_original || after < 0 || after >= 360
+        || g_yaw[side][slot] >= 0.0 || g_positions[side][slot][0] != float(x)
+        || g_positions[side][slot][1] != float(y) || g_positions[side][slot][2] != float(z))
+    {
+        return false;
+    }
+    g_expected_yaw[side][slot] = float(before);
+    g_yaw[side][slot] = float(after);
     return true;
 }
 
@@ -133,6 +154,32 @@ bool:Install()
             if (++indexed > g_target) { return false; }
         }
         if (indexed != g_target) { return false; }
+    }
+
+    // Validate both teams before changing any existing entity, including on maps
+    // where no additional points were needed. Keep pitch, roll and origin intact.
+    for (new side = 0; side < 2; side++)
+    {
+        for (new i = 0; i < g_original; i++)
+        {
+            if (g_yaw[side][i] < 0.0) { continue; }
+            new entity = g_native[side][i], Float:angles[3], Float:origin[3];
+            if (!pev_valid(entity)) { return false; }
+            pev(entity, pev_angles, angles);
+            pev(entity, pev_origin, origin);
+            if (angles[1] != g_expected_yaw[side][i] || !xs_vec_equal(origin, g_positions[side][i])) { return false; }
+        }
+    }
+    for (new side = 0; side < 2; side++)
+    {
+        for (new i = 0; i < g_original; i++)
+        {
+            if (g_yaw[side][i] < 0.0) { continue; }
+            new Float:angles[3];
+            pev(g_native[side][i], pev_angles, angles);
+            angles[1] = g_yaw[side][i];
+            set_pev(g_native[side][i], pev_angles, angles);
+        }
     }
     return true;
 }
