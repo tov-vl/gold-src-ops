@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-26 at [main ba8460e](https://github.com/tov-vl/gold-src-ops/tree/ba8460ecade456dc6993605b95ab35377effe9d9).
+Reviewed on 2026-12-27 at [main df6c1b9](https://github.com/tov-vl/gold-src-ops/tree/df6c1b9b7a894d6bc851221f6ce525d5d7379557).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -79,13 +79,14 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     full days after a confirmed crawl with a comparable earlier period
     if available. Separate branded and unbranded queries. Leave hidden
     queries unclassified.
-- **P0 JOIN-5 - [Web rollout](v2.141-play-actions.md) pending.** Chromium exercised
-  all [five connection actions](observability.md#public-play-actions) in
-  Russian and English. The isolated pipeline exported the expected totals
-  after a Collector outage. Verify both proxy logs on the target before
-  enabling collection. The default stays off.
-  Compare the first complete week with page requests and game observations
-  separately. No user matching, conversion rate or directory attribution.
+- **P0 JOIN-5 - [Web rollout](v2.141-play-actions.md) verified.**
+  Collection is active on the public site. The deployment default stays off.
+  Review December 28 through January 3 inclusive (MSK) after the
+  [first full week](v2.141-play-actions.md#first-full-week) closes.
+  Check for missing samples, new series and resets before interpreting
+  [the five totals](observability.md#public-play-actions). Compare page
+  requests and game observations separately. No user matching,
+  conversion rate or directory attribution.
 - **P0 OUTREACH-1 - Arrange one ordinary session when PLAY-1 resumes.** Send one volunteer
   [a private invitation with two start times](community-outreach-ru.md). Record
   whether the guest reached the guide, attempted to join, gained control

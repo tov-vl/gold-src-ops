@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at ba8460e](https://github.com/tov-vl/gold-src-ops/tree/ba8460ecade456dc6993605b95ab35377effe9d9), reviewed on 2026-12-26.
+Planning baseline - [main at df6c1b9](https://github.com/tov-vl/gold-src-ops/tree/df6c1b9b7a894d6bc851221f6ce525d5d7379557), reviewed on 2026-12-27.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -22,15 +22,17 @@ after a scored win in small matches on bomb maps.
 [API v2.138.0](v2.138-public-counts.md) supplies public counts.
 [Web v2.140.0](v2.140-play-sharing.md) keeps the localized play link
 available after joining while the server reports free places.
+[Web v2.141.0](v2.141-play-actions.md) counts five anonymous actions on the public pages.
 On December 26, [five directories](community-outreach-ru.md) showed 32
 slots. The corrected MonWave description now matches its 32-slot counter.
 
 ## 2. Make the first visit easy
 
-**P0. While PLAY-1 is deferred.** Check [five public actions](observability.md#public-play-actions)
-to learn whether visitors try Steam, copy a command or look for help.
-JOIN-5 is opt-in. Check access and error logs before [activation](v2.141-play-actions.md).
-Keep action totals separate from game visits and player counts.
+**P0. While PLAY-1 is deferred.** Review the first full week of
+[JOIN-5](v2.141-play-actions.md#first-full-week) on January 4, 2027.
+Check coverage before comparing Steam clicks, command copies and help
+opens. Use these totals to choose the next connection problem to investigate.
+Keep game visits and player counts separate.
 
 **P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
 and specify the time zone. Once both agree and preflight passes, the host
