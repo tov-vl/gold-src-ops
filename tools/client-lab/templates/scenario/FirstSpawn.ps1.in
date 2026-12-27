@@ -1,5 +1,8 @@
-$script:LabPublicFirstSpawn = if ('{{FIRST_SPAWN_PLAN}}') {
-    [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{FIRST_SPAWN_PLAN}}')) | ConvertFrom-Json
+$script:LabPublicFirstSpawn = & {
+    $encoded = '{{FIRST_SPAWN_PLAN}}'
+    if ($encoded) {
+        [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)) | ConvertFrom-Json
+    }
 }
 $script:LabFirstSpawnSocket = $null
 
@@ -118,19 +121,6 @@ function Get-LabFirstSpawnLaunchArguments($Job, [string]$ConfigName) {
     if ($ConfigName -cne ('gso_lan_' + ([guid]$Job.id).ToString('N') + '.cfg')) { throw 'First-spawn config identity differs.' }
     $target = $script:LabPublicFirstSpawn
     return ('-applaunch 10 -gl -windowed -w 1920 -h 1200 +connect {0}:{1} +exec {2}' -f $target.address,$target.port,$ConfigName)
-}
-
-function Assert-LabFirstSpawnPreflight($Report) {
-    $target = $script:LabPublicFirstSpawn
-    $bytes = [Text.Encoding]::ASCII.GetBytes(('{0}:{1}' -f $target.address,$target.port))
-    $sha = [Security.Cryptography.SHA256]::Create()
-    try { $endpointHash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
-    finally { $sha.Dispose() }
-    $age = ([DateTime]::UtcNow - (ConvertTo-LabUtc $Report.observedAtUtc)).TotalSeconds
-    if ($Report.schema -ne 1 -or $Report.result -cne 'ready' -or $Report.firstSpawnTargetSha256 -ine $endpointHash -or
-        $age -lt 0 -or $age -gt 40 -or $Report.a2s.players -ne 0 -or $Report.a2s.bots -ne 0 -or
-        $Report.checks.mp_auto_join_team.observed -cne '0' -or $Report.checks.humans_join_team.observed -cne 'any' -or
-        $Report.checks.'game.firstSpawnWindow'.observed -ne $true) { throw 'Fresh first-spawn server preflight is required.' }
 }
 
 function Set-LabPublicPhase([hashtable]$Diagnostic, $Clock, [string]$Phase, [string]$Code) {

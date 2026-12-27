@@ -865,7 +865,7 @@ function Get-LabPublicServerInfo([int]$Players, [string]$Map, [hashtable]$Diagno
             $probe.reason = 'map_mismatch'
             throw 'First-spawn server map changed.'
         }
-        if ($info.bots -ne 0 -or $info.players -ne $Players -or $info.maximum -ne 4) {
+        if ($info.bots -ne 0 -or $info.players -ne $Players -or $info.maximum -ne $target.maxPlayers) {
             $probe.reason = 'occupancy_mismatch'
             throw 'First-spawn server occupancy changed.'
         }
