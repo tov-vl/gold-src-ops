@@ -10,11 +10,13 @@ import re
 import subprocess
 import sys
 
-from gameplay_pilot_checks import check, require, validate_profile
+from gameplay_pilot_checks import SPAWN_FILES, check, require, validate_profile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SAMPLE_FIELDS = ('game.maxPlayers', 'game.players', 'game.bots', 'teamSpawns.currentMap')
+SPAWN_PINS = {f'teamSpawns.{source}.{kind}': digest
+              for kind, (_, digest) in SPAWN_FILES.items() for source in ('file', 'baseline')}
 RUNTIME_PROTOCOL = REPO / 'ops/gameserver/addon_runtime_protocol.py'
 
 
@@ -141,8 +143,14 @@ def preflight(profile, *, first_spawn=False, collect=invoke):
     def read_snapshot(role, stage):
         try:
             snapshot = collect(role, profile, expected)
-            if role == 'game' and any(field not in snapshot['checks'] for field in SAMPLE_FIELDS):
-                raise CollectionUnavailable('invalid-server-response')
+            if role == 'game':
+                rows = snapshot['checks']
+                if any(field not in rows for field in SAMPLE_FIELDS):
+                    raise CollectionUnavailable('invalid-server-response')
+                for field, digest in SPAWN_PINS.items():
+                    row = rows.get(field)
+                    if not isinstance(row, dict) or row.get('expected') != digest or 'observed' not in row:
+                        raise CollectionUnavailable('invalid-server-response')
             return snapshot
         except CollectionUnavailable as error:
             collection_errors[stage] = str(error)

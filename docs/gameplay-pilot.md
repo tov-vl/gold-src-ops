@@ -55,19 +55,20 @@ The command checks protected receipts and installed hashes, then uses the
 existing control-plane RCON path with fixed read-only status, version and CVAR
 queries. Both A2S_INFO samples must show the same allowed map, 32 slots,
 zero players and zero bots. The accepted backup baseline must pin the
-[Team Spawns 0.1.0](team-spawns-0.1.0.md) plugin and loader, and both
-installed files must match the release. Pin the addon version, manifest
-and backup baseline from the same accepted installation.
-[Player Storage 0.43.0](player-interface-0.43.0.md#production-acceptance) updated the
-baseline and the Adaptive Rounds checksum table. Keep the digests private.
+Team Spawns 0.1.1 plugin and loader. Both installed files must match
+the pins in both samples. Use the [accepted upgrade](../samples/amxmodx-team-spawns/README.md#upgrade-an-existing-32-slot-server)
+baseline with [Player Storage 0.43.0](player-interface-0.43.0.md#production-acceptance).
+The upgrade changed the backup baseline and Adaptive Rounds checksum table
+even though the player addon stayed the same. Keep host digests private.
 Finish this check before the players join.
 
 The check reads at most 2,000 journal entries from the current service
 invocation. It requires one Team Spawns marker after the last ReGameDLL
-configuration start. Dust2 requires the native layout skip. The other
-maps require their exact original, final and added start counts. Missing
-or ambiguous markers leave the check unavailable. Investigate the current
-map load before proceeding. Keep raw logs private. The profile, service
+configuration start. All five maps require exact counts. Dust2 must report
+`TEAM_SPAWNS map=de_dust2 original=20 per_team=20 added=0`. The previous
+`skipped` signal is drift. Missing or ambiguous markers leave the check
+unavailable, even when Operator retained the map change response. Check
+the current map load before proceeding. Keep raw logs private. The profile, service
 invocation and map must agree throughout the sample. The returned `ready`,
 `drift` or `unavailable` result identifies the observed differences and missing
 fields. Drift or unavailable evidence returns a nonzero exit status. The

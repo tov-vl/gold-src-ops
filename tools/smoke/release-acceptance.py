@@ -281,6 +281,9 @@ class GameplayPilotTests(unittest.TestCase):
             'invocation': 'f' * 32,
             'weaponReceiptSha256': 'a' * 64, 'mapReceiptSha256': 'b' * 64,
         }
+        for kind, (_, digest) in pilot_checks.SPAWN_FILES.items():
+            for source in ('file', 'baseline'):
+                self.game['checks'][f'teamSpawns.{source}.{kind}'] = {'expected': digest, 'observed': digest}
         self.expected = pilot.expected_cvars()
         self.responses = {
             'goldsrcops_weapons_status': (
@@ -429,12 +432,25 @@ class GameplayPilotTests(unittest.TestCase):
         self.assertEqual(report['result'], 'unavailable')
         self.assertEqual(report['collectionErrors'], {'game.after': 'invalid-server-response'})
 
+    def test_team_spawns_release_signals_on_all_five_maps(self):
+        for level, original, total, added in (
+                ('de_dust2', 20, 20, 0), ('de_inferno', 16, 21, 10), ('de_nuke', 10, 24, 28),
+                ('de_train', 12, 21, 18), ('cs_office', 10, 21, 22)):
+            journal = (f'Executing ReGameDLL Configuration File\n'
+                       f'TEAM_SPAWNS map={level} original={original} per_team={total} added={added}\n')
+            with self.subTest(level=level), patch.object(pilot_checks, 'run', return_value=journal.encode()):
+                self.assertTrue(pilot_checks.current_activation('a' * 32, level))
+
     def test_only_one_current_map_signal_for_current_invocation(self):
         boundary = b'Executing ReGameDLL Configuration File\n'
         skip = b'TEAM_SPAWNS skipped\n'
+        dust = b'TEAM_SPAWNS map=de_dust2 original=20 per_team=20 added=0\n'
         train = b'TEAM_SPAWNS map=de_train original=12 per_team=21 added=18\n'
         for map_name, data, expected in (
-                ('de_train', boundary + train, True), ('de_dust2', boundary + skip, True),
+                ('de_dust2', boundary + skip, False), ('de_dust2', boundary + dust + boundary + skip, False),
+                ('de_dust2', boundary + skip + boundary + dust, True), ('de_dust2', boundary + dust + skip, None),
+                ('de_dust2', boundary + dust + boundary, None), ('de_dust2', boundary + train, False),
+                ('de_dust2', boundary + dust.replace(b'added=0', b'added=2'), False),
                 ('de_train', boundary + skip, False), ('de_train', boundary + train.replace(b'18', b'16'), False),
                 ('de_train', train, None), ('de_train', boundary + train + boundary, None),
                 ('de_train', boundary + train + train, None), ('de_nuke', boundary + train, False)):
@@ -442,6 +458,27 @@ class GameplayPilotTests(unittest.TestCase):
                 result = pilot_checks.observed(lambda: pilot_checks.current_activation('a' * 32, map_name))
                 self.assertIs(result, expected)
                 self.assertIn('_SYSTEMD_INVOCATION_ID=' + 'a' * 32, run.call_args.args[0])
+
+    def test_team_spawns_rejects_stale_or_missing_pins_in_both_samples(self):
+        old = '76fbb9eeccde1fcb821b41922dee406d675462f8deb8a5e44614a7c0f4e6d580'
+        self.assertEqual(pilot_checks.SPAWN_FILES['plugin'][1],
+                         'a30549f8b90257347c2ba4a9822b8efd79a78312f5b6f415ccf244fc9807972e')
+        for source in ('baseline', 'file'):
+            for kind in ('plugin', 'loader'):
+                key = f'teamSpawns.{source}.{kind}'
+                for case, expected in (('missing', 'unavailable'), ('stale', 'drift'), ('wrong pin', 'unavailable')):
+                    with self.subTest(key=key, case=case):
+                        changed = copy.deepcopy(self.game)
+                        if case == 'missing':
+                            del changed['checks'][key]
+                        elif case == 'wrong pin':
+                            changed['checks'][key] = {'observed': old, 'expected': old}
+                        else:
+                            changed['checks'][key]['observed'] = old
+                        collect = Mock(return_value=changed)
+                        self.assertEqual(pilot.preflight(self.profile, collect=collect)['result'], expected)
+                        collect.assert_called_once()
+                        self.assertEqual(self.collect(self.parse(), changed)['result'], expected)
 
     def test_team_spawns_needs_matching_baseline_and_files(self):
         checks = {}
