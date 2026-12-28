@@ -319,6 +319,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 
 ## Current Status
 
+- **Five-map upgrade accepted on 2026-12-28.** [Team Spawns 0.1.1](team-spawns-0.1.1.md)
+  adjusted 13 starts across four maps. The five-map production check
+  preserved 32 slots and both vaults. During PLAY-1, record any blocked
+  first step with the map and team. Multiplayer balance remains unverified.
+
 - **32 slots verified on 2026-12-15.** [Team Spawns 0.1.0](team-spawns-0.1.0.md)
   passed the five-map rotation on an empty public server. The live counter
   showed 32 slots. [Web v2.137.0](v2.137-play-capacity.md) removed the

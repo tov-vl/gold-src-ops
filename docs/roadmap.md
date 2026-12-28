@@ -11,8 +11,9 @@ Keep operations on the existing schedule.
 
 ## 1. Current release baseline
 
-[Team Spawns 0.1.0](team-spawns-0.1.0.md) advertised 32 slots on all five
-maps on the empty public server. The 32-client exercise ran in isolation.
+[Team Spawns 0.1.1](team-spawns-0.1.1.md) changed the starting view at
+13 positions and retained 32 slots on all five maps on the empty public
+server. The 32-client exercise ran in isolation.
 Performance and balance with 32 people remain open questions.
 [Player storage 0.43.0](player-interface-0.43.0.md) adds a compact HUD
 and updates `/profile` and `/rules`. It retains the
