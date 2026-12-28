@@ -1,6 +1,7 @@
-# GoldSrcOps Team Spawns 0.1.1 preview
+# GoldSrcOps Team Spawns 0.1.1
 
-This lab build adjusts starting directions on a 32-slot dedicated server.
+The [accepted addon](../../docs/team-spawns-0.1.1.md) adjusts starting
+directions on a 32-slot dedicated server.
 It preserves the positions and capacity of 0.1.0. ReGameDLL retains team
 selection, round starts, balancing and respawns. The plugin only edits spawn
 entities at map initialization. It leaves cvars, player state and BSP files
@@ -21,7 +22,7 @@ The counts include clearance margin. They do not promise an arbitrary team split
 
 ## Starting directions
 
-The preview changes yaw at seven native and six additional starts. Numbers
+Version 0.1.1 changes yaw at seven native and six additional starts. Numbers
 are one-based within a team, with BSP entities before added entities. On
 Nuke (T03 and T18) and Inferno (T10 and T21) the two nearby starts face
 nearly parallel directions to avoid blocking teammates on their first step.
@@ -35,15 +36,15 @@ Train is the unchanged control.
 | cs_office | None | T21 |
 
 On Dust2 the plugin validates all 40 entities and logs `added=0`. It never
-creates a replacement for a native start. The 0.1.0 host still expects the
-original skip marker on this map.
+creates a replacement for a native start. Only 0.1.0 expects the original
+skip marker on this map.
 
 An isolated Steam session tested the proposed angles on top of 0.1.0.
 The first T spawn on Nuke faced 345 degrees and the first on Dust2 faced
 220 degrees. The server measured 84.11 and 84.38 units of forward movement
 in the first half second, respectively. The weapon menu stayed open on
 Nuke. Only the two first starts were observed with a real client.
-Separate engine tests of the compiled preview reproduced the proposed
+Separate engine tests of the compiled addon reproduced the proposed
 angles and movement at all 214 starts and in two 16-vs-16 rotations.
 
 ## Validation and failure behavior
@@ -134,8 +135,9 @@ verify the unit syntax.
 The [upgrade tool](../../ops/gameserver/team-spawn-upgrade.py) accepts only
 the reviewed 0.1.0 and 0.1.1 ZIPs. Its starting profile has Player Storage
 0.43.0, Adaptive Rounds 0.1.0 and five active plugins. Keep practice and
-the visits observer absent. The preview remains for isolated testing until
-signed publication, independent verification and a separate R3 decision.
+the visits observer absent. Verify the signed package and inventory before
+an R3 upgrade. The package builder uses `--preview` to select the pinned
+0.1.1 binary. Its default still targets 0.1.0.
 Run `python3 -IB tools/smoke/test-team-spawn-upgrade.py` on Linux.
 
 1. From the reviewed revision, run `python3 -IB ops/gameserver/team-spawn-upgrade.py --inventory`.
