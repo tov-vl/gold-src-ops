@@ -1,6 +1,7 @@
 # Two-Player Gameplay Pilot
 
-Preparation baseline: `2b33081022ad54061fa8c8e1f4efef4a3f3ad1e0`, 2026-11-17.
+PLAY-0.1 uses [the accepted pilot baseline](https://github.com/tov-vl/gold-src-ops/tree/e96a93632431f980ac4d9b784e70e3f1151cc5c0)
+from 2026-12-28 with Team Spawns 0.1.1.
 This is a ready-to-use protocol, not a completed player acceptance record.
 Use the [result template](templates/gameplay-pilot-result.md) for one session.
 Share the [Russian participant brief](gameplay-pilot-participants-ru.md) with
@@ -33,13 +34,13 @@ evidence, separate from the observations recorded here.
 ## Freeze Immediately Before Playing
 
 Run the [server preflight](../tools/release/check-gameplay-pilot.py) immediately
-before connecting the two clients. Add its `pilotHeader` to the owner-controlled
-session record, then fill in the participant and client fields. Keep exact host
+before connecting the two clients. Use a new private JSON path such as
+`preflight-20261228T120000Z.json`. Keep exact host
 endpoints, Steam IDs, installation paths and unsanitized screenshots in that
 private record. Public results use actors A/B and sanitized references.
 
 ```powershell
-python -B ./tools/release/check-gameplay-pilot.py --profile $Profile --profile-sha256 $ProfileSha --execute --output $Report
+python -B ./tools/release/check-gameplay-pilot.py --profile $Profile --profile-sha256 $ProfileSha --execute --output $Report --prepare-record
 ```
 
 Use a reviewed private JSON profile and its independently retained SHA-256.
@@ -47,9 +48,17 @@ The profile has `schema` equal to `1`, the existing [game acceptance profile](re
 in `acceptance`, the pinned `sshConfigSha256`, `mapAddon` with `version`,
 `manifestSha256` and the four `payload` hashes (`plugin`, `config`, `loader`,
 `dictionary`), and `engine` with `protocol`, `rehlds` and `build`. Freeze
-those values from accepted install evidence. Omitting `--execute` validates
-the two local files. `--output` creates a fresh JSON file, with Markdown in
-`pilotHeader` for copying into the result template.
+those values from accepted install evidence. To validate both local files
+offline, supply just `--profile` and `--profile-sha256`.
+
+With `--prepare-record`, the same invocation saves the JSON, checks it
+against the current profile and creates a sibling Markdown worksheet
+only for a complete `ready` result aged 0-30 seconds. The command refuses
+existing files, future timestamps and `--first-spawn` mode. Check for exit
+code 0 and `recordCreated=true`. Keep the JSON alongside the worksheet.
+The worksheet includes the exact preflight header. Fill in the participant
+and client fields. All 17 scenarios start as `Not tested` and need evidence
+or a reason. Without this option the JSON-only workflow still applies.
 
 The command checks protected receipts and installed hashes, then uses the
 existing control-plane RCON path with fixed read-only status, version and CVAR
@@ -146,19 +155,35 @@ successful checks used terminal sessions for the relay and runtime
 query with the same profile, host keys and acceptance criteria.
 Repeat the full check just before the players join.
 
+### Server Preflight Evidence On 2026-12-28
+
+The [Team Spawns 0.1.1](team-spawns-0.1.1.md) upgrade changed the
+accepted backup baseline. At 10:35 and 10:38 UTC, both reads passed
+87 checks each. The server changed naturally from Inferno (21 starts
+per team) to Nuke (24). Both samples within each read confirmed
+32 empty slots, zero bots and the current map activation. Player
+Storage 0.43.0 and Map Menu 0.2.0 matched throughout.
+
+PLAY-0.1 replayed both saved observations offline at their recorded
+times. Both produced blank worksheets and matched the original header.
+The old profile, expired receipts and attempts to reuse a worksheet
+were refused. Run a fresh check for the actual session.
+
 ## Session Order
 
 | Elapsed time | Work |
 | --- | --- |
 | 0-5 minutes | Freeze baseline, connect A/B, choose opposite teams, capture initial saved/map stats and loadout |
-| 5-11 minutes | Menus, next-spawn loadout, respawn and protection; swap attacker/victim |
-| 11-18 minutes | Eligible rewards, exclusions and team behavior |
-| 18-28 minutes | Natural bomb explosion, defuse and round-time expiry on a suitable map |
+| 5-11 minutes | Choose the next loadout, observe an ordinary win on each side and check rewards before the round reset |
+| 11-21 minutes | On a bomb map prioritize the live C4 protection trials, natural explosion, separate defuse and timeout |
+| 21-28 minutes | Repeat with exchanged roles where possible, then try the conditional exclusions and team behavior |
 | 28-35 minutes | Reconnect, saved state and RU/EN guidance |
 | 35-40 minutes | Native map menu/vote, time-left and any actual transition |
 | 40-45 minutes | Stop testing, compare observations, prioritize one follow-up |
 
-This is a time budget, not permission to shorten timers. At minute 45 stop and
+Check `/timeleft` at entry. Move the bomb block forward on a short map
+or use the time for non-bomb cases on Office. Keep the configured timers.
+At minute 45 stop and
 mark unfinished cases `Not tested`. If a round/map transition interrupts a
 case, record its boundary and restart only that player scenario if time remains;
 do not use an administrative restart or erase prior results.
@@ -174,6 +199,36 @@ For P01, A joins first and shares the localized play link. B tries to
 join independently. Note whether A could share the link, whether B
 reached the guide, attempted to join and gained control, and the first
 obstacle before assistance. Record any help given.
+
+### A two-player route for P04-P06
+
+1. Use an ordinary round for P06. The future attacker fires safely and
+   reloads **before** the comparison so the reserve actually drops. Take
+   a nonlethal hit after protection expires. Record HP below 100, the gun,
+   magazine and reserve on both sides of the kill, before the next spawn.
+   A short private clip helps with the 0.8 s end delay. With MP5 expect
+   up to +15 HP, at most 100 HP, a reserve of 120 and the normal cost of
+   firing. An intervening reload or new loadout makes this sample unusable.
+2. On a bomb map agree on the T start area. CT waits with sight of several
+   starts. T plants normally, returns toward CT and dies to CT while the
+   bomb is active. Only use a fresh T spawn **before** a verdict. Losing
+   the last CT ends this attempt. To exchange actors, exchange teams in
+   another round if the server allows it.
+3. For P04, T stands, then steps without attacking. CT tests a controlled
+   body hit before and after the two-second window. For P05, use two
+   more fresh spawns. T fires away from CT on one and toggles the USP
+   silencer or Glock burst mode on the other. Confirm each action and
+   CT damage before two seconds elapse. Record times from the spawn.
+4. Budget one planted round per trial. On Dust2 the lab T returned
+   from B through the upper tunnel in about 19 s with a knife. Only
+   1.8 s remained after trying all three in one round with a reload.
+   Do not rely on a clear sightline,
+   a round-start freeze, a character visible after the verdict or a miss.
+   On Office defer P04-P05 to a bomb map. If the required setup never
+   occurs, record the reason and leave the affected case `Not tested`.
+   Preserve any observed failures. See the [GAME-19 limits](gameplay-product-review-ru.md#game-19).
+
+### Results to collect
 
 | ID | Actions and preconditions | Expected result / observation |
 | --- | --- | --- |
@@ -214,8 +269,9 @@ precondition is untested with its reason. Do not replace a failed attempt with
 a later successful repeat; record both and explain the discrepancy.
 
 Use the [offline report check](../tools/release/check-gameplay-pilot-report.py)
-with the original preflight JSON and the filled Markdown record. Paste
-`pilotHeader` as its own `## Server Preflight` section. Enter the UTC start,
+with the original preflight JSON and the filled Markdown record. The
+generated worksheet already includes `## Server Preflight`. Only paste
+`pilotHeader` manually when using the JSON-only path. Enter the UTC start,
 end and elapsed minutes on the template line separated by ` / `. Use a whole number
 or up to six decimal places for minutes. Round the difference between the UTC
 timestamps to the stated precision, rounding halfway values up.

@@ -208,6 +208,37 @@ def validate(preflight_text, report_text):
     return result
 
 
+def blank_record(preflight_text, receipt_name):
+    """Render a private worksheet. The caller checks freshness immediately before saving."""
+    at, header = as_preflight(preflight_text)
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}\.json", receipt_name):
+        raise ReportInvalid("receipt_name_invalid")
+    docs = Path(__file__).resolve().parents[2] / "docs"
+    template = read_text(docs / "templates/gameplay-pilot-result.md")
+    session = section(template, "## Session And Baseline")
+    before = "\n".join(session).split("Paste the saved preflight", 1)
+    if (len(before) != 2 or before[0].count("<neutral identifier>") != 1
+            or template.count("## Scenario Results") != 1):
+        raise ReportInvalid("template_invalid")
+    session_id = "PLAY-1-" + at.strftime("%Y%m%dT%H%M%S%fZ")
+    body = before[0].replace("<neutral identifier>", session_id)
+    field_marker = "<owner-only record; no endpoint/credentials>"
+    if body.count(field_marker) != 1:
+        raise ReportInvalid("template_invalid")
+    body = body.replace(field_marker, f"[Preflight JSON]({receipt_name})")
+    form = ("# Gameplay Pilot Result\n\nPrivate worksheet. Record both participants' observations.\n\n"
+            + body.rstrip() + "\n\n" + "\n".join(header) + "\n\n## Scenario Results"
+            + template.split("## Scenario Results", 1)[1])
+    errors = []
+    rows = validate_rows(section(form, "## Scenario Results"), errors)
+    # "Not run" is a placeholder. Each blank row must still require a human explanation.
+    missing = [{"code": "untested_reason_missing", "scenario": key} for key in SCENARIOS]
+    if (errors != missing or rows != dict.fromkeys(SCENARIOS, "Not tested")
+            or not validate(preflight_text, form)["preflightMatched"]):
+        raise ReportInvalid("template_invalid")
+    return at, form
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preflight", type=Path, required=True)

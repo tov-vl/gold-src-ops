@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-27 at [main df6c1b9](https://github.com/tov-vl/gold-src-ops/tree/df6c1b9b7a894d6bc851221f6ce525d5d7379557).
+Reviewed on 2026-12-28 at [main e96a936](https://github.com/tov-vl/gold-src-ops/tree/e96a93632431f980ac4d9b784e70e3f1151cc5c0).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -55,6 +55,15 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   During PLAY-1, check whether players can read the counters against
   the bright Dust2 sky and find the exact score in `/profile`.
 
+- **GAME-19 - [Two-player route rehearsed](gameplay-product-review-ru.md#game-19).**
+  On four bomb maps the last T respawned in 24 of 24 trials with C4
+  active and CT alive. Movement preserved protection. Primary fire and
+  a USP silencer toggle ended it early on separate spawns. The lab also
+  reproduced the HP and reserve rewards on all five maps. The synthetic
+  clients needed a diagnostic eligibility override. In PLAY-1 schedule
+  [separate attempts](gameplay-pilot.md#a-two-player-route-for-p04-p06)
+  and record missed setups as untested. Keep the public settings.
+
 ### Discovery and outreach
 
 - **P0 INDEX-1 - Check the next crawl.** On December 26, 2026, both
@@ -106,10 +115,43 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     the description and counter both showed 32 slots. The play link and
     three tags stayed unchanged. FragFPS and SOURHOST offer direct Steam links.
     No directory can be credited with a game connection from these data.
-  - Two synthetic `ref` requests reached the access log. The localized
-    canonical and invitation URLs stayed clean. Before using a fixed
-    label per directory, verify that it survives the actual referral.
-    Exclude test traffic. No listing URL changed during the check.
+  - Two synthetic `ref` requests reached the access log on December 26.
+    Localized canonical and invitation URLs stayed clean.
+- **OUTREACH-3 to OUTREACH-5 - Directory baseline recorded.**
+  The December 27 [listing review](community-outreach-ru.md) found the
+  server in the general CS-Trackers list and in neither mode filter.
+  After the DeathMatch and description edit it appeared eighth of eight
+  in DeathMatch. Free tracking exposed occupancy and availability.
+  Card impressions and clicks remain unknown.
+- **OUTREACH-6 and OUTREACH-7 - Tagged guide requests checked.**
+  Real clicks preserved the CS-Trackers and HSZN labels. Only direct
+  navigation verified the FragFPS label. Its public card still lacked
+  a clickable site link on December 28. Check private support separately
+  for link visibility and the practice decision.
+- **OUTREACH-8 and BRAND-1 - Shortlist prepared.** Keep "GoldSrcOps Fast
+  Re-entry" during measurement. Ask players to interpret "GoldSrcOps
+  Respawn" before any rename. Consider one hosted evening on DTF after
+  PLAY-2, with Coop-Land as an alternative. No public post yet.
+- **P0 OUTREACH-9 - Compare on January 3, 2027 after 14:24 MSK.**
+  Compare the 168 hours ending December 27 at 13:53 with the 168 hours
+  starting at 13:54 MSK. The first week had six empty-to-occupied
+  transitions across 10,048 valid adjacent pairs (5.97 per 10,000).
+  Check listing visibility, coverage, shared occupancy and played rounds.
+  Report both raw and adjusted counts. Exclude both edges of a test,
+  maintenance or missing minute. Never bridge a gap. The category and
+  copy changed together, and the second week includes a holiday.
+  - Start the tagged comparison at 14:47 MSK on December 27, after
+    setup. The first 23 h 7 min had complete coverage and no tagged
+    requests. A copied link may be shared and a Steam join can bypass Web.
+  - In the first 24 h there was one raw transition. After excluding one
+    test minute and 14 minutes affected by maintenance, the single
+    occupied observation had no eligible predecessor. No sample showed
+    two non-bot occupants. No round end was recorded. Do not infer the
+    number of sessions or the effect of the change from this sample.
+  - The first day projected 25.78 MiB of proxy log payload for a week.
+    Four full segments allow about 40 MiB before storage overhead and
+    compression. Verify both boundaries and hourly coverage on review.
+    Keep the [JOIN-5](v2.141-play-actions.md#first-full-week) window separate.
 
 ### Private practice and public trial criteria
 
@@ -222,9 +264,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 - **PLAY-0 - Verified locally and on the empty server.** Both A2S
   packet formats, a four-slot regression, mid-check drift, stale and
   missing activation signals and mismatched files have fixture coverage.
-  The [December 26 check](gameplay-pilot.md#server-preflight-evidence-on-2026-12-26)
-  confirmed the 32-slot profile with Player Storage 0.43.0. Repeat just
-  before PLAY-1.
+  The [December 28 checks](gameplay-pilot.md#server-preflight-evidence-on-2026-12-28)
+  passed 87 checks each on Inferno and Nuke with Team Spawns 0.1.1.
+- **PLAY-0.1 - Private worksheet generation rehearsed.** Use
+  `--prepare-record` with a new standard preflight immediately before
+  PLAY-1. It checks the current baseline and age, copies the header
+  verbatim and leaves all 17 outcomes untested. The offline verifier
+  still requires both participants' observations and reasons for omissions.
 - **BOT-1 - Lab decision recorded.** [Five-map results](solo-practice-lab.md)
   rule out adding a bot to the public round as tested. The bot can leave
   before the objective verdict. Public occupancy also omits bot identity.

@@ -7,10 +7,14 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 
-from gameplay_pilot_checks import SPAWN_FILES, check, require, validate_profile
+from gameplay_pilot_checks import (
+    DIGEST, MAP_FILES, MAPS, PILOT_CAPACITY, SPAWN_FILES, WEAPON_FILES, check,
+    require, runtime_observations, validate_profile,
+)
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -196,14 +200,81 @@ def preflight(profile, *, first_spawn=False, collect=invoke):
     return report
 
 
+def verify_record_inputs(report, profile):
+    """Require the ordinary two-sample profile, including both Team Spawns pins."""
+    target, maps = profile['acceptance'], profile['mapAddon']
+    cvars = expected_cvars()
+    runtime = runtime_observations({}, profile, cvars)['checks']
+    expected = {key: row['expected'] for key, row in runtime.items()}
+    expected.update({
+        'game.snapshot': True, 'game.active': 'active', 'game.invocationAvailable': True,
+        'backup.pending': False, 'backup.baseline': target['baselineSha256'],
+        'weapon.baselineEntries': len(WEAPON_FILES), 'weapon.receiptSchema': '3',
+        'weapon.manifest': target['manifestSha256'], 'weapon.processStorage': '1',
+        'weapon.receiptContract': True, 'mapAddon.receiptSchema': '2', 'mapAddon.manifest': maps['manifestSha256'],
+        'game.allowedMap': True, 'game.maxPlayers': PILOT_CAPACITY, 'game.players': 0, 'game.bots': 0,
+        'teamSpawns.currentMap': True, **SPAWN_PINS, 'runtime.snapshot': True, 'game.stableDuringSample': True,
+    })
+    for key in SAMPLE_FIELDS:
+        expected[key + '.after'] = expected[key]
+    checks = report['checks']
+    for addon, files in [('weapon', WEAPON_FILES), ('mapAddon', MAP_FILES)]:
+        for kind in files:
+            pin = (maps['payload'][kind] if addon == 'mapAddon'
+                   else checks['weapon.receipt.' + kind]['observed'])
+            require(re.fullmatch(DIGEST, pin))
+            for source in ('file', 'receipt'):
+                expected[f'{addon}.{source}.{kind}'] = pin
+    require(set(checks) == set(expected))
+    for key, value in expected.items():
+        for field in ('expected', 'observed'):
+            actual = checks[key][field]
+            require(type(actual) is type(value) and actual == value)
+    for key in ('weaponReceiptSha256', 'mapReceiptSha256'):
+        require(re.fullmatch(DIGEST, report[key]))
+    game = report['a2s']
+    require(game['map'] in MAPS and report['engine'] == profile['engine'])
+    for key in ('players', 'bots', 'maxPlayers'):
+        require(type(game[key]) is int and game[key] == expected['game.' + key])
+    require(re.fullmatch(r'[0-9]{1,3}:[0-5][0-9]', report['timeLeft']))
+    require(report['pilotHeader'] == make_header(report, cvars))
+
+
+def save_record(receipt, presentation, profile):
+    # Only the fresh result from this invocation may open a session.
+    data = presentation.encode('utf-8')
+    require(not receipt.is_symlink() and receipt.is_file() and receipt.stat().st_size == len(data))
+    with receipt.open('rb') as current:
+        require(current.read(len(data) + 1) == data)
+    verify_record_inputs(json.loads(presentation), profile)
+    render = runpy.run_path(str(HERE / 'check-gameplay-pilot-report.py'))['blank_record']
+    observed, form = render(presentation, receipt.name)
+    check_record_time(observed, dt.datetime.now(dt.timezone.utc))
+    with receipt.with_suffix('.md').open('x', encoding='utf-8', newline='\n') as target:
+        target.write(form)
+
+
+def check_record_time(observed, now):
+    require(dt.timedelta(0) <= now - observed <= dt.timedelta(seconds=30))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--profile', type=Path, required=True)
     parser.add_argument('--profile-sha256', required=True)
     parser.add_argument('--output', type=Path, help='Write a new private JSON report with the Markdown pilot header.')
     parser.add_argument('--execute', action='store_true', help='Use the pinned SSH profile and one server observation.')
+    parser.add_argument('--prepare-record', action='store_true',
+                        help='Also create a blank private Markdown record beside a fresh, ready pilot JSON.')
     parser.add_argument('--first-spawn', action='store_true', help='Require the manual-join profile and at least three minutes on the current map.')
     args = parser.parse_args()
+    if args.prepare_record:
+        if (not args.execute or args.first_spawn or not args.output
+                or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}\.json', args.output.name)):
+            parser.error('--prepare-record needs --execute and a plain .json output name without --first-spawn')
+        record = args.output.with_suffix('.md')
+        if record.exists() or record.is_symlink():
+            parser.error('the private record already exists')
     try:
         profile = load_profile(args.profile, args.profile_sha256)
         verify_ssh_config(profile)
@@ -213,9 +284,17 @@ def main():
         parser.error('the profile or SSH configuration failed validation')
     result = preflight(profile, first_spawn=args.first_spawn) if args.execute else {'result': 'validated-plan', 'network': False}
     presentation = json.dumps(result, ensure_ascii=True, indent=2) + '\n'
-    if args.output:
-        with args.output.open('x', encoding='utf-8') as target:
-            target.write(presentation)
+    try:
+        if args.output:
+            with args.output.open('x', encoding='utf-8', newline='\n') as target:
+                target.write(presentation)
+        if args.prepare_record and result['result'] == 'ready':
+            save_record(args.output, presentation, profile)
+    except (OSError, ValueError, TypeError, KeyError):
+        parser.error('pilot evidence could not be saved or validated. Inspect the private output before continuing')
+    if args.prepare_record:
+        print(json.dumps({'result': result['result'], 'recordCreated': result['result'] == 'ready'}))
+        return int(result['result'] != 'ready')
     print(presentation, end='')
     return int(result['result'] not in ('validated-plan', 'ready'))
 
