@@ -18,14 +18,14 @@ GAME_CONFIG = Path('/etc/goldsrcops/gameserver')
 AMXX = Path('/var/lib/goldsrc/server/cstrike/addons/amxmodx')
 BACKUP_STATE = Path('/var/lib/goldsrcops-player-backup')
 MAPS = ('de_dust2', 'de_inferno', 'de_nuke', 'de_train', 'cs_office')
-# Team Spawns 0.1.0, signed 32-slot release (docs/team-spawns-0.1.0.md).
+# Team Spawns 0.1.1 on the accepted 32-slot profile.
 PILOT_CAPACITY = 32
 SPAWN_FILES = {
-    'plugin': ('plugins/goldsrcops_team_spawns.amxx', '76fbb9eeccde1fcb821b41922dee406d675462f8deb8a5e44614a7c0f4e6d580'),
+    'plugin': ('plugins/goldsrcops_team_spawns.amxx', 'a30549f8b90257347c2ba4a9822b8efd79a78312f5b6f415ccf244fc9807972e'),
     'loader': ('configs/plugins-goldsrcops-team-spawns.ini', '3999030b1d5694b286485df623287c19fef16f9e8b07b99b3a00e8ce2fc7cc52'),
 }
 SPAWN_MARKERS = {
-    'de_dust2': 'skipped',
+    'de_dust2': 'map=de_dust2 original=20 per_team=20 added=0',
     'de_inferno': 'map=de_inferno original=16 per_team=21 added=10',
     'de_nuke': 'map=de_nuke original=10 per_team=24 added=28',
     'de_train': 'map=de_train original=12 per_team=21 added=18',
