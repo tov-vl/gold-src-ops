@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Acceptance boundaries: no local RCON, no replay, bounded and sanitized evidence."""
 import copy
+import datetime as dt
 from contextlib import contextmanager
 import hashlib
 import importlib.util
@@ -331,6 +332,100 @@ class GameplayPilotTests(unittest.TestCase):
         report = self.collect(self.parse())
         self.assertEqual(report['result'], 'drift')
         self.assertEqual(report['drift'], {'mp_respawn_immunitytime': {'expected': '2', 'observed': '4'}})
+
+    def full_receipt(self):
+        target = self.profile['acceptance']
+        fields = {
+            'game.active': 'active', 'game.invocationAvailable': True, 'backup.pending': False,
+            'backup.baseline': target['baselineSha256'], 'weapon.baselineEntries': 5,
+            'weapon.enabled': 'enabled', 'weapon.receiptSchema': '3', 'weapon.processStorage': '1',
+            'weapon.manifest': target['manifestSha256'], 'weapon.receiptContract': True,
+            'mapAddon.enabled': 'enabled', 'mapAddon.receiptSchema': '2',
+            'mapAddon.manifest': self.profile['mapAddon']['manifestSha256'], 'game.allowedMap': True,
+        }
+        for addon, files in [('weapon', pilot_checks.WEAPON_FILES), ('mapAddon', pilot_checks.MAP_FILES)]:
+            for kind in files:
+                for source in ('receipt', 'file'):
+                    fields[f'{addon}.{source}.{kind}'] = ('a' if addon == 'weapon' else 'e') * 64
+        for key, value in fields.items():
+            pilot_checks.check(self.game['checks'], key, value, value)
+        return self.collect(self.parse())
+
+    def test_prepare_record_from_live_observation_only(self):
+        report = self.full_receipt()
+        self.assertEqual(87, len(report['checks']))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'preflight-1.json'
+            args = ['pilot', '--profile', 'fixture', '--profile-sha256', 'fixture', '--output', str(path),
+                    '--execute', '--prepare-record']
+            with patch.object(pilot, 'load_profile', return_value=self.profile), \
+                    patch.object(pilot, 'verify_ssh_config'), patch.object(sys, 'argv', args), \
+                    patch.object(pilot, 'preflight', return_value=report) as collect, \
+                    patch('sys.stdout', new_callable=io.StringIO) as out, patch('sys.stderr', new_callable=io.StringIO):
+                self.assertEqual(0, pilot.main())
+                self.assertEqual({'result': 'ready', 'recordCreated': True}, json.loads(out.getvalue()))
+                self.assertEqual(report, json.loads(path.read_bytes()))
+                form = path.with_suffix('.md').read_text(encoding='utf-8')
+                self.assertEqual(17, form.count(' | Not tested |'))
+                self.assertEqual(1, form.count(report['pilotHeader']))
+                self.assertIn('[Preflight JSON](preflight-1.json)', form)
+                self.assertIn('<Yes / No / Not checked>', form)
+                self.assertNotIn('game-fixture', form)
+                with self.assertRaises(SystemExit):
+                    pilot.main()
+                collect.assert_called_once()
+                self.assertEqual(form, path.with_suffix('.md').read_text(encoding='utf-8'))
+
+    def test_no_record_on_mismatch_or_missing_check(self):
+        receipt = self.full_receipt()
+        for field in receipt['checks']:
+            with self.subTest(field=field):
+                bad = copy.deepcopy(receipt)
+                bad['checks']['unexpected'] = bad['checks'].pop(field)
+                with self.assertRaises((KeyError, ValueError)):
+                    pilot.verify_record_inputs(bad, self.profile)
+        for key, other in [('backup.baseline', '1' * 64), ('teamSpawns.file.loader', '2' * 64),
+                           ('teamSpawns.currentMap.after', False), ('game.players', False),
+                           ('game.maxPlayers.after', 4), ('game.stableDuringSample', False)]:
+            bad = copy.deepcopy(receipt)
+            pilot_checks.check(bad['checks'], key, other, other)
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                pilot.verify_record_inputs(bad, self.profile)
+        for key, value in [('pilotHeader', 'wrong'), ('timeLeft', '99:78'), ('engine', {}),
+                           ('a2s', {**receipt['a2s'], 'map': 'unknown'})]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                pilot.verify_record_inputs({**receipt, key: value}, self.profile)
+
+    def test_record_safety_and_freshness(self):
+        observed = dt.datetime.now(dt.timezone.utc)
+        for us in (0, 30_000_000):
+            pilot.check_record_time(observed, observed + dt.timedelta(microseconds=us))
+        for us in (-1, 30_000_001):
+            with self.assertRaises(ValueError):
+                pilot.check_record_time(observed, observed + dt.timedelta(microseconds=us))
+        report = self.full_receipt()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'preflight.json'
+            raw = json.dumps(report)
+            for state in ('unavailable', 'drift'):
+                failed = json.dumps({**report, 'result': state})
+                path.write_bytes(failed.encode())
+                with self.assertRaises(ValueError):
+                    pilot.save_record(path, failed, self.profile)
+            with self.assertRaises(ValueError):
+                pilot.save_record(path, raw, self.profile)
+            self.assertFalse(path.with_suffix('.md').exists())
+
+    def test_record_mode_rejects_non_pilot_inputs_before_contact(self):
+        args = ['pilot', '--profile', 'fixture', '--profile-sha256', 'fixture', '--prepare-record']
+        for extra in ([], ['--execute'], ['--output', 'run.json'],
+                      ['--execute', '--output', 'run.json', '--first-spawn'],
+                      ['--execute', '--output', 'run.md'], ['--execute', '--output', 'run).json']):
+            with self.subTest(extra=extra), patch.object(sys, 'argv', args + extra), \
+                    patch.object(pilot, 'preflight') as live, patch('sys.stderr', new_callable=io.StringIO):
+                with self.assertRaises(SystemExit):
+                    pilot.main()
+                live.assert_not_called()
 
     def test_first_spawn_checks_manual_join_and_time_left(self):
         for auto, team, time_left, result, failed in (
