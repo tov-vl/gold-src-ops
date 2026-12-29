@@ -37,6 +37,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   copying and loss of availability. Both public guides passed with an
   empty server. In PLAY-1 check whether the host can share the link
   unaided after joining.
+- **JOIN-6 - [Local invitation check](gameplay-product-review-ru.md#join-6).**
+  On supported browsers, the host can open the system share menu with
+  the clean RU or EN play link. Chromium covered cancellation, errors,
+  clipboard fallback and status changes. Without JavaScript, the guide
+  retains a manual invitation link and the console command. The share
+  tests simulated the browser API. Sending an invitation and receiving
+  it on another device remain part of PLAY-1. No public rollout.
 - **P0 ROUND-1 - Isolated comparison complete.** Twelve pre-plant deaths
   on Dust2, three per side in each format, with native timers. Median
   time to movement in an undecided round was 10.06 s after the last
@@ -63,6 +70,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   clients needed a diagnostic eligibility override. In PLAY-1 schedule
   [separate attempts](gameplay-pilot.md#a-two-player-route-for-p04-p06)
   and record missed setups as untested. Keep the public settings.
+- **GAME-20 - [First minute on an isolated server](gameplay-product-review-ru.md#game-20).**
+  The first hint explains when the weapons change. A Steam client using
+  OpenGL saw one invitation after leaving the menu on Nuke (RU) and
+  Dust2 (EN), and none after keeping it open for 33.88 s on Nuke.
+  The first two runs stopped at the English menu check. A separate
+  third launch verified Dust2. In PLAY-1 check what the guest expects
+  to happen after choosing a weapon. No public rollout.
 
 ### Discovery and outreach
 

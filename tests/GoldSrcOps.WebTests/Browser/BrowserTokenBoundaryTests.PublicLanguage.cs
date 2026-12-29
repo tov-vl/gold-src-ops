@@ -72,19 +72,21 @@ public sealed partial class BrowserTokenBoundaryTests
     [BrowserFact]
     public async Task Public_language_selection_and_refresh_work_without_javascript()
     {
-        await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory(serverJoinResponse: PlayServer("online") with { Players = 0 });
         factory.StartServer();
-        await using var context = await Browser.NewContextAsync(new BrowserNewContextOptions
-        {
-            JavaScriptEnabled = false,
-            ViewportSize = new ViewportSize { Width = 320, Height = 740 },
-        });
+        var viewport = new ViewportSize { Width = 320, Height = 740 };
+        await using var context = await Browser.NewContextAsync(new BrowserNewContextOptions { JavaScriptEnabled = false, ViewportSize = viewport });
         var page = await context.NewPageAsync();
-        await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/play").AbsoluteUri);
-        await Expect(page.Locator(".group-steps")).ToContainTextAsync("Скопируй адрес этой страницы");
+        await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/play?ref=ignored").AbsoluteUri);
+        await Expect(page.Locator(".group-steps")).ToContainTextAsync("Скопировать ссылку");
+        await Expect(page.Locator(".play-share a:visible")).ToHaveAttributeAsync("href", "/play");
+        await Expect(page.Locator("[data-share-invite]")).ToBeHiddenAsync();
+        await Expect(page.Locator("[data-copy-connect]")).ToBeHiddenAsync();
+        await Expect(page.Locator(".join-panel__command")).ToContainTextAsync("connect ");
         await page.Locator(".public-language a[lang='en']").ClickAsync();
         await page.Locator("[data-play-refresh]").ClickAsync();
-        await Expect(page.Locator(".group-steps")).ToContainTextAsync("Copy this page's address");
+        await Expect(page.Locator(".group-steps")).ToContainTextAsync("Copy page link");
+        await Expect(page.Locator(".play-share a:visible")).ToHaveAttributeAsync("href", "/play?lang=en");
         await Expect(page.Locator(".play-page")).ToHaveAttributeAsync("lang", "en");
         await Expect(page.Locator("#play-refresh-status")).ToHaveTextAsync("Select \"Refresh status\" to check for an update.");
         await page.Locator(".primary-nav a[href='/leaderboard?lang=en']").ClickAsync();
@@ -117,12 +119,9 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.RouteAsync("**" + routePath, route =>
             {
                 requests.Add(route.Request);
-                return route.FulfillAsync(new RouteFulfillOptions
-                {
-                    ContentType = "text/html",
-                    Body = requests.Count == 2 ? html.Replace("lang=\"en\"", "lang=\"ru\"", StringComparison.Ordinal) : html,
-                    Status = requests.Count == 1 ? 503 : 200,
-                });
+                var body = requests.Count == 2 ? html.Replace("lang=\"en\"", "lang=\"ru\"", StringComparison.Ordinal) : html;
+                var status = requests.Count == 1 ? 503 : 200;
+                return route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html", Body = body, Status = status });
             });
             var play = string.Equals(name, "play", StringComparison.Ordinal);
             var failure = play

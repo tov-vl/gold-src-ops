@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using AwesomeAssertions;
 using Microsoft.Playwright;
 
@@ -13,6 +14,71 @@ public sealed partial class BrowserTokenBoundaryTests
     [BrowserFact]
     public Task Host_can_share_the_localized_link_after_joining_on_desktop_and_mobile() =>
         AssertPlayInvitationAsync(1, "host");
+
+    [BrowserFact]
+    public async Task Native_sharing_uses_only_the_localized_link_and_leaves_copy_available()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory(
+            serverJoinResponse: PlayServer("online") with { Name = "GoldSrcOps Public CS 1.6", Players = 1, MaxPlayers = 32, Bots = 0 })
+        { PlayActionsEnabled = true };
+        factory.StartServer();
+        await Page.SetViewportSizeAsync(320, 568);
+        await Page.AddInitScriptAsync("""
+            window.actions = [];
+            const fetchPage = window.fetch;
+            window.fetch = (url, options) => {
+                if (url !== "/play/action") return fetchPage(url, options);
+                window.actions.push(...options.body);
+                return Promise.resolve(new Response());
+            };
+            Object.defineProperty(navigator, "canShare", { value: data => {
+                if (location.hash === "#error") throw new Error();
+                return location.hash !== "#unsupported" && data.url.startsWith(location.origin + "/play");
+            }});
+            Object.defineProperty(navigator, "share", { value: async data => {
+                window.shared = data;
+                if (window.failure) throw new DOMException("Test", window.failure);
+            }});
+            """);
+        var share = Page.Locator("[data-share-invite]");
+        var copy = Page.Locator("[data-copy-invite]");
+        var status = Page.Locator("#play-share-status");
+        foreach (var language in new[] { "ru", "en" })
+        {
+            var english = string.Equals(language, "en", StringComparison.Ordinal);
+            var target = new Uri(factory.ClientOptions.BaseAddress, english ? "/play?lang=en" : "/play").AbsoluteUri;
+            await NavigateFixtureAsync(Page, factory, $"/play?lang={language}&ref=ignored#unused", "native-share");
+            await Expect(share).ToHaveTextAsync(english ? "Share" : "Поделиться");
+            await Expect(share).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 });
+            await Expect(copy).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 });
+            await CaptureScreenshotIfRequestedAsync($"play-share-native-{language}", new ViewportSize { Width = 320, Height = 568 });
+            await share.PressAsync("Enter");
+            (await Page.EvaluateAsync<string>("window.shared.url")).Should().Be(target);
+            (await Page.EvaluateAsync<string>("Object.keys(window.shared).join()")).Should().Be("url");
+            await Expect(status).ToBeEmptyAsync();
+            await Page.EvaluateAsync("window.failure = 'AbortError'");
+            await share.ClickAsync();
+            await Expect(share).ToBeEnabledAsync();
+            await Expect(status).ToBeEmptyAsync();
+            await Page.EvaluateAsync("window.failure = 'NotAllowedError'");
+            await share.ClickAsync();
+            await Expect(status).ToContainTextAsync(english ? "Copy the link" : "Скопируй ссылку");
+            (await Page.EvaluateAsync<int>("window.actions.length")).Should().Be(0);
+            await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async value => { window.copied = value; }; }");
+            await copy.ClickAsync();
+            (await Page.EvaluateAsync<string>("window.copied")).Should().Be(target);
+            (await Page.EvaluateAsync<string>("window.actions.join()")).Should().Be("4");
+            await Page.Locator("#connection-help summary").First.ClickAsync();
+            await Expect(Page.Locator("#connection-help details[open]")).ToContainTextAsync(english ? "~ key below Esc" : "~ под Esc");
+        }
+
+        foreach (var path in new[] { "/play?ref=ignored#unsupported", "/play?lang=en#error" })
+        {
+            await NavigateFixtureAsync(Page, factory, path, "native-share-unavailable");
+            await Expect(share).ToBeHiddenAsync();
+            await Expect(copy).ToBeVisibleAsync();
+        }
+    }
 
     private async Task AssertPlayInvitationAsync(int players, string scenario)
     {
@@ -71,6 +137,9 @@ public sealed partial class BrowserTokenBoundaryTests
         await Page.Clock.PauseAtAsync(now.AddSeconds(1));
 
         await Page.SetViewportSizeAsync(1440, 900);
+        await Page.AddInitScriptAsync("""
+            Object.defineProperty(navigator, "share", { value: async data => { window.shared = data.url; } });
+            """);
         foreach (var path in new[] { "/play", "/play?lang=en" })
         {
             var target = new Uri(factory.ClientOptions.BaseAddress, path);
@@ -79,9 +148,12 @@ public sealed partial class BrowserTokenBoundaryTests
             var occupied = await PlayBodyAsync(empty with { Players = 1 }, path: path);
             var lastSlot = await PlayBodyAsync(empty with { Players = 31 }, path: path);
             var full = await PlayBodyAsync(empty with { Players = 32 }, path: path);
-            var bodies = new Queue<string>([available, occupied, lastSlot, full, occupied, available, "<html></html>"]);
+            var unavailable = await PlayBodyAsync(server: null, HttpStatusCode.NotFound, path);
+            var invalid = occupied.Replace("data-share-url", "data-invalid-link", StringComparison.Ordinal);
+            var bodies = new Queue<string>([available, occupied, lastSlot, full, occupied, available, unavailable, occupied, invalid, available, "<html></html>"]);
             await Page.RouteAsync(target.AbsoluteUri, route => route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html", Body = bodies.Dequeue() }));
             var button = Page.Locator("[data-copy-invite]");
+            var native = Page.Locator("[data-share-invite]");
             var invite = Page.Locator(".play-share__invite");
             var refresh = Page.Locator("[data-play-refresh]");
             await button.FocusAsync();
@@ -109,6 +181,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.Clock.FastForwardAsync(60_000);
             await Expect(Page.Locator(".join-panel__full")).ToBeVisibleAsync();
             await Expect(button).ToBeHiddenAsync();
+            await Expect(native).ToBeHiddenAsync();
             await Expect(refresh).ToBeFocusedAsync();
             await Page.Clock.FastForwardAsync(60_000);
             await Expect(button).ToBeVisibleAsync();
@@ -122,10 +195,27 @@ public sealed partial class BrowserTokenBoundaryTests
             await Expect(invite).ToBeVisibleAsync();
             await Expect(manualLink).ToBeFocusedAsync();
             await Expect(manualLink).ToHaveTextAsync(target.AbsoluteUri);
+            await native.FocusAsync();
+            await Page.Clock.FastForwardAsync(60_000);
+            await Expect(native).ToHaveCountAsync(0);
+            await Expect(refresh).ToBeFocusedAsync();
+            await Page.Clock.FastForwardAsync(60_000);
+            await Expect(native).ToBeVisibleAsync();
+            await native.ClickAsync();
+            (await Page.EvaluateAsync<string>("window.shared")).Should().Be(target.AbsoluteUri);
+            await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async value => { window.restored = value; }; }");
+            await button.ClickAsync();
+            (await Page.EvaluateAsync<string>("window.restored")).Should().Be(target.AbsoluteUri);
             await button.FocusAsync();
             await Page.Clock.FastForwardAsync(60_000);
             await Expect(button).ToBeHiddenAsync();
+            await Expect(native).ToBeHiddenAsync();
             await Expect(refresh).ToBeFocusedAsync();
+            await Expect(Page.Locator("[data-play-warning]")).ToBeVisibleAsync();
+            await Page.Clock.FastForwardAsync(60_000);
+            await Expect(native).ToBeVisibleAsync();
+            await Page.Clock.FastForwardAsync(60_000);
+            await Expect(native).ToBeHiddenAsync();
             await Expect(Page.Locator("[data-play-warning]")).ToBeVisibleAsync();
             bodies.Should().BeEmpty();
         }

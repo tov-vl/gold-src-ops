@@ -6,6 +6,7 @@
     let panel = card?.querySelector("[data-play-status]");
     if (!button || !status || !panel) return;
 
+    const playPath = page.lang === "en" ? "/play?lang=en" : "/play";
     const refreshInterval = 60_000;
     const requestTimeout = 8_000;
     const maximumBytes = 131_072;
@@ -16,6 +17,38 @@
     let controller = null;
     let stopped = false;
     let tickId;
+
+    function prepareConnection(connection) {
+        if (!connection) return;
+        connection.querySelector("[data-copy-connect]").hidden = false;
+        const share = connection.querySelector(".play-share");
+        if (!share) return;
+        share.querySelector("[data-copy-invite]").hidden = false;
+        const native = share.querySelector("[data-share-invite]");
+        if (!native || typeof navigator.share !== "function") return;
+        const url = share.querySelector("[data-share-url]").href;
+        try {
+            if (typeof navigator.canShare === "function" && !navigator.canShare({ url })) return;
+        } catch {
+            return;
+        }
+        native.hidden = false;
+        native.addEventListener("click", async () => {
+            if (share.hidden || native.disabled) return;
+            const feedback = share.querySelector("#play-share-status");
+            feedback.textContent = "";
+            native.disabled = true;
+            try {
+                await navigator.share({ url });
+            } catch (error) {
+                if (error?.name !== "AbortError" && !share.hidden && !feedback.textContent) {
+                    feedback.textContent = native.dataset.shareFailure;
+                }
+            } finally {
+                native.disabled = false;
+            }
+        });
+    }
 
     function updateShare() {
         const share = card.querySelector(".play-share");
@@ -102,6 +135,7 @@
                 !next.querySelector("[data-play-warning]") || next.querySelectorAll(".join-panel__facts dd").length !== 2 ||
                 !command?.startsWith("connect ") || command.length > 300 ||
                 connection.querySelector("[data-copy-connect]")?.dataset.copyConnect !== command ||
+                connection.querySelector("[data-share-url]")?.getAttribute("href") !== playPath ||
                 connection.querySelector(".join-panel__steam")?.getAttribute("href") !== `steam://${command.replace("connect ", "connect/")}`) throw new Error();
         }
         return { next, connection, age };
@@ -124,8 +158,8 @@
             current.remove();
         } else if (next) {
             const restored = document.importNode(next, true);
-            restored.querySelector("[data-copy-invite]")?.removeAttribute("hidden");
             card.querySelector(".join-panel__help").before(restored);
+            prepareConnection(restored);
         }
     }
 
@@ -152,7 +186,7 @@
         panel.setAttribute("aria-busy", "true");
         status.textContent = page.dataset.refreshingStatus;
         try {
-            const response = await fetch(page.lang === "en" ? "/play?lang=en" : "/play", {
+            const response = await fetch(playPath, {
                 method: "GET", credentials: "omit", cache: "no-store", redirect: "error", signal: active.signal
             });
             const html = await readPage(response);
@@ -211,6 +245,7 @@
         tick();
     });
     status.textContent = page.dataset.refreshActive;
+    prepareConnection(card.querySelector("[data-play-connection]"));
     updateShare();
     updateAge();
     announceState();

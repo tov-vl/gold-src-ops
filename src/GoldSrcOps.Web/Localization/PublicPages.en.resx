@@ -6,12 +6,15 @@
   <data name="PlayDescription" xml:space="preserve"><value>Join friends on the same public CS 1.6 server. Check open slots, share the link and connect via Steam or the game console. No server setup required.</value></data>
   <data name="PlayHeading" xml:space="preserve"><value>How to play CS&#160;1.6 with friends</value></data>
   <data name="GroupHeading" xml:space="preserve"><value>Joining the same server</value></data>
-  <data name="GroupShare" xml:space="preserve"><value>Check that there are enough open slots for your group. Copy this page's address from your browser and send it to the group chat with a time to play.</value></data>
+  <data name="GroupShare" xml:space="preserve"><value>Check that there are enough open slots. Select "Copy page link" below the Steam button or copy the invitation link manually. Send it to your group chat with a time to play.</value></data>
   <data name="GroupJoin" xml:space="preserve"><value>When it's time, open the link on a PC with CS 1.6 installed and select "Connect via Steam". If the game doesn't open, start it manually and paste the full connect command from this page into the game console.</value></data>
   <data name="GroupNote" xml:space="preserve"><value>Anyone can join this public server. Sharing the link doesn't reserve spots for your group.</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>No players yet. Invite a friend.</value></data>
   <data name="OpenOnPc" xml:space="preserve"><value>Open this page on a PC with Steam.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Copy page link</value></data>
+  <data name="ShareLink" xml:space="preserve"><value>Share</value></data>
+  <data name="ShareUnavailable" xml:space="preserve"><value>Could not open the share menu. Copy the link and send it in chat.</value></data>
+  <data name="InviteManual" xml:space="preserve"><value>Invitation link</value></data>
   <data name="InviteCopied" xml:space="preserve"><value>Play page link copied.</value></data>
   <data name="InviteFallback" xml:space="preserve"><value>Copy the link manually.</value></data>
   <data name="FullServer" xml:space="preserve"><value>The server is full. Check again later.</value></data>
@@ -211,7 +214,7 @@
   <data name="ConnectionHelpTitle" xml:space="preserve"><value>Trouble connecting?</value></data>
   <data name="ConnectionHelpIntro" xml:space="preserve"><value>Choose the situation that matches yours. These instructions also work without automatic copying.</value></data>
   <data name="SteamHelpTitle" xml:space="preserve"><value>Steam did not open the game</value></data>
-  <data name="SteamHelpDetail" xml:space="preserve"><value>Start CS 1.6 manually. Copy the entire connection command from the panel above, open the game console, paste the command and press Enter. If no command is shown yet, check the site again later.</value></data>
+  <data name="SteamHelpDetail" xml:space="preserve"><value>Copy the entire line starting with connect and start CS 1.6 manually. In the game, press the ~ key below Esc or your assigned console key. Paste the command and press Enter. If no command is shown, check the status again later.</value></data>
   <data name="BackToConnection" xml:space="preserve"><value>Back to the connection command</value></data>
   <data name="CopyHelpTitle" xml:space="preserve"><value>The command was not copied</value></data>
   <data name="CopyHelpDetail" xml:space="preserve"><value>Select the entire connection command, including connect and the address. Copy it using the browser menu or Ctrl+C, then paste it into the CS 1.6 console. On a phone, use a long press and text selection.</value></data>

@@ -1,6 +1,4 @@
 (() => {
-    document.querySelector(".play-share [data-copy-invite]")?.removeAttribute("hidden");
-
     const playActionsEnabled = document.currentScript?.hasAttribute("data-play-actions");
     const playActions = { guideClick: 1, steamClick: 2, commandCopy: 3, inviteCopy: 4, helpOpen: 5 };
 
@@ -49,9 +47,7 @@
         const share = button.closest(".play-share");
         if (share?.hidden) return;
         const link = share?.querySelector("[data-share-url]");
-        const value = link
-            ? new URL(share.closest(".play-page").lang === "en" ? "/play?lang=en" : "/play", window.location.origin).href
-            : button.dataset.copyConnect;
+        const value = link ? link.href : button.dataset.copyConnect;
         const statusId = button.getAttribute("aria-describedby");
         const status = statusId ? document.getElementById(statusId) : null;
         if (!value || !status) {
