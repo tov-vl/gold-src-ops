@@ -12,7 +12,7 @@ public sealed partial class BrowserTokenBoundaryTests
         factory.StartServer();
         var origin = factory.ClientOptions.BaseAddress;
         var endpoint = new Uri(origin, "/play/action").AbsoluteUri;
-        await Page.GotoAsync(new Uri(origin, BrowserTokenBoundaryWebApplicationFactory.SignInPath).AbsoluteUri);
+        await SignInToFixtureAsync(Page, factory);
         await Expect(Page).ToHaveURLAsync(new Uri(origin, "/operator/servers").AbsoluteUri);
         await Expect(Page.Locator("script[data-play-actions]")).ToHaveCountAsync(0);
         await Page.AddInitScriptAsync("""
