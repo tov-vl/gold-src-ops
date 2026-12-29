@@ -79,7 +79,8 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
         this.leaderboard = leaderboard;
         this.leaderboardFailure = leaderboardFailure;
         _rejectSignIn = rejectSignIn;
-        UseKestrel(0);
+        // Bind before the minimal host starts, even when the image supplies HTTP_PORTS.
+        UseKestrel(static options => options.Listen(IPAddress.Loopback, 0));
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

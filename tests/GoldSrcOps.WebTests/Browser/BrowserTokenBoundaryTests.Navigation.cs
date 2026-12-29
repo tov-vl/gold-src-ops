@@ -57,20 +57,24 @@ public sealed partial class BrowserTokenBoundaryTests
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory(rejectSignIn: true);
         factory.StartServer();
         const string privateMarker = "synthetic-only-body";
-        foreach (var forward in new[] { false, true, false })
+        var interceptions = 0;
+        // Keep one registration active while the same page navigates three times.
+        await using var handler = await Page.RouteAsync("**" + BrowserTokenBoundaryWebApplicationFactory.SignInPath, async route =>
         {
-            await Page.RouteAsync("**" + BrowserTokenBoundaryWebApplicationFactory.SignInPath, async route =>
-            {
-                var status = forward ? (await route.FetchAsync().ConfigureAwait(false)).Status : 400;
-                await route.FulfillAsync(new RouteFulfillOptions { Status = status, ContentType = "text/plain", Body = privateMarker })
-                    .ConfigureAwait(false);
-            }, new PageRouteOptions { Times = 1 });
+            var call = Interlocked.Increment(ref interceptions);
+            var status = call == 2 ? (await route.FetchAsync().ConfigureAwait(false)).Status : 400;
+            await route.FulfillAsync(new RouteFulfillOptions { Status = status, ContentType = "text/plain", Body = privateMarker })
+                .ConfigureAwait(false);
+        });
 
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
             var message = await NavigationFailureAsync(SignInToFixtureAsync(Page, factory));
+            Volatile.Read(ref interceptions).Should().Be(attempt);
             message.Should().Contain("http=400")
                 .And.Contain("fixture=unmarked; marker=missing")
                 .And.Contain("loopback=True; scheme=True; host=True; port=True; path=False")
-                .And.Contain(forward ? "entered=1; marked=1; lastStatus=400" : "entered=0; marked=0; lastStatus=none")
+                .And.Contain(attempt == 2 ? "entered=1; marked=1; lastStatus=400" : "entered=0; marked=0; lastStatus=none")
                 .And.NotContain(privateMarker)
                 .And.NotContain(BrowserTokenBoundaryWebApplicationFactory.SignInPath)
                 .And.NotContain(factory.ClientOptions.BaseAddress.Authority);
@@ -100,6 +104,9 @@ public sealed partial class BrowserTokenBoundaryTests
         await using var other = new BrowserTokenBoundaryWebApplicationFactory();
         factory.StartServer();
         other.StartServer();
+        factory.ClientOptions.BaseAddress.IsLoopback.Should().BeTrue();
+        other.ClientOptions.BaseAddress.IsLoopback.Should().BeTrue();
+        other.ClientOptions.BaseAddress.Port.Should().NotBe(factory.ClientOptions.BaseAddress.Port);
         var target = new Uri(other.ClientOptions.BaseAddress, "/play?detail=private-redirect-value");
         var headers = new Dictionary<string, string>(StringComparer.Ordinal) { ["Location"] = target.AbsoluteUri };
         await Page.RouteAsync("**/redirect-control", route => route.FulfillAsync(
