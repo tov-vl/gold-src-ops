@@ -81,17 +81,22 @@
                     <div class="play-share" hidden="@(Occupancy is not ("empty" or "partial"))">
                         <p class="play-share__invite">@Text["InviteFriend"]</p>
                         <p class="play-share__pc">@Text["OpenOnPc"]</p>
-                        <button type="button" hidden data-copy-invite
-                                data-copy-success="@Text["InviteCopied"]"
-                                data-copy-failure="@Text["InviteFallback"]"
-                                aria-describedby="play-share-status">@Text["CopyLink"]</button>
+                        <div class="play-share__actions">
+                            <button type="button" hidden data-copy-invite
+                                    data-copy-success="@Text["InviteCopied"]"
+                                    data-copy-failure="@Text["InviteFallback"]"
+                                    aria-describedby="play-share-status">@Text["CopyLink"]</button>
+                            <button type="button" hidden data-share-invite
+                                    data-share-failure="@Text["ShareUnavailable"]"
+                                    aria-describedby="play-share-status">@Text["ShareLink"]</button>
+                        </div>
                         <p id="play-share-status" aria-live="polite"></p>
                         <a hidden href="@Text.Link("/play")" data-share-url></a>
-                        <noscript><a href="@Text.Link("/play")">@Text["InviteFallback"]</a></noscript>
+                        <noscript><a href="@Text.Link("/play")">@Text["InviteManual"]</a></noscript>
                     </div>
                     <p class="join-panel__command-label">@Text["ConsoleHint"]</p>
                     <code class="join-panel__command">@ConnectCommand</code>
-                    <button class="join-panel__copy" type="button"
+                    <button class="join-panel__copy" type="button" hidden
                             data-copy-connect="@ConnectCommand"
                             data-copy-success="@Text["CopySuccess"]"
                             data-copy-failure="@Text["CopyFailure"]"

@@ -6,12 +6,15 @@
   <data name="PlayDescription" xml:space="preserve"><value>Зови друзей на публичный сервер GoldSrcOps. Проверь свободные места, отправь ссылку и подключись через Steam или консоль CS 1.6. Свой сервер не нужен.</value></data>
   <data name="PlayHeading" xml:space="preserve"><value>Как играть в CS&#160;1.6 с друзьями</value></data>
   <data name="GroupHeading" xml:space="preserve"><value>Как попасть на один сервер</value></data>
-  <data name="GroupShare" xml:space="preserve"><value>Проверь, хватит ли свободных мест для вашей компании. Скопируй адрес этой страницы из браузера и отправь его в общий чат вместе со временем игры.</value></data>
+  <data name="GroupShare" xml:space="preserve"><value>Проверь, хватит ли мест. Нажми "Скопировать ссылку" под кнопкой Steam или скопируй ссылку для приглашения вручную. Отправь ее в общий чат вместе со временем игры.</value></data>
   <data name="GroupJoin" xml:space="preserve"><value>В назначенное время открой ссылку на своем ПК с установленной CS 1.6 и нажми "Подключиться через Steam". Если игра не открылась, запусти ее вручную и вставь команду connect со страницы в консоль игры.</value></data>
   <data name="GroupNote" xml:space="preserve"><value>Сервер открыт для всех. Ссылка не бронирует места для вашей компании.</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>Пока пусто. Позови друга.</value></data>
   <data name="OpenOnPc" xml:space="preserve"><value>Открой эту страницу на ПК со Steam.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Скопировать ссылку</value></data>
+  <data name="ShareLink" xml:space="preserve"><value>Поделиться</value></data>
+  <data name="ShareUnavailable" xml:space="preserve"><value>Не удалось открыть меню отправки. Скопируй ссылку и отправь ее в чат.</value></data>
+  <data name="InviteManual" xml:space="preserve"><value>Ссылка для приглашения</value></data>
   <data name="InviteCopied" xml:space="preserve"><value>Ссылка на страницу игры скопирована.</value></data>
   <data name="InviteFallback" xml:space="preserve"><value>Скопируй ссылку вручную.</value></data>
   <data name="FullServer" xml:space="preserve"><value>Все места заняты. Проверь статус позже.</value></data>
@@ -211,7 +214,7 @@
   <data name="ConnectionHelpTitle" xml:space="preserve"><value>Не получается подключиться?</value></data>
   <data name="ConnectionHelpIntro" xml:space="preserve"><value>Выбери подходящую ситуацию. Инструкции доступны и без автоматического копирования.</value></data>
   <data name="SteamHelpTitle" xml:space="preserve"><value>Steam не открыл игру</value></data>
-  <data name="SteamHelpDetail" xml:space="preserve"><value>Запусти CS 1.6 вручную. Скопируй всю команду подключения из блока выше, открой консоль игры, вставь команду и нажми Enter. Если команда пока не показана, обнови проверку на сайте позже.</value></data>
+  <data name="SteamHelpDetail" xml:space="preserve"><value>Скопируй всю строку с connect и запусти CS 1.6 вручную. В игре нажми клавишу ~ под Esc или свою клавишу консоли. Вставь команду и нажми Enter. Если команды нет, проверь статус позже.</value></data>
   <data name="BackToConnection" xml:space="preserve"><value>К команде подключения</value></data>
   <data name="CopyHelpTitle" xml:space="preserve"><value>Команда не скопировалась</value></data>
   <data name="CopyHelpDetail" xml:space="preserve"><value>Выдели всю строку команды подключения, включая connect и адрес. Скопируй ее через меню браузера или Ctrl+C, затем вставь в консоль CS 1.6. На телефоне используй долгое нажатие и выделение текста.</value></data>

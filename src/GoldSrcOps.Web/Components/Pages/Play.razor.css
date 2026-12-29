@@ -143,6 +143,7 @@
 }
 
 .join-panel--online .join-panel__detail,
+.join-panel__copy[hidden],
 .play-share[hidden],
 .play-share__pc,
 [data-occupancy="partial"] + [data-play-connection] .play-share .play-share__invite {
@@ -175,10 +176,16 @@
     margin: 0 0 8px;
 }
 
+.play-share__actions {
+    display: flex;
+    gap: 8px;
+}
+
 .play-share button {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     min-height: 44px;
-    padding: 10px;
+    padding: 8px 4px;
     background: transparent;
     color: #075837;
     border: 1px solid currentColor;
@@ -599,6 +606,10 @@
 
     .join-panel__facts > div:last-child dt {
         margin-inline-end: 6px;
+    }
+
+    .play-share button {
+        padding-block: 4px;
     }
 }
 

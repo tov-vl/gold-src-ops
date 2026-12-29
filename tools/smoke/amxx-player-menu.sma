@@ -723,28 +723,83 @@ RunHelpChecks(id)
     remove_task(WELCOME_TASK_BASE + id);
 }
 
-RunSoloWelcomeChecks(id)
+StartSoloWelcome(id, language)
 {
     FixtureCloseMenu(id);
+    client_putinserver(id);
+    g_language_override[id] = language + 1;
+    rg_round_respawn(id);
+    new task = WELCOME_TASK_BASE + id;
+    CheckMenu(bool:task_exists(task), "first spawn schedules welcome");
+    remove_task(task);
+    g_help_line_count = 0;
+    g_collect_help = true;
+    ShowWelcome(task);
+    g_collect_help = false;
+    CheckMenu(SameUtf8Bytes(g_help_lines[0], language == 0
+        ? "[GoldSrcOps] /guns: оружие на следующий спавн | /menu: меню игрока | /help: справка."
+        : "[GoldSrcOps] /guns: weapons for your next spawn | /menu: player menu | /help: commands."),
+        "welcome explains when weapons change");
+    CheckMenu(g_solo_guest == id && g_last_menu == g_menu[language][g_choice[id]], "automatic primary menu before invitation");
+}
+
+RunSoloWelcomeChecks(id)
+{
     g_solo_hints = 0;
     new task = WELCOME_TASK_BASE + id;
     for (new language = 0; language < 2; language++)
     {
-        client_putinserver(id);
-        g_language_override[id] = language + 1;
-        rg_round_respawn(id);
-        CheckMenu(bool:task_exists(task), "first spawn schedules welcome");
-        remove_task(task);
-        ShowWelcome(task);
-        CheckMenu(g_solo_hints == language + 1, "one solo hint on first spawn");
-        CheckMenu(SameUtf8Bytes(g_last_text, language == 0
-            ? "[GoldSrcOps] Пока ты один. Осмотрись или позови друга через goldsrcops.com/play"
-            : "[GoldSrcOps] You're here first. Explore the map or invite a friend via goldsrcops.com/play"), "complete localized solo invitation");
+        StartSoloWelcome(id, language);
+        UpdatePlayerHuds();
+        CheckMenu(g_solo_hints == language, "no invitation alongside primary menu");
         FixtureCloseMenu(id);
+        if (language == 1)
+        {
+            OnWeaponSelected(id, g_menu[language][g_choice[id]], 1);
+            UpdatePlayerHuds();
+            CheckMenu(g_solo_hints == language && g_last_menu == g_pistol_menu[language][g_pistol_choice[id]],
+                "wait through pistol submenu");
+            FixtureCloseMenu(id);
+            OnPistolSelected(id, g_pistol_menu[language][g_pistol_choice[id]], 2);
+            g_hud_disabled[id] = true;
+        }
+        UpdatePlayerHuds();
+        CheckMenu(g_solo_hints == language + 1, "one solo hint after exit or full selection");
+        CheckMenu(SameUtf8Bytes(g_last_text, language == 0
+            ? "[GoldSrcOps] Пока ты один. Позови друга через goldsrcops.com/play"
+            : "[GoldSrcOps] You're here first. Invite a friend via goldsrcops.com/play?lang=en"), "complete localized solo invitation");
+        UpdatePlayerHuds();
         rg_round_respawn(id);
         ShowWelcome(task);
+        UpdatePlayerHuds();
         CheckMenu(!task_exists(task) && g_solo_hints == language + 1, "respawn never repeats the invitation");
     }
+
+    StartSoloWelcome(id, 0);
+    g_solo_until = get_gametime();
+    UpdatePlayerHuds();
+    FixtureCloseMenu(id);
+    UpdatePlayerHuds();
+    CheckMenu(!g_solo_guest && g_solo_hints == 2, "invitation expires while menu stays open");
+    StartSoloWelcome(id, 0);
+    FixtureCloseMenu(id);
+    show_menu(id, MENU_KEY_1, "HUD fixture external", -1, "HUD fixture external");
+    UpdatePlayerHuds();
+    FixtureCloseMenu(id);
+    UpdatePlayerHuds();
+    CheckMenu(!g_solo_guest && g_solo_hints == 2, "unrelated replacement menu cancels invitation");
+    StartSoloWelcome(id, 0);
+    FixtureCloseMenu(id);
+    rg_round_respawn(id);
+    UpdatePlayerHuds();
+    CheckMenu(!g_solo_guest && g_solo_hints == 2, "invitation cannot cross spawns");
+    StartSoloWelcome(id, 0);
+    FixtureCloseMenu(id);
+    new rejected[128];
+    client_disconnected(id, false, rejected, charsmax(rejected));
+    client_putinserver(id);
+    UpdatePlayerHuds();
+    CheckMenu(!g_solo_guest && g_solo_hints == 2, "reused slot cannot receive prior invitation");
 
     client_putinserver(id);
     rg_round_respawn(id);
@@ -754,9 +809,20 @@ RunSoloWelcomeChecks(id)
     CheckMenu(g_welcomed[id] && g_solo_hints == 2, "active menu suppresses solo hint");
     FixtureCloseMenu(id);
 
+    StartSoloWelcome(id, 0);
+    new other = engfunc(EngFunc_CreateFakeClient, "Brief visitor");
+    if (!other) { set_fail_state("Missing brief visitor slot."); return; }
+    dllfunc(DLLFunc_ClientConnect, other, "Brief visitor", "127.0.0.1", rejected);
+    dllfunc(DLLFunc_ClientPutInServer, other);
+    server_cmd("kick #%d", get_user_userid(other));
+    server_exec();
+    FixtureCloseMenu(id);
+    UpdatePlayerHuds();
+    CheckMenu(get_playersnum(1) == 1 && !g_solo_guest && g_solo_hints == 2, "brief visitor cancels a pending invitation");
+
     client_putinserver(id);
     rg_round_respawn(id);
-    new other = engfunc(EngFunc_CreateFakeClient, "Pending visitor"), rejected[128];
+    other = engfunc(EngFunc_CreateFakeClient, "Pending visitor");
     if (!other) { set_fail_state("Missing second client slot."); return; }
     dllfunc(DLLFunc_ClientConnect, other, "Pending visitor", "127.0.0.1", rejected);
     CheckMenu(get_playersnum(1) == 2, "pending visitor counted before entering play");

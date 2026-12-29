@@ -40,6 +40,12 @@ On January 4, review the [JOIN-5 window](v2.141-play-actions.md#first-full-week)
 Check coverage on each side of the [December 29 Web restart](v2.142-mobile-layout.md#join-5-measurement-boundary).
 Use the separate observations to choose the next connection problem to investigate.
 
+The local [JOIN-6](gameplay-product-review-ru.md#join-6) and
+[GAME-20](gameplay-product-review-ru.md#game-20) changes cover sharing the
+play link and timing the invitation after the weapons menu. Keep the public
+baseline separate. In PLAY-1 record the versions used, whether the host
+found the invitation and when the guest expected a weapon change.
+
 **P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
 and specify the time zone. Once both agree and preflight passes, the host
 joins first and shares the localized play link.

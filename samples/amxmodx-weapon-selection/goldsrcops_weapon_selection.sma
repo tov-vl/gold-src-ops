@@ -15,6 +15,7 @@ new const PISTOL_CLASSES[][] = { "weapon_usp", "weapon_glock18", "weapon_deagle"
 new const WeaponIdType:PISTOL_IDS[] = { WEAPON_USP, WEAPON_GLOCK18, WEAPON_DEAGLE };
 new const PISTOL_AMMO[] = { 100, 120, 35 };
 const WELCOME_TASK_BASE = 1000;
+const Float:SOLO_INVITE_WINDOW = 30.0;
 const HUD_TASK_ID = 2000;
 const Float:HUD_REFRESH_INTERVAL = 1.0;
 const Float:HUD_HOLD_TIME = 1.5;
@@ -49,6 +50,8 @@ new g_choice[MAX_PLAYERS + 1];
 new g_pistol_choice[MAX_PLAYERS + 1];
 new bool:g_welcomed[MAX_PLAYERS + 1];
 new bool:g_joined_alone[MAX_PLAYERS + 1];
+new g_solo_guest;
+new Float:g_solo_until;
 new Float:g_help_next[MAX_PLAYERS + 1];
 new g_map_kills[MAX_PLAYERS + 1];
 new g_map_deaths[MAX_PLAYERS + 1];
@@ -297,8 +300,15 @@ public OnStatusCommand()
     return PLUGIN_HANDLED;
 }
 
+public client_connect(id)
+{
+    // A second connection ends the invitation, even if it leaves before the next tick.
+    g_solo_guest = 0;
+}
+
 public client_putinserver(id)
 {
+    g_solo_guest = 0;
     // Count pending connections too. A spectator or bot also makes the server nonempty.
     g_joined_alone[id] = get_playersnum(1) == 1;
     ClearSettingsMenus(id);
@@ -332,6 +342,7 @@ public client_authorized(id, const authid[])
 
 public client_disconnected(id)
 {
+    if (g_solo_guest == id) { g_solo_guest = 0; }
     g_joined_alone[id] = false;
     ClearSettingsMenus(id);
     HidePlayerHud(id);
@@ -645,6 +656,7 @@ public OnPistolSelected(id, menu, item)
 
 public OnSpawnPost(id)
 {
+    if (g_solo_guest == id) { g_solo_guest = 0; }
     if (!get_pcvar_num(g_enabled) || !IsPlaying(id) || !is_user_alive(id))
     {
         return HC_CONTINUE;
@@ -695,21 +707,40 @@ public ShowWelcome(task_id)
     {
         PrintPlayerRank(id);
     }
+    new legacy, current;
+    player_menu_info(id, legacy, current);
+    // Do not replace a team/class menu or another plugin's active menu.
+    if (legacy != 0 || current != -1) { return; }
+    menu_display(id, g_menu[language][g_choice[id]]);
     if (g_joined_alone[id] && get_playersnum(1) == 1)
     {
-        // Closed menus can leave stale key state. A negative legacy ID still means VGUI.
-        new legacy, current;
-        player_menu_info(id, legacy, current);
-        if (legacy == 0 && current == -1)
-        {
-            PlayerChat(id, "[GoldSrcOps] %L", PLAYER_LANGUAGES[language], "GS_WELCOME_SOLO");
-        }
+        g_solo_guest = id;
+        g_solo_until = get_gametime() + SOLO_INVITE_WINDOW;
     }
-    new menu, keys;
-    // Do not replace a team/class menu or another plugin's active menu.
-    if (!get_user_menu(id, menu, keys))
+}
+
+UpdateSoloInvite(bool:enabled)
+{
+    new id = g_solo_guest;
+    if (!id) { return; }
+    if (!enabled || get_gametime() >= g_solo_until || get_playersnum(1) != 1
+        || !IsPlaying(id) || !is_user_alive(id))
     {
-        menu_display(id, g_menu[EffectivePlayerLanguage(id)][g_choice[id]]);
+        g_solo_guest = 0;
+        return;
+    }
+
+    // Wait through both weapon menus. Ignore stale keys after exit, but never talk over VGUI.
+    new legacy, current, language = EffectivePlayerLanguage(id);
+    player_menu_info(id, legacy, current);
+    if (current == g_menu[language][g_choice[id]] || current == g_pistol_menu[language][g_pistol_choice[id]])
+    {
+        return;
+    }
+    g_solo_guest = 0;
+    if (legacy == 0 && current == -1)
+    {
+        PlayerChat(id, "[GoldSrcOps] %L", PLAYER_LANGUAGES[language], "GS_WELCOME_SOLO");
     }
 }
 
@@ -765,6 +796,7 @@ bool:IsStatsClient(id)
 
 public OnMapStatsDeath()
 {
+    if (g_solo_guest == read_data(2)) { g_solo_guest = 0; }
 #if defined GOLDSRCOPS_PRIVATE_PRACTICE || defined GOLDSRCOPS_TRIAL_PRACTICE
     // Even an unscored death resets both streaks inside RecordMapDeath.
     if (!PracticeMayScore())
@@ -802,6 +834,7 @@ BuildPlayerHudText(id, text[], length)
 public UpdatePlayerHuds()
 {
     new bool:enabled = bool:get_pcvar_num(g_enabled);
+    UpdateSoloInvite(enabled);
     for (new id = 1; id <= MaxClients; id++)
     {
         if (!enabled || g_hud_disabled[id] || !IsPlaying(id) || !is_user_alive(id))
