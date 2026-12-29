@@ -16,13 +16,14 @@ public sealed partial class BrowserTokenBoundaryTests
             factory.StartServer();
             foreach (var scripts in new[] { true, false })
             {
-                await using var context = await Browser.NewContextAsync(new() { JavaScriptEnabled = scripts, ViewportSize = new() { Width = 320, Height = 900 } });
+                var viewport = new ViewportSize { Width = 320, Height = 900 };
+                await using var context = await Browser.NewContextAsync(new BrowserNewContextOptions { JavaScriptEnabled = scripts, ViewportSize = viewport });
                 var page = await context.NewPageAsync();
                 foreach (var language in new[] { "ru", "en" })
                 {
                     var path = string.Equals(language, "en", StringComparison.Ordinal) ? "/play?lang=en" : "/play";
                     var url = new Uri(factory.ClientOptions.BaseAddress, path).AbsoluteUri;
-                    await page.GotoAsync(url);
+                    await NavigateFixtureAsync(page, factory, path, "connection-help");
                     await page.Locator(".join-panel__help a").FocusAsync();
                     await page.Keyboard.PressAsync("Enter");
                     await Expect(page).ToHaveURLAsync(url + "#connection-help");

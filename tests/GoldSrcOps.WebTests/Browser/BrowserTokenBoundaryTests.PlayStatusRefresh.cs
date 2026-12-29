@@ -204,7 +204,7 @@ public sealed partial class BrowserTokenBoundaryTests
         var page = await context.NewPageAsync();
         var fixture = factory.ClientOptions.BaseAddress;
         var expected = new Uri(fixture, "/play");
-        var initial = await NavigateFixtureAsync(page, fixture, "/play", "play-no-js-initial");
+        var initial = await NavigateFixtureAsync(page, factory, "/play", "play-no-js-initial");
         await Expect(page.Locator(".join-panel__state"), DescribeFixtureResponse(page, initial, expected, "play-no-js-initial"))
             .ToHaveTextAsync("Сервер отвечает");
 
@@ -284,7 +284,7 @@ public sealed partial class BrowserTokenBoundaryTests
         var now = DateTime.UtcNow;
         await Page.Clock.InstallAsync(new ClockInstallOptions { TimeDate = now }).ConfigureAwait(false);
         await Page.Clock.PauseAtAsync(now.AddSeconds(1)).ConfigureAwait(false);
-        return await NavigateFixtureAsync(Page, factory.ClientOptions.BaseAddress, "/play", "play-navigation")
+        return await NavigateFixtureAsync(Page, factory, "/play", "play-navigation")
             .ConfigureAwait(false);
     }
 }

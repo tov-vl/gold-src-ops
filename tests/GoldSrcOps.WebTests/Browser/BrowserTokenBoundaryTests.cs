@@ -455,8 +455,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
         factory.StartServer();
-        var baseAddress = factory.ClientOptions.BaseAddress;
-        await SignInToFixtureAsync(Page, baseAddress);
+        await SignInToFixtureAsync(Page, factory);
 
         foreach (var viewport in new[]
                  {
@@ -465,7 +464,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
                  })
         {
             await Page.SetViewportSizeAsync(viewport.Width, viewport.Height);
-            await NavigateFixtureAsync(Page, baseAddress,
+            await NavigateFixtureAsync(Page, factory,
                 $"/operator/incidents/{ReaderWebApplicationFactory.OpenIncidentId:D}", "incident-investigation");
             (await Page.Locator("section.incident-summary").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator("section.record-section").IsVisibleAsync()).Should().BeTrue();
@@ -654,8 +653,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
         factory.StartServer();
-        var baseAddress = factory.ClientOptions.BaseAddress;
-        await SignInToFixtureAsync(Page, baseAddress);
+        await SignInToFixtureAsync(Page, factory);
 
         foreach (var viewport in new[]
                  {
@@ -664,7 +662,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
                  })
         {
             await Page.SetViewportSizeAsync(viewport.Width, viewport.Height);
-            await NavigateFixtureAsync(Page, baseAddress,
+            await NavigateFixtureAsync(Page, factory,
                 $"/operator/servers/{ReaderWebApplicationFactory.ServerId:D}/monitoring",
                 "operator-monitoring-form");
             (await Page.Locator("form.monitoring-form").IsVisibleAsync()).Should().BeTrue();
@@ -781,8 +779,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory(serverEnabled: false);
         factory.StartServer();
-        var baseAddress = factory.ClientOptions.BaseAddress;
-        await SignInToFixtureAsync(Page, baseAddress);
+        await SignInToFixtureAsync(Page, factory);
 
         foreach (var viewport in new[]
                  {
@@ -791,7 +788,7 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
                  })
         {
             await Page.SetViewportSizeAsync(viewport.Width, viewport.Height);
-            await NavigateFixtureAsync(Page, baseAddress,
+            await NavigateFixtureAsync(Page, factory,
                 $"/operator/servers/{ReaderWebApplicationFactory.ServerId:D}/credentials", "rcon-credential-form");
             (await Page.Locator("form.credential-form").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator("#credential-alias").IsVisibleAsync()).Should().BeTrue();
