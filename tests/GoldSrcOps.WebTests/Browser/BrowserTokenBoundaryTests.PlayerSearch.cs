@@ -108,7 +108,7 @@ public sealed partial class BrowserTokenBoundaryTests
         var fixture = factory.ClientOptions.BaseAddress;
         var leaderboard = new Uri(fixture, "/leaderboard");
         await Page.Clock.InstallAsync(new ClockInstallOptions { TimeDate = DateTime.UtcNow });
-        await NavigateFixtureAsync(Page, fixture, "/leaderboard", "leaderboard-navigation");
+        await NavigateFixtureAsync(Page, factory, "/leaderboard", "leaderboard-navigation");
         await Page.Locator("#player-search-name").FillAsync("Example");
         await Page.Locator("#player-search-submit").ClickAsync();
         await Expect(Page.Locator(".player-search-result")).ToHaveCountAsync(2);

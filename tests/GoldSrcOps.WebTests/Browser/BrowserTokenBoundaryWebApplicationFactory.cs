@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using GoldSrcOps.Contracts.Monitoring;
@@ -46,6 +47,7 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
     private readonly PublicLeaderboardResponse? leaderboard;
     private readonly HttpStatusCode? leaderboardFailure;
     private readonly bool _rejectSignIn;
+    private NavigationProbe? _navigation;
 
     public BrowserTokenBoundaryWebApplicationFactory(
         bool serverEnabled = true,
@@ -158,11 +160,72 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
             {
                 BaseAddress = new Uri("https://api.example.test/")
             }, provider.GetRequiredService<PublicApiMetrics>()));
-            services.AddSingleton<IStartupFilter>(new BrowserSignInStartupFilter(_rejectSignIn));
+            services.AddSingleton<IStartupFilter>(new BrowserSignInStartupFilter(this));
         });
     }
 
-    private sealed class BrowserSignInStartupFilter(bool rejectSignIn) : IStartupFilter
+    // Keep evidence local to one navigation, including its expected redirect.
+    // A late OnStarting callback must still refer to the original probe.
+    internal sealed class NavigationProbe : IDisposable
+    {
+        private readonly BrowserTokenBoundaryWebApplicationFactory _factory;
+        private readonly string _requestedPath;
+        private readonly string _expectedPath;
+        private readonly Lock _gate = new();
+        private int _entered;
+        private int _marked;
+        private int _lastStatus;
+
+        public NavigationProbe(BrowserTokenBoundaryWebApplicationFactory factory, Uri requested, Uri expected)
+        {
+            _factory = factory;
+            _requestedPath = requested.AbsolutePath;
+            _expectedPath = expected.AbsolutePath;
+            if (Interlocked.CompareExchange(ref factory._navigation, this, comparand: null) is not null)
+            {
+                throw new InvalidOperationException("The fixture is already observing a navigation.");
+            }
+        }
+
+        public NavigationProbe? Enter(HttpRequest request)
+        {
+            if (!HttpMethods.IsGet(request.Method)
+                || (!string.Equals(request.Path.Value, _requestedPath, StringComparison.Ordinal)
+                    && !string.Equals(request.Path.Value, _expectedPath, StringComparison.Ordinal)))
+            {
+                return null;
+            }
+
+            lock (_gate)
+            {
+                _entered++;
+            }
+
+            return this;
+        }
+
+        public void Mark(int status)
+        {
+            lock (_gate)
+            {
+                _marked++;
+                _lastStatus = status;
+            }
+        }
+
+        public string Describe()
+        {
+            lock (_gate)
+            {
+                var status = _marked == 0 ? "none" : _lastStatus.ToString(CultureInfo.InvariantCulture);
+                return string.Create(CultureInfo.InvariantCulture, $"entered={_entered}; marked={_marked}; lastStatus={status}");
+            }
+        }
+
+        public void Dispose() => Interlocked.CompareExchange(ref _factory._navigation, value: null, comparand: this);
+    }
+
+    private sealed class BrowserSignInStartupFilter(BrowserTokenBoundaryWebApplicationFactory factory) : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
             application =>
@@ -170,9 +233,11 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
                 application.Use(async (context, continuePipeline) =>
                 {
                     var isSignIn = context.Request.Path == SignInPath;
+                    var probe = Volatile.Read(ref factory._navigation)?.Enter(context.Request);
                     context.Response.OnStarting(() =>
                     {
                         context.Response.Headers[FixtureStageHeader] = isSignIn ? SignInStage : PipelineStage;
+                        probe?.Mark(context.Response.StatusCode);
                         return Task.CompletedTask;
                     });
 
@@ -182,7 +247,7 @@ internal sealed class BrowserTokenBoundaryWebApplicationFactory : WebApplication
                         return;
                     }
 
-                    if (rejectSignIn)
+                    if (factory._rejectSignIn)
                     {
                         context.Response.StatusCode = StatusCodes.Status400BadRequest;
                         return;

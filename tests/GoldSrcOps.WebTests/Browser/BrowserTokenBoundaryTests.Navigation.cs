@@ -19,15 +19,15 @@ public sealed partial class BrowserTokenBoundaryTests
         await Page.RouteAsync("**/play?detail=*", route => route.FulfillAsync(
             new RouteFulfillOptions { Status = 503, ContentType = "text/plain", Body = privateMarker, Headers = headers }));
 
-        var navigate = () => NavigateFixtureAsync(Page, fixture,
-            $"/play?detail={privateMarker}", "negative-navigation-control");
-
-        var failure = await navigate.Should().ThrowAsync<InvalidOperationException>();
-        failure.Which.Message.Should().Contain("negative-navigation-control")
+        var message = await NavigationFailureAsync(NavigateFixtureAsync(Page, factory,
+            $"/play?detail={privateMarker}", "negative-navigation-control"));
+        message.Should().Contain("negative-navigation-control")
             .And.Contain("http=503")
             .And.Contain("viewport=390x844")
             .And.Contain("route=expected")
             .And.Contain("fixture=unmarked")
+            .And.Contain("marker=unknown")
+            .And.Contain("entered=0; marked=0; lastStatus=none")
             .And.NotContain(privateMarker)
             .And.NotContain(fixture.Authority);
     }
@@ -39,25 +39,100 @@ public sealed partial class BrowserTokenBoundaryTests
         factory.StartServer();
         var fixture = factory.ClientOptions.BaseAddress;
 
-        var signIn = () => SignInToFixtureAsync(Page, fixture);
-
-        var failure = await signIn.Should().ThrowAsync<InvalidOperationException>();
-        failure.Which.Message.Should().Contain("operator-sign-in")
+        var message = await NavigationFailureAsync(SignInToFixtureAsync(Page, factory));
+        message.Should().Contain("operator-sign-in")
             .And.Contain("http=400")
             .And.Contain("fixture=sign-in")
+            .And.Contain("marker=known")
+            .And.Contain("route=different")
+            .And.Contain("path=False")
+            .And.Contain("entered=1; marked=1; lastStatus=400")
             .And.Contain("redirected=False")
             .And.NotContain(fixture.Authority);
     }
 
-    private static Task<IResponse> SignInToFixtureAsync(IPage page, Uri fixture) =>
-        NavigateFixtureAsync(page, fixture, BrowserTokenBoundaryWebApplicationFactory.SignInPath,
+    [BrowserFact]
+    public async Task Fixture_navigation_distinguishes_an_intercepted_response_from_a_lost_marker()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory(rejectSignIn: true);
+        factory.StartServer();
+        const string privateMarker = "synthetic-only-body";
+        foreach (var forward in new[] { false, true, false })
+        {
+            await Page.RouteAsync("**" + BrowserTokenBoundaryWebApplicationFactory.SignInPath, async route =>
+            {
+                var status = forward ? (await route.FetchAsync().ConfigureAwait(false)).Status : 400;
+                await route.FulfillAsync(new RouteFulfillOptions { Status = status, ContentType = "text/plain", Body = privateMarker })
+                    .ConfigureAwait(false);
+            }, new PageRouteOptions { Times = 1 });
+
+            var message = await NavigationFailureAsync(SignInToFixtureAsync(Page, factory));
+            message.Should().Contain("http=400")
+                .And.Contain("fixture=unmarked; marker=missing")
+                .And.Contain("loopback=True; scheme=True; host=True; port=True; path=False")
+                .And.Contain(forward ? "entered=1; marked=1; lastStatus=400" : "entered=0; marked=0; lastStatus=none")
+                .And.NotContain(privateMarker)
+                .And.NotContain(BrowserTokenBoundaryWebApplicationFactory.SignInPath)
+                .And.NotContain(factory.ClientOptions.BaseAddress.Authority);
+        }
+    }
+
+    [BrowserFact]
+    public async Task Fixture_navigation_reports_an_aborted_request_without_copying_the_exception_message()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
+        factory.StartServer();
+        await Page.RouteAsync("**/play?detail=*", route => route.AbortAsync());
+        var message = await NavigationFailureAsync(NavigateFixtureAsync(Page, factory, "/play?detail=private-test-value", "aborted"));
+        message.Should().Contain("http=none")
+            .And.Contain("route=none")
+            .And.Contain("marker=none")
+            .And.Contain("entered=0; marked=0; lastStatus=none")
+            .And.Contain("error=PlaywrightException")
+            .And.NotContain("private-test-value")
+            .And.NotContain(factory.ClientOptions.BaseAddress.Authority);
+    }
+
+    [BrowserFact]
+    public async Task Fixture_navigation_rejects_a_successful_redirect_to_the_same_path_on_another_fixture()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
+        await using var other = new BrowserTokenBoundaryWebApplicationFactory();
+        factory.StartServer();
+        other.StartServer();
+        var target = new Uri(other.ClientOptions.BaseAddress, "/play?detail=private-redirect-value");
+        var headers = new Dictionary<string, string>(StringComparer.Ordinal) { ["Location"] = target.AbsoluteUri };
+        await Page.RouteAsync("**/redirect-control", route => route.FulfillAsync(
+            new RouteFulfillOptions { Status = 302, Headers = headers }));
+
+        var message = await NavigationFailureAsync(NavigateFixtureAsync(Page, factory, "/redirect-control", "port-control", finalPath: "/play"));
+        message.Should().Contain("http=200")
+            .And.Contain("route=different; redirected=True; fixture=pipeline; marker=known")
+            .And.Contain("loopback=True; scheme=True; host=True; port=False; path=True")
+            .And.Contain("entered=0; marked=0; lastStatus=none")
+            .And.NotContain("private-redirect-value")
+            .And.NotContain(target.Authority)
+            .And.NotContain(factory.ClientOptions.BaseAddress.Authority);
+    }
+
+    private static async Task<string> NavigationFailureAsync(Task<IResponse> navigation)
+    {
+        Func<Task> observe = () => navigation;
+        var failure = await observe.Should().ThrowAsync<InvalidOperationException>().ConfigureAwait(false);
+        return failure.Which.Message;
+    }
+
+    private static Task<IResponse> SignInToFixtureAsync(IPage page, BrowserTokenBoundaryWebApplicationFactory factory) =>
+        NavigateFixtureAsync(page, factory, BrowserTokenBoundaryWebApplicationFactory.SignInPath,
             "operator-sign-in", finalPath: "/operator/servers");
 
     private static async Task<IResponse> NavigateFixtureAsync(
-        IPage page, Uri fixture, string path, string stage, string? finalPath = null)
+        IPage page, BrowserTokenBoundaryWebApplicationFactory factory, string path, string stage, string? finalPath = null)
     {
+        var fixture = factory.ClientOptions.BaseAddress;
         var requested = new Uri(fixture, path);
         var expected = new Uri(fixture, finalPath ?? path);
+        using var probe = new BrowserTokenBoundaryWebApplicationFactory.NavigationProbe(factory, requested, expected);
         IResponse? response;
         try
         {
@@ -65,12 +140,12 @@ public sealed partial class BrowserTokenBoundaryTests
         }
         catch (Exception error) when (error is PlaywrightException or TimeoutException)
         {
-            throw new InvalidOperationException($"{DescribeFixtureResponse(page, response: null, expected, stage)}; error={error.GetType().Name}");
+            throw new InvalidOperationException($"{DescribeFixtureResponse(page, response: null, expected, stage)}; {probe.Describe()}; error={error.GetType().Name}");
         }
 
         if (response is null || !response.Ok || !IsFixtureResponse(response, expected))
         {
-            throw new InvalidOperationException(DescribeFixtureResponse(page, response, expected, stage));
+            throw new InvalidOperationException($"{DescribeFixtureResponse(page, response, expected, stage)}; {probe.Describe()}");
         }
 
         return response;
@@ -91,13 +166,35 @@ public sealed partial class BrowserTokenBoundaryTests
         var route = response is null ? "none" : IsFixtureResponse(response, expected) ? "expected" : "different";
         var redirected = response?.Request.RedirectedFrom is not null;
         var fixtureStage = response is null ? "none" : "unmarked";
-        if (response?.Headers.TryGetValue(BrowserTokenBoundaryWebApplicationFactory.FixtureStageHeader, out var value) == true
-            && value is BrowserTokenBoundaryWebApplicationFactory.SignInStage or BrowserTokenBoundaryWebApplicationFactory.PipelineStage)
+        var marker = response is null ? "none" : "missing";
+        if (response?.Headers.TryGetValue(BrowserTokenBoundaryWebApplicationFactory.FixtureStageHeader, out var value) == true)
         {
-            fixtureStage = value;
+            if (value is BrowserTokenBoundaryWebApplicationFactory.SignInStage or BrowserTokenBoundaryWebApplicationFactory.PipelineStage)
+            {
+                marker = "known";
+                fixtureStage = value;
+            }
+            else
+            {
+                marker = "unknown";
+            }
         }
 
-        return $"Browser Smoke {stage} - http={status}; viewport={viewport}; route={route}; redirected={redirected}; fixture={fixtureStage}";
+        var location = DescribeLocation(response?.Url, expected);
+        return $"Browser Smoke {stage} - http={status}; viewport={viewport}; route={route}; redirected={redirected}; fixture={fixtureStage}; marker={marker}; {location}";
+    }
+
+    private static string DescribeLocation(string? url, Uri expected)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var actual))
+        {
+            return url is null ? "parsed=none" : "parsed=False";
+        }
+
+        var scheme = string.Equals(actual.Scheme, expected.Scheme, StringComparison.OrdinalIgnoreCase);
+        var host = string.Equals(actual.Host, expected.Host, StringComparison.OrdinalIgnoreCase);
+        var path = string.Equals(actual.AbsolutePath, expected.AbsolutePath, StringComparison.Ordinal);
+        return $"parsed=True; loopback={actual.IsLoopback}; scheme={scheme}; host={host}; port={actual.Port == expected.Port}; path={path}";
     }
 
     private static async Task AssertSettledLayoutFitsViewportAsync(IPage page)

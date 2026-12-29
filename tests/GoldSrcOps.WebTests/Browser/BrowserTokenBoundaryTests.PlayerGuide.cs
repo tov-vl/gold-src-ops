@@ -12,7 +12,6 @@ public sealed partial class BrowserTokenBoundaryTests
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
         factory.StartServer();
-        var baseAddress = factory.ClientOptions.BaseAddress;
 
         foreach (var viewport in new[]
                  {
@@ -23,7 +22,7 @@ public sealed partial class BrowserTokenBoundaryTests
                  })
         {
             await Page.SetViewportSizeAsync(viewport.Width, viewport.Height);
-            await Page.GotoAsync(baseAddress.AbsoluteUri);
+            await NavigateFixtureAsync(Page, factory, "/", "guide-home");
             await Page.Locator(".primary-nav a[href='/play']").ClickAsync();
             await Expect(Page.Locator(".play-page")).ToBeVisibleAsync();
             await Expect(Page.Locator(".primary-nav a[href='/play']"))

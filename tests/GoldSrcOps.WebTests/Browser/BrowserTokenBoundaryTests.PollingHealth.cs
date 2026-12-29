@@ -22,8 +22,8 @@ public sealed partial class BrowserTokenBoundaryTests
         });
         var page = await context.NewPageAsync();
         var fixture = factory.ClientOptions.BaseAddress;
-        await SignInToFixtureAsync(page, fixture);
-        var response = await NavigateFixtureAsync(page, fixture, PollingHealthView.Path, "polling-health");
+        await SignInToFixtureAsync(page, factory);
+        var response = await NavigateFixtureAsync(page, factory, PollingHealthView.Path, "polling-health");
         var hasNoStore = response.Headers.TryGetValue("cache-control", out var cacheControl)
             && cacheControl.Split(',').Any(static value => value.Trim().Equals("no-store", StringComparison.Ordinal));
         if (!hasNoStore)

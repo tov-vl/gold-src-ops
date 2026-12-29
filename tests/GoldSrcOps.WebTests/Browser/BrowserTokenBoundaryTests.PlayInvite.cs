@@ -25,7 +25,7 @@ public sealed partial class BrowserTokenBoundaryTests
         {
             var english = string.Equals(language, "en", StringComparison.Ordinal);
             var target = new Uri(origin, english ? "/play?lang=en" : "/play").AbsoluteUri;
-            await Page.GotoAsync(new Uri(origin, $"/play?lang={language}&ref=ignored#unused").AbsoluteUri).ConfigureAwait(false);
+            await NavigateFixtureAsync(Page, factory, $"/play?lang={language}&ref=ignored#unused", "play-share").ConfigureAwait(false);
             await Expect(Page.Locator("#join-title")).ToHaveTextAsync("GoldSrcOps Fast Re-entry").ConfigureAwait(false);
             await Expect(Page.Locator(".play-intro .eyebrow")).ToHaveTextAsync("Counter-Strike 1.6").ConfigureAwait(false);
             await Expect(Page.Locator(".join-panel__facts")).ToContainTextAsync(string.Create(CultureInfo.InvariantCulture, $"{players} / 32")).ConfigureAwait(false);
@@ -72,7 +72,7 @@ public sealed partial class BrowserTokenBoundaryTests
         foreach (var path in new[] { "/play", "/play?lang=en" })
         {
             var target = new Uri(factory.ClientOptions.BaseAddress, path);
-            await NavigateFixtureAsync(Page, factory.ClientOptions.BaseAddress, path, "play-invitation");
+            await NavigateFixtureAsync(Page, factory, path, "play-invitation");
             var available = await PlayBodyAsync(empty, path: path);
             var occupied = await PlayBodyAsync(empty with { Players = 1 }, path: path);
             var lastSlot = await PlayBodyAsync(empty with { Players = 31 }, path: path);
