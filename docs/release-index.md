@@ -38,6 +38,7 @@ document of that type in this index.
 
 | Milestone | Scope and evidence | Readiness | Notes |
 | --- | --- | --- | --- |
+| v2.142 | [Mobile invitations and navigation](v2.142-mobile-layout.md) | Web verified | [Notes](release-notes-v2.142.md) |
 | v2.141 | [Public connection actions](v2.141-play-actions.md) | Web verified | [Notes](release-notes-v2.141.md) |
 | v2.140 | [Sharing after joining](v2.140-play-sharing.md) | Web verified | [Notes](release-notes-v2.140.md) |
 | v2.139 | [Finding and joining the server](v2.139-public-search.md) | Web verified | [Notes](release-notes-v2.139.md) |
