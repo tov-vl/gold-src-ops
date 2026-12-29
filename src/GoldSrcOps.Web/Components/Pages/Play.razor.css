@@ -548,6 +548,60 @@
     }
 }
 
+/* Share the heading row with the language switch on short, single-column screens. */
+@media (max-width: 920px) and (max-height: 800px) {
+    .play-page {
+        padding-top: 6px;
+    }
+
+    .play-page ::deep .public-language {
+        float: inline-end;
+        margin-inline-start: 8px;
+    }
+
+    .play-hero {
+        display: block;
+    }
+
+    .play-intro h1 {
+        margin-bottom: 4px;
+    }
+
+    .play-lede {
+        clear: both;
+    }
+
+    .join-panel,
+    .play-intro__steps {
+        margin-top: 8px;
+    }
+}
+
+@media (max-width: 640px) and (max-height: 740px) {
+    .join-panel__state,
+    .join-panel h2 {
+        margin-bottom: 4px;
+    }
+
+    .join-panel__observed {
+        margin-bottom: 6px;
+    }
+
+    .join-panel__facts {
+        grid-template-columns: 2fr 3fr;
+        margin-block: 4px;
+    }
+
+    .join-panel__facts > div:last-child dt,
+    .join-panel__facts > div:last-child dd {
+        display: inline;
+    }
+
+    .join-panel__facts > div:last-child dt {
+        margin-inline-end: 6px;
+    }
+}
+
 .join-panel__refresh {
     display: inline-flex;
     align-items: center;

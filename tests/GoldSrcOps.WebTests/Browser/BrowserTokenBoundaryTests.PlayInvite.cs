@@ -21,6 +21,8 @@ public sealed partial class BrowserTokenBoundaryTests
         await using var lifetime = factory.ConfigureAwait(false);
         factory.StartServer();
         var origin = factory.ClientOptions.BaseAddress;
+        (int Width, int Height)[] viewports =
+            [(320, 568), (320, 640), (360, 640), (375, 667), (390, 844), (920, 768), (920, 844), (921, 844), (1440, 844)];
         foreach (var language in new[] { "ru", "en" })
         {
             var english = string.Equals(language, "en", StringComparison.Ordinal);
@@ -30,14 +32,14 @@ public sealed partial class BrowserTokenBoundaryTests
             await Expect(Page.Locator(".play-intro .eyebrow")).ToHaveTextAsync("Counter-Strike 1.6").ConfigureAwait(false);
             await Expect(Page.Locator(".join-panel__facts")).ToContainTextAsync(string.Create(CultureInfo.InvariantCulture, $"{players} / 32")).ConfigureAwait(false);
             var copy = Page.Locator("[data-copy-invite]");
-            foreach (var width in new[] { 320, 390, 920, 921, 1440 })
+            foreach (var (width, height) in viewports)
             {
-                var height = width == 320 ? 640 : 844;
                 await Page.SetViewportSizeAsync(width, height).ConfigureAwait(false);
                 await AssertSettledLayoutFitsViewportAsync(Page).ConfigureAwait(false);
                 await Expect(Page.Locator(".play-share__invite")).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Visible = players == 0 }).ConfigureAwait(false);
                 await Expect(Page.Locator(".play-share__pc")).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Visible = players > 0 && width <= 920 }).ConfigureAwait(false);
                 await CaptureScreenshotIfRequestedAsync($"play-{scenario}-{language}", new ViewportSize { Width = width, Height = height }).ConfigureAwait(false);
+                await Expect(Page.Locator(".public-language")).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 }).ConfigureAwait(false);
                 await Expect(copy).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 }).ConfigureAwait(false);
                 await Expect(Page.Locator(".join-panel__steam")).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 }).ConfigureAwait(false);
             }
