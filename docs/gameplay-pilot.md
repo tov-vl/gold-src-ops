@@ -65,10 +65,11 @@ existing control-plane RCON path with fixed read-only status, version and CVAR
 queries. Both A2S_INFO samples must show the same allowed map, 32 slots,
 zero players and zero bots. The accepted backup baseline must pin the
 Team Spawns 0.1.1 plugin and loader. Both installed files must match
-the pins in both samples. Use the [accepted upgrade](../samples/amxmodx-team-spawns/README.md#upgrade-an-existing-32-slot-server)
-baseline with [Player Storage 0.43.0](player-interface-0.43.0.md#production-acceptance).
-The upgrade changed the backup baseline and Adaptive Rounds checksum table
-even though the player addon stayed the same. Keep host digests private.
+the pins in both samples. Use the [accepted Team Spawns upgrade](../samples/amxmodx-team-spawns/README.md#upgrade-an-existing-32-slot-server)
+with [Player Storage 0.44.0](player-first-visit-0.44.0.md#production-acceptance).
+Refresh the private profile from the accepted 0.44.0 evidence. The player
+upgrade changed the backup baseline and Adaptive Rounds checksum table.
+Keep host digests private.
 Finish this check before the players join.
 
 The check reads at most 2,000 journal entries from the current service

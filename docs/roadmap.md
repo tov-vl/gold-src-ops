@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 55c5389](https://github.com/tov-vl/gold-src-ops/tree/55c5389e640bef778787f5a59cf577262a2dcc32), reviewed on 2026-12-29.
+Planning baseline - [main at 5a90dfc](https://github.com/tov-vl/gold-src-ops/tree/5a90dfc606fffc879b2a986ec20654e2892ac7e3), reviewed on 2026-12-29.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -15,8 +15,10 @@ Keep operations on the existing schedule.
 13 positions and retained 32 slots on all five maps on the empty public
 server. The 32-client exercise ran in isolation.
 Performance and balance with 32 people remain open questions.
-[Player storage 0.43.0](player-interface-0.43.0.md) adds a compact HUD
-and updates `/profile` and `/rules`. It retains the
+[Player storage 0.44.0](player-first-visit-0.44.0.md) explains when
+`/guns` takes effect and waits for the weapon menus to close before
+showing the first player's invitation. It retains the
+[0.43.0 interface](player-interface-0.43.0.md) and
 [0.42.0 round scoring rule](round-scoring-0.42.0.md).
 [Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md) shortens the transition
 after a scored win in small matches on bomb maps.
@@ -40,11 +42,11 @@ On January 4, review the [JOIN-5 window](v2.141-play-actions.md#first-full-week)
 Check coverage on each side of the [December 29 Web restart](v2.142-mobile-layout.md#join-5-measurement-boundary).
 Use the separate observations to choose the next connection problem to investigate.
 
-The local [JOIN-6](gameplay-product-review-ru.md#join-6) and
-[GAME-20](gameplay-product-review-ru.md#game-20) changes cover sharing the
-play link and timing the invitation after the weapons menu. Keep the public
-baseline separate. In PLAY-1 record the versions used, whether the host
-found the invitation and when the guest expected a weapon change.
+[GAME-20](player-first-visit-0.44.0.md#production-acceptance) is live.
+The [JOIN-6 Web share menu](gameplay-product-review-ru.md#join-6)
+is merged and awaits a separate Web release. In PLAY-1 record the versions
+used, whether the host found the invitation and when the guest expected
+a weapon change.
 
 **P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
 and specify the time zone. Once both agree and preflight passes, the host
@@ -87,8 +89,9 @@ passed isolated invitation and rollback tests. [Private Steam checks](solo-pract
 confirmed one drill and ordinary play on reconnect on Train and Dust2.
 BOT-72 verified both archives from main. BOT-73 published the signed
 [rc.3 prerelease](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.3)
-and verified both downloads. Keep this pair on hold while arranging
-an ordinary session through [OUTREACH-1](backlog.md#discovery-and-outreach).
+and verified both downloads. That pair targets 0.43.0. Before considering
+installation, rebuild and qualify a pair for 0.44.0. In the meantime,
+arrange an ordinary session through [OUTREACH-1](backlog.md#discovery-and-outreach).
 A two-person handoff and ordinary scoring still need live evidence.
 
 1. Close the [remaining directory questions](backlog.md#private-practice-and-public-trial-criteria).

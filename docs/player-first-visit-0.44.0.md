@@ -1,8 +1,8 @@
 # First visit - player storage 0.44.0
 
-Release preparation for [GAME-20](gameplay-product-review-ru.md#game-20)
-from [PR #714](https://github.com/tov-vl/gold-src-ops/pull/714).
-The public baseline remains [0.43.0](player-interface-0.43.0.md).
+[Player Storage 0.44.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.44.0)
+brings [GAME-20](gameplay-product-review-ru.md#game-20) from
+[PR #714](https://github.com/tov-vl/gold-src-ops/pull/714) to the public server.
 
 ## Player behavior
 
@@ -34,20 +34,55 @@ interrupted writes. The fixture uses synthetic vaults, both native readers
 and encrypted readback in a separate local directory. Service management
 and remote storage are simulated.
 
-## Release boundary
+## Release on 2026-12-29
 
-Prepare `player-storage-v0.44.0-rc.1` from the reviewed main revision
-after full CI. The candidate must use the exact verified CI plugin and
-matching dictionary. A local preview cannot be promoted. The R3 scope
-is the existing 32-slot game host with stock Adaptive Rounds 0.1.0 and
-Team Spawns 0.1.1. Keep process contract 1, the loader, configuration,
-native module and existing storage guards. This change excludes the Web
-release, Solo Practice, Gameplay Visits and backup scheduling.
+[PR #715](https://github.com/tov-vl/gold-src-ops/pull/715) prepared the addon for
+the 32-slot host. [PR checks](https://github.com/tov-vl/gold-src-ops/actions/runs/52568934345)
+and [full main CI](https://github.com/tov-vl/gold-src-ops/actions/runs/52571711233)
+passed. Both builds passed 26 engine scenarios and 67 installer tests.
+In isolation, each downloaded build passed nine further scenarios with
+45 verified receipts, including rollback after each of six writes.
 
-Before any rollout verify the signed candidate and its downloaded ZIP,
-refresh the host inventory and freeze the rollback inputs. The target
-requires an empty-server check before each stop, a closed backup and
-independent recovery, and both starts with the expected version, player
-lookup, storage, map and round checks. A classified rollback restores
-the previous files without reverting valid player progress. An uncertain
-write keeps the operation pending for reconciliation.
+The signed [rc.1](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.44.0-rc.1)
+and [stable](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.44.0)
+tags point to [the same revision](https://github.com/tov-vl/gold-src-ops/commit/5a90dfc606fffc879b2a986ec20654e2892ac7e3).
+The stable release reused the two accepted files without rebuilding or
+reinstalling the addon.
+
+| Artifact | Verified identity |
+| --- | --- |
+| ZIP | `player-storage-v0.44.0-rc.1.zip` (25,268,242 bytes) |
+| SHA-256 | `e6d7bd573420158b091f11c175eb3cbccf490d2d013548d70fc28caeb23abc10` |
+| Pair manifest SHA-256 | `e9e7f115e3d7a2a9dacbc36c04d28e91eb7160c9046ddde4fc5507bf4d1021a3` |
+
+Independent downloads of the stable ZIP and its checksum matched rc.1
+byte for byte. All 29 entries matched the candidate. The release manifest
+retains the candidate tag and its pre-deployment status. GitHub reported
+release immutability disabled. Verify the digest against the signed tag.
+
+## Production acceptance
+
+The schema 3 R3 upgrade from [0.43.0](player-interface-0.43.0.md)
+updated the plugin, dictionary, receipt, Adaptive Rounds checksum table,
+backup baseline and activation marker. The loader, configuration, nVault
+module, process contract 1 and both storage guards stayed unchanged.
+
+The server was empty before both stops. Independent restores of the
+encrypted snapshots taken before and after the upgrade matched the
+SHA-256 of their respective closed archives. Both native readers agreed
+on player values and timestamps. Both starts on Dust2 passed with
+[Team Spawns 0.1.1](team-spawns-0.1.1.md) and stock
+[Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md).
+
+All 37 host checks passed again after acceptance. Verification covered
+32 distinct baseline paths, eight Adaptive Rounds entries, player lookup,
+11 live settings and startup signals for the HUD, rules, help and profile.
+A2S and the public site agreed on 32 free slots and zero bots.
+The event agent stayed running. No pending operation or AMXX error
+remained. No rollback was needed.
+
+The production check used no game client. PLAY-1 still needs two people.
+The Web release, Gameplay Visits and backup schedules were outside this
+upgrade. The [Solo Practice rc.3 pair](solo-practice-installer.md#bot-68-local-0430-pair)
+targets 0.43.0. It needs a compatible build and fresh checks before any
+installation on 0.44.0.

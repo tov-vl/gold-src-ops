@@ -2,10 +2,13 @@
 
 **Local qualification only.** No release, host change or public session is
 authorized by a successful build or rehearsal. Follow the [trial gates](solo-practice-trial.md)
-and [R3 procedure](release-process.md). Keep the [0.43.0 profile](player-interface-0.43.0.md)
-with stock Adaptive Rounds 0.1.0 until the directory decisions, release,
-target checks and rollback are approved. The previous schema 4 plans predate
-Adaptive Rounds. Retire both directions of those plans.
+and [R3 procedure](release-process.md). The public server runs
+[Player Storage 0.44.0](player-first-visit-0.44.0.md#production-acceptance)
+with stock Adaptive Rounds 0.1.0. The rc.3 rehearsal below targets 0.43.0.
+Keep it offline. Installation on 0.44.0 requires a new compatible pair,
+directory decisions, target checks and an approved rollback plan.
+The previous schema 4 plans predate Adaptive Rounds. Retire both directions
+of those plans.
 
 ## Build and rehearse offline
 

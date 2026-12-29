@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-29 at [main 55c5389](https://github.com/tov-vl/gold-src-ops/tree/55c5389e640bef778787f5a59cf577262a2dcc32).
+Reviewed on 2026-12-29 at [main 5a90dfc](https://github.com/tov-vl/gold-src-ops/tree/5a90dfc606fffc879b2a986ec20654e2892ac7e3).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -70,15 +70,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   clients needed a diagnostic eligibility override. In PLAY-1 schedule
   [separate attempts](gameplay-pilot.md#a-two-player-route-for-p04-p06)
   and record missed setups as untested. Keep the public settings.
-- **GAME-20 - [First minute on an isolated server](gameplay-product-review-ru.md#game-20).**
-  The first hint explains when the weapons change. A Steam client using
-  OpenGL saw one invitation after leaving the menu on Nuke (RU) and
-  Dust2 (EN), and none after keeping it open for 33.88 s on Nuke.
-  The first two runs stopped at the English menu check. A separate
-  third launch verified Dust2. In PLAY-1 check what the guest expects
-  to happen after choosing a weapon. The [0.44.0 preparation](player-first-visit-0.44.0.md)
-  covers the 32-slot upgrade and rollback in isolation. Publication and
-  production acceptance remain pending.
+- **GAME-20 - [First visit 0.44.0 released](player-first-visit-0.44.0.md).**
+  The first hint explains when the weapons change. The empty public server
+  passed [R3 acceptance](player-first-visit-0.44.0.md#production-acceptance).
+  In [isolated Steam checks](gameplay-product-review-ru.md#game-20) the
+  invitation appeared once after leaving the menu on Nuke (RU) and Dust2
+  (EN), and never after keeping it open for 33.88 s. In PLAY-1 check
+  what the guest expects to happen after choosing a weapon.
 
 ### Discovery and outreach
 
@@ -277,8 +275,10 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   matched the signed checksums, manifests and main builds. The updated
   schema 5 install and removal plans passed offline checks against the
   0.43.0 baseline. No host changes or public activation took place.
-- **Public practice - on hold.** Record the remaining answers or
-  applicable rules before installation. Silence grants no permission.
+- **Public practice - on hold.** The rc.3 pair cannot be installed on
+  0.44.0. Prepare a compatible pair and repeat installation, rollback
+  and private Steam checks. Record the remaining answers or applicable
+  rules before installation. Silence grants no permission.
   Repeat preflight immediately before requesting R3 approval for the
   disabled profile. Decide activation separately. Verify guest handoff
   and ordinary scoring with two people. Stop if a bot counts as a human
