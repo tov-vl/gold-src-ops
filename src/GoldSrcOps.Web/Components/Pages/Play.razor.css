@@ -607,6 +607,10 @@
     .join-panel__facts > div:last-child dt {
         margin-inline-end: 6px;
     }
+
+    .play-share button {
+        padding-block: 4px;
+    }
 }
 
 .join-panel__refresh {
