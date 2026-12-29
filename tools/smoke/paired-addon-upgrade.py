@@ -119,7 +119,8 @@ def fixture_hook():
         versions = ('0.39.0', '0.40.0')
         if refresh:
             versions = {'practice-lab': ('0.43.0', '0.43.0'), '0.41.0': ('0.40.0', '0.41.0'),
-                        '0.42.0': ('0.41.0', '0.42.0'), '0.43.0': ('0.42.0', '0.43.0')}[
+                        '0.42.0': ('0.41.0', '0.42.0'), '0.43.0': ('0.42.0', '0.43.0'),
+                        '0.44.0': ('0.43.0', '0.44.0')}[
                 (root / 'paired-refresh').read_text()]
         result.update(manifestSha256=manifest, addonVersion=versions[int(candidate)],
                       storageHealthy=True, processContract=1 if refresh or candidate else 0)
@@ -289,6 +290,9 @@ class InstallationFixture(unittest.TestCase):
             scratch = self.root / 'scratch-base'
             scratch.mkdir(mode=0o700)
             os.chown(scratch, 65534, 65534)
+        self.prepare_profile()
+
+    def prepare_profile(self):
         self.refresh()
 
     def persistent_profile(self):
@@ -424,9 +428,13 @@ class RefreshFixture(InstallationFixture):
         if version == '0.41.0':
             self.new[p.DICTIONARY] = (self.old[p.DICTIONARY].replace(b'[ru]', b'GS_WELCOME_SOLO = first\n[ru]')
                                       + b'GS_WELCOME_SOLO = solo\n')
-        if version == '0.43.0':
-            self.new[p.DICTIONARY] = b'[en]\nGS_RULES_ROUND_WIN = next\n[ru]\nGS_RULES_ROUND_WIN = round\n'
-            pin = patch.object(p, 'MENU_043', p.digest(self.new[p.DICTIONARY]))
+        if version in ('0.43.0', '0.44.0'):
+            if version == '0.43.0':
+                self.new[p.DICTIONARY] = b'[en]\nGS_RULES_ROUND_WIN = next\n[ru]\nGS_RULES_ROUND_WIN = round\n'
+            else:
+                self.new[p.DICTIONARY] = b'[en]\nGS_WELCOME = next spawn\n[ru]\nGS_WELCOME = /guns\n'
+            name = 'MENU_043' if version == '0.43.0' else 'MENU_044'
+            pin = patch.object(p, name, p.digest(self.new[p.DICTIONARY]))
             pin.start()
             self.addCleanup(pin.stop)
         directory = self.root / ('refresh-' + version)
@@ -579,8 +587,10 @@ class PlayerUiTests(PlayerUiFixture):
 
 
 class RoundsTests(PlayerUiFixture):
-    def setUp(self):
-        super().setUp()
+    team_pin = 'TEAM_SPAWNS_010'
+
+    def prepare_profile(self):
+        self.without_rounds = self.before, self.after
         drops = self.root / 'systemd' / (u.GAME + '.d')
         override = patch.object(p, 'GAME_DROP_INS', drops)
         override.start()
@@ -612,7 +622,7 @@ class RoundsTests(PlayerUiFixture):
         self.bind()
 
     def install_plugins(self):
-        for key, (plugin, loader) in (('ROUNDS_010', self.members[:2]), ('TEAM_SPAWNS_010', self.members[2:4])):
+        for key, (plugin, loader) in (('ROUNDS_010', self.members[:2]), (self.team_pin, self.members[2:4])):
             put(plugin, amxx(['register_plugin'], key), 0o640)
             put(loader, plugin.name + '\n', 0o640)
             pin = patch.object(p, key, p.digest(p.read(plugin)))
@@ -717,6 +727,47 @@ class RoundsTests(PlayerUiFixture):
                 self.assertEqual(done + done[::-1], writes)
                 self.assertEqual(self.previous_table, p.read(self.table))
                 self.assertEqual(self.before, p.read(self.base))
+
+
+class FirstVisitTests(RoundsTests):
+    team_pin = 'TEAM_SPAWNS_011'
+
+    def prepare_refresh(self):
+        super().prepare_refresh()
+        self.add_refresh('STABLE_043', '0.44.0')
+
+    def test_first_visit_refuses_unknown_inputs_before_stop(self):
+        for key in ('STABLE_043', 'MENU_043', 'MENU_044', 'TEAM_SPAWNS_011'):
+            with self.subTest(key=key), patch.object(p, key, '0' * 64), self.assertRaises(ValueError):
+                self.execute()
+        with patch.object(p, 'TEAM_SPAWNS_011', p.TEAM_SPAWNS_010), self.assertRaisesRegex(ValueError, 'plugin'):
+            self.execute()
+        self.assertFalse(self.journal.pending.exists())
+        self.assertFalse(self.host.calls)
+
+    def test_first_visit_requires_bound_rounds_profile(self):
+        self.before, self.after = self.without_rounds
+        self.bind()
+        # A separate practice fixture on 0.43.0 still needs optional table discovery.
+        self.assertEqual(self.host.rounds, ())
+        with self.assertRaisesRegex(ValueError, 'Adaptive Rounds profile'):
+            self.execute()
+        self.assertFalse(self.journal.pending.exists())
+        self.assertFalse(self.host.calls)
+
+    def test_first_visit_preserves_team_guard_and_native_storage(self):
+        paths = (*self.members[:6], self.server / p.MODULE, self.server / p.LOADER, self.server / p.CONFIG,
+                 self.persistent_guard, self.installed_backup_guard, self.overlay)
+
+        def untouched():
+            return [(path.stat().st_ino, path.stat().st_mtime_ns, p.read(path, 16 * 1024 * 1024)) for path in paths]
+
+        original = untouched()
+        self.terminal('accepted', 'candidate')
+        self.assertEqual(original, untouched())
+        self.assertEqual(self.new_receipt, p.read(self.receipt))
+        self.assertEqual(self.new[p.DICTIONARY], p.read(self.server / p.DICTIONARY))
+        self.assertEqual(self.new[p.PLUGIN], p.read(self.server / p.PLUGIN, 8 * 1024 * 1024))
 
 
 class PairTests(InstallationFixture):

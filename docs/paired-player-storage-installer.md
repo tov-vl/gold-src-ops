@@ -15,6 +15,36 @@ the native and fixture source identities against the checkout, retains native
 source/licenses, and selects the fixture's exact compiled addon. Its output has
 purpose `paired-player-storage`, package schema 1 and process contract 1.
 
+### Prepare a refresh from 0.43.0 to 0.44.0
+
+Use the [signed 0.43.0 archive](player-interface-0.43.0.md#release-on-2026-12-25)
+and the verified gameplay fixtures from the reviewed 0.44.0 revision.
+Set `STABLE_PAIR` to the extracted `pair/` directory with its proof files,
+`FIXTURES` to the verified fixture directory and `OUTPUT` to a new path.
+
+```sh
+python3 -B tools/release/build-player-storage-pair.py \
+  --from-paired-043 --previous "$STABLE_PAIR" \
+  --fixtures "$FIXTURES" --output "$OUTPUT"
+```
+
+The [first-visit update](player-first-visit-0.44.0.md) requires the stock
+32-slot profile with [Team Spawns 0.1.1](team-spawns-0.1.1.md) and
+[Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md). Check the complete
+Team Spawns inventory and both startup conditions before staging. Keep
+Solo Practice and Gameplay Visits absent. A plan for the older Team
+Spawns binary, an absent rounds profile or an incomplete table must fail
+before a stop. The earlier 0.42.0 transition still requires its original
+Team Spawns binary when Adaptive Rounds is installed.
+
+Use the schema-3 procedure below with the 0.43.0 manifest as predecessor.
+Build the candidate baseline from the old rows. Change exactly five pins
+for the player plugin, dictionary, receipt, Adaptive Rounds table and
+persistent marker. Only the player plugin entry changes in the eight-row
+table. Leave the Team Spawns inventory, nVault module and both installed
+guards intact. Check 0.43.0 before installation and after rollback, and
+0.44.0 at both candidate starts. Preserve the latest valid player data.
+
 ### Prepare a refresh from 0.42.0 to 0.43.0
 
 Use `--from-paired-042 --previous <stable-pair> --fixtures <verified-fixtures>
@@ -212,7 +242,7 @@ an unchecked dependency at another path.
   existing approved owner transport and independent copy/reopen checks.
 - Runtime success binds `manifestSha256`, `addonVersion`, `storageHealthy`
   and `processContract`, checking the selected 0.39.0/stock, 0.40.0/contract-1,
-  0.41.0/contract-1, 0.42.0/contract-1 or 0.43.0/contract-1
+  0.41.0/contract-1, 0.42.0/contract-1, 0.43.0/contract-1 or 0.44.0/contract-1
   runtime without writing game state.
 
 No permissive production hook or provider credential is shipped. The exact

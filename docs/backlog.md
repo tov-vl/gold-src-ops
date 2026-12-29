@@ -76,7 +76,9 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Dust2 (EN), and none after keeping it open for 33.88 s on Nuke.
   The first two runs stopped at the English menu check. A separate
   third launch verified Dust2. In PLAY-1 check what the guest expects
-  to happen after choosing a weapon. No public rollout.
+  to happen after choosing a weapon. The [0.44.0 preparation](player-first-visit-0.44.0.md)
+  covers the 32-slot upgrade and rollback in isolation. Publication and
+  production acceptance remain pending.
 
 ### Discovery and outreach
 
