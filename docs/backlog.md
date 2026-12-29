@@ -37,13 +37,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   copying and loss of availability. Both public guides passed with an
   empty server. In PLAY-1 check whether the host can share the link
   unaided after joining.
-- **JOIN-6 - [Local invitation check](gameplay-product-review-ru.md#join-6).**
-  On supported browsers, the host can open the system share menu with
-  the clean RU or EN play link. Chromium covered cancellation, errors,
-  clipboard fallback and status changes. Without JavaScript, the guide
-  retains a manual invitation link and the console command. The share
-  tests simulated the browser API. Sending an invitation and receiving
-  it on another device remain part of PLAY-1. No public rollout.
+- **JOIN-6 - [Web v2.143.0 shipped](v2.143-play-share.md).**
+  The system chooser showed the exact Russian and English play URLs on
+  an Android emulator. Cancellation and reopening worked on both pages.
+  On one Windows desktop the panel also stalled when invoked from Edge
+  itself. Use the copy button there. A manual link remains available
+  without JavaScript. Check unaided sending and receipt in
+  [PLAY-1](gameplay-product-review-ru.md#join-6).
 - **P0 ROUND-1 - Isolated comparison complete.** Twelve pre-plant deaths
   on Dust2, three per side in each format, with native timers. Median
   time to movement in an undecided round was 10.06 s after the last
@@ -111,10 +111,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Collection is active on the public site. The deployment default stays off.
   Review December 28 through January 3 inclusive (MSK) after the
   [first full week](v2.141-play-actions.md#first-full-week) closes.
-  The [Web v2.142.0 rollout](v2.142-mobile-layout.md#join-5-measurement-boundary)
-  restarted the counters on December 29. Keep the first 39 complete
-  hours and the interval from 16:00 MSK that day separate. Exclude the
-  transition hour and withhold the full-week action totals.
+  Two [Web restarts](v2.143-play-share.md#join-5-measurement-boundary)
+  reset the counters on December 29. Review the first 39 complete
+  hours, 16:00-22:00 MSK that day and the period from 23:00 MSK
+  separately. Exclude the hours starting at 15:00 and 22:00 MSK.
+  Withhold full-week action totals.
   Use the [read-only report](../tools/research/engagement/README.md)
   to check for missing samples, new series and resets before interpreting
   [the five totals](observability.md#public-play-actions). Compare page

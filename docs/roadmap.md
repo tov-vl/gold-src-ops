@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 5a90dfc](https://github.com/tov-vl/gold-src-ops/tree/5a90dfc606fffc879b2a986ec20654e2892ac7e3), reviewed on 2026-12-29.
+Planning baseline - [main at 5f1687c](https://github.com/tov-vl/gold-src-ops/tree/5f1687c95a430c1e810b555523e727b5a3b8e46b), reviewed on 2026-12-29.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -28,6 +28,8 @@ available after joining while the server reports free places.
 [Web v2.141.0](v2.141-play-actions.md) counts five anonymous actions on the public pages.
 [Web v2.142.0](v2.142-mobile-layout.md) keeps the invitation in view on
 short screens and gives the guest menu more room with enlarged text.
+[Web v2.143.0](v2.143-play-share.md) adds system sharing for the
+localized play link and keeps the copy button available.
 On December 26, [five directories](community-outreach-ru.md) showed 32
 slots. The corrected MonWave description now matches its 32-slot counter.
 
@@ -39,13 +41,14 @@ stable. Review [OUTREACH-9](backlog.md#discovery-and-outreach) on January 3,
 the guide and changes in server occupancy separately. Report any gaps
 and show the effect of excluding known test and maintenance periods.
 On January 4, review the [JOIN-5 window](v2.141-play-actions.md#first-full-week).
-Check coverage on each side of the [December 29 Web restart](v2.142-mobile-layout.md#join-5-measurement-boundary).
+Check coverage separately for the three intervals around the two
+[December 29 Web restarts](v2.143-play-share.md#join-5-measurement-boundary).
 Use the separate observations to choose the next connection problem to investigate.
 
 [GAME-20](player-first-visit-0.44.0.md#production-acceptance) is live.
-The [JOIN-6 Web share menu](gameplay-product-review-ru.md#join-6)
-is merged and awaits a separate Web release. In PLAY-1 record the versions
-used, whether the host found the invitation and when the guest expected
+[JOIN-6](gameplay-product-review-ru.md#join-6) is live. In PLAY-1 record
+the versions used, whether the host found and shared the invitation
+without help, whether the guest opened it and when the guest expected
 a weapon change.
 
 **P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
