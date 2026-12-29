@@ -230,3 +230,25 @@ main:focus { outline: none; }
 @media (max-width: 640px) {
     .primary-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Give the guest menu its own row when enlarged text crowds the labels. */
+@media (min-width: 641px) {
+    .skip-link + .topbar:not(:has(.session-name)) {
+        container: public-nav / inline-size;
+        row-gap: 12px;
+    }
+}
+
+@container public-nav (max-width: 36rem) {
+    .primary-nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        gap: 8px 18px;
+        min-height: 36px;
+    }
+
+    .session-actions {
+        grid-column: 2 / -1;
+        grid-row: 1;
+    }
+}

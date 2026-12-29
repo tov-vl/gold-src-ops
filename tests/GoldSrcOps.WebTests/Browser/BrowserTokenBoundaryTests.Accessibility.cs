@@ -72,7 +72,7 @@ public sealed partial class BrowserTokenBoundaryTests
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
         factory.StartServer();
-        foreach (var width in new[] { 1440, 720, 320 })
+        foreach (var width in new[] { 1440, 720, 641, 320 })
             foreach (var language in new[] { "ru", "en" })
                 foreach (var path in new[] { "/", "/play", "/leaderboard" })
                 {
@@ -81,6 +81,18 @@ public sealed partial class BrowserTokenBoundaryTests
                     await Page.EvaluateAsync("document.documentElement.style.fontSize = '200%'");
                     var overflow = await Page.EvaluateAsync<int>("document.documentElement.scrollWidth - document.documentElement.clientWidth");
                     overflow.Should().BeLessThanOrEqualTo(1, $"{path} {language} at {width}px with double text");
+                    if (width > 640)
+                    {
+                        var lines = await Page.EvaluateAsync<int[]>("""
+                            [...document.querySelectorAll('.primary-nav a')].map(link => {
+                                const range = document.createRange();
+                                range.selectNodeContents(link);
+                                return range.getClientRects().length;
+                            })
+                            """).ConfigureAwait(false);
+                        lines.Should().Equal([1, 1, 1], "each public menu label must fit on one line on {0} at {1}px in {2}", path, width, language);
+                    }
+
                     // Text must wrap instead of being concealed by clipping containers.
                     var clipped = await Page.EvaluateAsync<string[]>("""
                 [...document.querySelectorAll('main a, main button, .primary-nav a, main h1, main h2')]
