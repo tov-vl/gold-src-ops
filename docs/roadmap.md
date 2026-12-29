@@ -24,6 +24,8 @@ after a scored win in small matches on bomb maps.
 [Web v2.140.0](v2.140-play-sharing.md) keeps the localized play link
 available after joining while the server reports free places.
 [Web v2.141.0](v2.141-play-actions.md) counts five anonymous actions on the public pages.
+[Web v2.142.0](v2.142-mobile-layout.md) keeps the invitation in view on
+short screens and gives the guest menu more room with enlarged text.
 On December 26, [five directories](community-outreach-ru.md) showed 32
 slots. The corrected MonWave description now matches its 32-slot counter.
 
@@ -34,9 +36,9 @@ stable. Review [OUTREACH-9](backlog.md#discovery-and-outreach) on January 3,
 2027 after 14:24 MSK. Compare exposure in DeathMatch, tagged visits to
 the guide and changes in server occupancy separately. Report any gaps
 and show the effect of excluding known test and maintenance periods.
-On January 4, review the first full week of [JOIN-5](v2.141-play-actions.md#first-full-week).
-Check coverage before comparing Steam clicks, command copies and help
-opens. Use these totals to choose the next connection problem to investigate.
+On January 4, review the [JOIN-5 window](v2.141-play-actions.md#first-full-week).
+Check coverage on each side of the [December 29 Web restart](v2.142-mobile-layout.md#join-5-measurement-boundary).
+Use the separate observations to choose the next connection problem to investigate.
 
 **P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
 and specify the time zone. Once both agree and preflight passes, the host

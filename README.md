@@ -20,12 +20,12 @@ quick return to play with saved preferences and progression.
 
 ## Release Status
 
-Web v2.141.0 shipped on 2026-12-27. API remains on
+Web v2.142.0 shipped on 2026-12-29. API remains on
 [v2.138.0](docs/v2.138-public-counts.md). The game server stays bot-free.
 
 | Component | Stable publication | Evidence |
 | --- | --- | --- |
-| Application | [v2.141.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.141.0) | [Public connection actions](docs/v2.141-play-actions.md) |
+| Application | [v2.142.0](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.142.0) | [Mobile invitations and navigation](docs/v2.142-mobile-layout.md) |
 | Archive trigger | [archive-trigger-v2.132.1](https://github.com/tov-vl/gold-src-ops/releases/tag/archive-trigger-v2.132.1) | [Accepted package and promotion](docs/archive-trigger-publication.md#stable-release-on-2026-12-08) |
 | Player storage | [player-storage-v0.43.0](https://github.com/tov-vl/gold-src-ops/releases/tag/player-storage-v0.43.0) | [Player interface and production acceptance](docs/player-interface-0.43.0.md) |
 | Team Spawns | [team-spawns-v0.1.1](https://github.com/tov-vl/gold-src-ops/releases/tag/team-spawns-v0.1.1) | [Starting directions and five-map acceptance](docs/team-spawns-0.1.1.md) |

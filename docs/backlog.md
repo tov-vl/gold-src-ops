@@ -97,6 +97,10 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Collection is active on the public site. The deployment default stays off.
   Review December 28 through January 3 inclusive (MSK) after the
   [first full week](v2.141-play-actions.md#first-full-week) closes.
+  The [Web v2.142.0 rollout](v2.142-mobile-layout.md#join-5-measurement-boundary)
+  restarted the counters on December 29. Keep the first 39 complete
+  hours and the interval from 16:00 MSK that day separate. Exclude the
+  transition hour and withhold the full-week action totals.
   Use the [read-only report](../tools/research/engagement/README.md)
   to check for missing samples, new series and resets before interpreting
   [the five totals](observability.md#public-play-actions). Compare page
