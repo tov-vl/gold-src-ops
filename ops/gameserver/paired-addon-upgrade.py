@@ -110,6 +110,8 @@ def validate_plan(plan, server, config, guard_path=PERSISTENT_GUARD, backup_guar
     new_receipt = pair.receipt(plan['candidate']['sha256'], {p: pair.digest(v) for p, v in new.items()}, True)
     guard, marker, _ = persistent_files(plan, config, guard_path, backup_guard_path, new, old)
     rounds = pair.rounds_changes(before, server, config, plan['previous']['sha256'], old, new)
+    if refresh and plan['previous']['sha256'] == pair.STABLE_043:
+        require(rounds, 'The 0.44.0 refresh requires the Adaptive Rounds profile.')
     require(pair.transition(before, server, config, old, new, old_receipt, new_receipt, (guard, marker, *rounds)) == after,
             'Candidate baseline is not the exact reviewed transition.')
     require(set(plan['hooks']) == set(HOOKS))

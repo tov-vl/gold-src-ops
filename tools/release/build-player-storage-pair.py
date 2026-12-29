@@ -75,6 +75,8 @@ def main():
                          help='Reuse the signed 0.41.0 pair except for the scoring plugin.')
     refresh.add_argument('--from-paired-042', dest='predecessor', action='store_const', const='0.42.0',
                          help='Refresh the player plugin and menu dictionary from signed 0.42.0.')
+    refresh.add_argument('--from-paired-043', dest='predecessor', action='store_const', const='0.43.0',
+                         help='Refresh first-visit messages and the player plugin from signed 0.43.0.')
     parser.add_argument('--previous-module', type=Path)
     parser.add_argument('--native-package', type=Path)
     parser.add_argument('--fixtures', type=Path, required=True)
