@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at e96a936](https://github.com/tov-vl/gold-src-ops/tree/e96a93632431f980ac4d9b784e70e3f1151cc5c0), reviewed on 2026-12-28.
+Planning baseline - [main at 55c5389](https://github.com/tov-vl/gold-src-ops/tree/55c5389e640bef778787f5a59cf577262a2dcc32), reviewed on 2026-12-29.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -55,13 +55,13 @@ decisive kill. Measure time to control in the next live round and time
 to first contact separately. The [earlier ten-second result](backlog.md#before-the-pilot)
 used native timers. The new timings still need human observation.
 
-**P0. Discovery.** On December 26, both search engines listed all six
-public pages. Google showed the new titles and grouped both daily history
-URLs with their localized home pages as intended. A Yandex snippet still
-advertised four slots even though the site shows 32. Keep [INDEX-1](backlog.md#discovery-and-outreach)
-open for the two weekly URLs in Google and the Yandex refresh. Compare
-play guide visibility by language and query type after each engine
-recrawls it. Some directories omit the referrer or open Steam directly.
+**P0. Discovery.** Both search engines list all six public pages. Google
+grouped both daily history URLs and the Russian weekly URL with the
+intended home pages. On January 5, 2027, recheck the English weekly
+canonical and Yandex results for [INDEX-1](backlog.md#discovery-and-outreach).
+Yandex still describes the 32-slot server as having four slots.
+Measure guide visibility separately by engine, language and query type.
+Some directories omit the referrer or open Steam directly.
 Ask the guest how they found the server if they are willing to share.
 Keep page requests, actions, joins and voluntary returns separate. Review PLAY-2
 before broader outreach.

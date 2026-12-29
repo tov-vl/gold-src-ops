@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-28 at [main e96a936](https://github.com/tov-vl/gold-src-ops/tree/e96a93632431f980ac4d9b784e70e3f1151cc5c0).
+Reviewed on 2026-12-29 at [main 55c5389](https://github.com/tov-vl/gold-src-ops/tree/55c5389e640bef778787f5a59cf577262a2dcc32).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -66,28 +66,33 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 
 ### Discovery and outreach
 
-- **P0 INDEX-1 - Check the next crawl.** On December 26, 2026, both
-  engines listed all six [sitemap](https://goldsrcops.com/sitemap.xml)
+- **P0 INDEX-1 - Verify the English weekly URL and Yandex refresh.**
+  On December 29, 2026, both engines listed all six [sitemap](https://goldsrcops.com/sitemap.xml)
   pages. All ten URLs returned HTTP 200. Titles, descriptions, headings,
-  canonicals and reciprocal language links matched [Web v2.139.0](v2.139-public-search.md).
-  Robots rules allowed crawling. The four history URLs point to the home
-  page in the same language and stay out of the sitemap.
-  - **Google.** The sitemap was processed on December 23. The December 24
-    canonical notice covers only the two `range=24h` URLs. Google chose
-    the intended home pages. No fix is needed. Both `range=7d` URLs were
-    still indexed separately. Their last crawls were December 7 (RU) and
-    October 14 (EN), before the December 22 release.
+  canonicals and language links matched [Web v2.139.0](v2.139-public-search.md).
+  Keep the four history URLs crawlable and outside the sitemap.
+  - **Google.** Search Console confirmed successful sitemap processing
+    on December 23. Google chose the intended home pages for both daily
+    URLs (December 28 crawl) and the Russian weekly URL (December 25).
+    The [English weekly URL](https://goldsrcops.com/?range=7d&lang=en)
+    is excluded as "Crawled - currently not indexed". Its last crawl was
+    October 14, before the release. The December 26 copy of the English
+    home page links to it. On January 5, 2027, check the last crawl date
+    and whether Google has selected `/?lang=en` as canonical.
   - **Yandex.** All six requests were processed. The crawl log showed
-    five HTTP 200 responses on December 22. The latest visible entry for
-    `/play?lang=en` was December 14. A home page snippet still showed
-    four slots instead of 32. Sitemap processing was unconfirmed.
-  - **December 29, 2026 to January 5, 2027.** Check post-release crawl
-    dates, selected canonicals and exclusions for the weekly URLs. Recheck
-    Yandex sitemap processing, the English guide and visible snippets,
-    especially capacity. For each engine and guide language, compare 28
-    full days after a confirmed crawl with a comparable earlier period
-    if available. Separate branded and unbranded queries. Leave hidden
-    queries unclassified.
+    five HTTP 200 responses on December 22. The last visible visit to
+    `/play?lang=en` was December 14. All six titles and a four-slot home
+    snippet matched the December 13 copy. The site advertises 32 slots.
+    Sitemap processing remains unconfirmed. Recheck the English guide,
+    titles, capacity and sitemap by January 5, 2027.
+  - **Guide visibility.** Google crawled both updated guides on December 22.
+    The first 28 full days run from December 23, 2026 through January 19,
+    2027 in Search Console's Pacific time. The available data starts on
+    December 13, leaving nine days before the crawl. Compare equal periods
+    where possible. Leave missing dates unfilled. For Yandex, start
+    counting the day after the first confirmed crawl of each updated
+    language version. Separate branded and unbranded queries. Leave
+    hidden queries unclassified.
 - **P0 JOIN-5 - [Web rollout](v2.141-play-actions.md) verified.**
   Collection is active on the public site. The deployment default stays off.
   Review December 28 through January 3 inclusive (MSK) after the
