@@ -16,8 +16,9 @@ document of that type in this index.
 - Player storage - [installer](paired-player-storage-installer.md) and
   [0.40.0 acceptance and release](player-storage-0.40.0-release.md).
 - Game addon - [solo welcome 0.41.0](solo-welcome-0.41.0.md),
-  [round scoring 0.42.0](round-scoring-0.42.0.md) and
-  [player interface 0.43.0 release and acceptance](player-interface-0.43.0.md).
+  [round scoring 0.42.0](round-scoring-0.42.0.md),
+  [player interface 0.43.0](player-interface-0.43.0.md) and
+  [first visit 0.44.0 release and acceptance](player-first-visit-0.44.0.md).
 - Team Spawns - [0.1.0 capacity](team-spawns-0.1.0.md) and
   [0.1.1 starting directions and five-map acceptance](team-spawns-0.1.1.md).
 - Adaptive Rounds - [0.1.0 release and production acceptance](adaptive-rounds-0.1.0.md).
