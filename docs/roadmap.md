@@ -99,8 +99,10 @@ and verified both downloads. That pair targets 0.43.0.
 a new **local, unsigned** pair on Player Storage 0.44.0 and Team Spawns
 0.1.1. [BOT-75](solo-practice-installer.md#bot-75-private-steam-acceptance)
 confirmed one admission, ordinary play and refusal on rejoin with the
-same ZIPs on Train and Dust2. Keep public practice off. Arrange an
-ordinary session through [OUTREACH-1](backlog.md#discovery-and-outreach).
+same ZIPs on Train and Dust2. [BOT-76 to BOT-78](solo-practice-installer.md#bot-76-to-bot-78---confirmed-client-departure)
+confirmed both Train disconnects before client cleanup. Use this evidence
+for future private checks. Keep public practice off. Arrange an ordinary
+session through [OUTREACH-1](backlog.md#discovery-and-outreach).
 A two-person handoff and ordinary scoring still need live evidence.
 
 1. Close the [remaining directory questions](backlog.md#private-practice-and-public-trial-criteria).

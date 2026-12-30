@@ -166,9 +166,11 @@ set `$cache` to the archive directory and `$steamClient` to the library file.
 python -I -B tools/research/solo-practice/tests/run.py --cache $cache --steam-client $steamClient
 ```
 
-The offline runner compiles all three fixtures with warnings as errors.
-It runs the [guidance](tests/guidance-test.sma) and
-[controller](tests/controller-test.sma) suites in a disposable container
+The offline runner compiles the fixtures with warnings as errors.
+On Linux, run as a regular user. The container uses the same UID and GID
+to read its private staging directory through a read-only mount.
+The [guidance](tests/guidance-test.sma), [controller](tests/controller-test.sma)
+and [departure](tests/departure-test.sma) tests run in a disposable container
 with no network or published ports. AMXX formats the actual translations.
 A controlled clock, simulated slots and captured HUD calls exercise
 refresh, suppression, edge warnings, repeated cleanup and slot reuse.
@@ -482,3 +484,60 @@ record at shutdown and one matching timeout before server disconnect.
 The surrounding A2S samples must confirm one human and no bot. Other
 scenarios retain their own expected counts. The [fixtures](tests/test_rejoin.py)
 use synthetic records and require no network or Steam account.
+
+### BOT-78 - Confirmed departure
+
+The [two-visit trial](../../../docs/solo-practice-installer.md#bot-76-to-bot-78---confirmed-client-departure)
+ends each connection while the owned game process is still alive.
+These components belong to the private fixture. Neither ZIP, the
+ordinary client runner nor the public server loads them.
+
+1. In the signed scenario, include [PracticeDeparture.ps1](tests/PracticeDeparture.ps1).
+   Keep the private job allowlist, expiry, ownership checks and console
+   reader. Append `New-LabPracticeExitAlias $Job` once to the private
+   program. Call `Confirm-LabPracticeDeparture $Context` after the nine
+   practice captures or the single return panel, before cleanup. It
+   waits at most 28 s for the job marker and observes the same process
+   for 18 s. The alias clears itself before issuing `disconnect`.
+2. In the private AMXX observer, include [practice-departure.inc](tests/practice-departure.inc)
+   in place of its disconnect callback. Register `b77_leave` only via
+   `register_srvcmd("b77_leave", "ConfirmedExit")`. The admitted actor,
+   return visitor, user IDs, motion, panel tasks and practice state
+   come from the observer. A reused slot must have a new user ID.
+3. On the controller, load [Departure.ps1](tests/Departure.ps1). Check
+   the expected job and isolated container identity. Save
+   `$watch = New-PracticeDepartureClaim $result $job $index $step` for
+   index 0 or 1. Only a successful exclusive write permits creating
+   the corresponding empty `exit77-1` or `exit77-2` signal once inside
+   that fresh container. Reconcile any uncertain outcome. Never retry
+   the signal, the command or the job.
+4. Instantiate one [DepartureProbe](tests/departure.py) with the map,
+   console writer, checked cumulative log reader and bounded wait
+   function. Log the return value of `probe.leave(1)` after practice
+   and `probe.leave(2)` after the consumed-invitation check. Keep the
+   callback, state and console fences in the filtered log. Discard
+   names and raw drop text. Each visit requires an explicit drop
+   within 7 s and two new empty rosters at least 450 ms apart within
+   14 s. A round timer or an A2S timeout is not a disconnect reason.
+5. Poll `Add-PracticeDepartureWitness $watch $log $readCurrentResult`
+   until true within the existing visit deadline. The local reader
+   must fetch the current job result. Only two advancing heartbeats
+   after the empty roster allow `exit-live.json` to be written. Keep
+   the original result, terminal receipt and normal cleanup checks.
+
+Run the fixture tests from the repository root. The [engine suite](tests/run.py)
+also runs the observer with simulated occupants and no network.
+
+```powershell
+$tests = 'tools/research/solo-practice/tests'
+python -IB "$tests/test_departure.py"
+pwsh -NoProfile -File "$tests/Test-PracticeDeparture.ps1"
+```
+
+For offline review, keep `plan.json`, `live.log`, the original
+`kit/controller-results/<job>/result.json` files and both step folders
+private. Each of `step0` and `step1` contains `exit-claim.json`,
+`exit-live.json`, `terminal.json` and `receipt.json`. Replay with
+`pwsh -NoProfile -File "$tests/Review-PracticeDeparture.ps1" -TrialDirectory $trialDirectory`.
+The report checks identity, timing, SHA-256, OpenGL and cleanup.
+Older trials without the server verdict cannot establish an explicit exit.

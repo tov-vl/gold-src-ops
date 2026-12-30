@@ -298,6 +298,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   OpenGL, a single admission per invitation and ordinary play on rejoin.
   Separate client exit from delayed server removal in visit measurements.
   Independent A2S counts and a two-person handoff remain unverified here.
+- **BOT-76 to BOT-78 - [Confirmed departure](solo-practice-installer.md#bot-76-to-bot-78---confirmed-client-departure).**
+  Two Train exits left the roster empty in 754 and 761 ms before client
+  cleanup. The private observer checks the engine reason, two separate
+  empty rosters and two fresh process observations. Reconcile an
+  uncertain exit without replaying it. Keep the 60 s timeout unchanged.
 - **Public practice - on hold.** Keep rc.3 off the 0.44.0 host.
   Record the remaining directory answers or applicable rules before
   installation. Silence grants no permission.

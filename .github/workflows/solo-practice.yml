@@ -52,6 +52,10 @@ jobs:
           python3 -IB tools/research/solo-practice/tests/test_companion.py
           python3 -IB tools/research/solo-practice/tests/test_isolated_a2s.py
           python3 -IB tools/research/solo-practice/tests/test_rejoin.py
+      - name: Check confirmed disconnects with synthetic client and server evidence
+        run: |
+          python3 -IB tools/research/solo-practice/tests/test_departure.py
+          pwsh -NoLogo -NoProfile -NonInteractive -File tools/research/solo-practice/tests/Test-PracticeDeparture.ps1
       - name: Compile from pinned inputs
         run: |
           python3 -IB tools/research/solo-practice/trial/release.py build "$RUNNER_TEMP/package" --cache "$RUNNER_TEMP/inputs"
@@ -120,3 +124,8 @@ jobs:
         run: |
           python3 -IB tools/research/solo-practice/trial/companion.py rehearse "$RUNNER_TEMP/rounds" --practice "$RUNNER_TEMP/practice" --cache "$RUNNER_TEMP/inputs"
           python3 -IB tools/research/solo-practice/tests/invitation.py --rounds "$RUNNER_TEMP/rounds" --practice "$RUNNER_TEMP/practice" --cache "$RUNNER_TEMP/inputs"
+      - name: Exercise the one-shot observer with simulated occupants
+        run: |
+          python3 -IB tools/research/solo-practice/tests/run.py --cache "$RUNNER_TEMP/inputs" \
+            --steam-client "$RUNNER_TEMP/inputs/steamclient.so" \
+            --player-storage "$RUNNER_TEMP/inputs/player-storage-v0.44.0-rc.1.zip"

@@ -2,6 +2,7 @@
 """Compile the solo practice fixtures and run them with cached Engine Smoke assets only."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -97,8 +98,14 @@ def stage_engine(cache, steam_client, work, player_storage, *, baseline=BASELINE
 
 def run(cache, steam_client, work, player_storage):
     lock, suites = stage_engine(cache, steam_client, work, player_storage)
+    # stage_engine is shared with release builds. Only this fixture needs the private observer.
+    for name in ('practice-departure.inc', 'departure-test.sma'):
+        shutil.copyfile(HERE / name, work / name)
+    suites.append('PRACTICE_DEPARTURE')
+    # TemporaryDirectory is owner-only on Linux. Match the package builder's non-root identity.
+    user = f'{os.getuid()}:{os.getgid()}' if os.name == 'posix' and os.getuid() else '1000:1000'
     result = subprocess.run([
-        'docker', 'run', '--rm', '--pull=never', '--network=none', '--user=1000:1000',
+        'docker', 'run', '--rm', '--pull=never', '--network=none', '--user=' + user,
         '--cap-drop=ALL', '--security-opt=no-new-privileges', '--cpus=1', '--memory=1g',
         '--pids-limit=128', '--mount', f'type=bind,source={work},target=/inputs,readonly',
         '--entrypoint', '/usr/bin/timeout', lock['images']['engine']['reference'],
