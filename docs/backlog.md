@@ -41,8 +41,9 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   The system chooser showed the exact Russian and English play URLs on
   an Android emulator. Cancellation and reopening worked on both pages.
   In the [Windows 11 follow-up](v2.143-play-share.md#windows-11-follow-up-december-30),
-  Chrome showed both links correctly when inspection began after the
-  menu loaded. Closing and reopening worked in both languages.
+  Chrome and Edge both reopened the menu after cancellation on each
+  page. We verified both localized URLs in Edge on first opening and
+  rechecked only the Russian preview on the second opening.
   A manual link remains available without JavaScript.
   Check unaided sending and receipt in
   [PLAY-1](gameplay-product-review-ru.md#join-6).
