@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-29 at [main 5a90dfc](https://github.com/tov-vl/gold-src-ops/tree/5a90dfc606fffc879b2a986ec20654e2892ac7e3).
+Reviewed on 2026-12-30 at [main 8d276ab](https://github.com/tov-vl/gold-src-ops/tree/8d276abb579ecac9ab5dc3d61128c72aaa7dbb60).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -47,7 +47,7 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   A manual link remains available without JavaScript.
   Check unaided sending and receipt in
   [PLAY-1](gameplay-product-review-ru.md#join-6).
-- **UX-4 and UX-5 - [Web v2.144.0 preparation](v2.144-player-pages.md).**
+- **UX-4 to UX-6 - [Web v2.144.0 shipped](v2.144-player-pages.md).**
   The home page and play guide
   share a [compact server card](../src/GoldSrcOps.Web/Components/Pages/PublicServerCard.razor).
   The invitation stays available after joining. On narrow screens the
@@ -56,7 +56,8 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Without JavaScript the form is always visible. Keep the existing
   search URLs, ranking rules, anonymous action limits and
   [population checks](solo-practice-trial.md) across the transition.
-  Candidate publication and live checks remain pending.
+  [Live checks](v2.144-player-pages.md#public-acceptance) covered both
+  languages. The two-player invitation check remains part of PLAY-1.
 - **P0 ROUND-1 - Isolated comparison complete.** Twelve pre-plant deaths
   on Dust2, three per side in each format, with native timers. Median
   time to movement in an undecided round was 10.06 s after the last
@@ -124,11 +125,10 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Collection is active on the public site. The deployment default stays off.
   Review December 28 through January 3 inclusive (MSK) after the
   [first full week](v2.141-play-actions.md#first-full-week) closes.
-  Two [Web restarts](v2.143-play-share.md#join-5-measurement-boundary)
-  reset the counters on December 29. Review the first 39 complete
-  hours, 16:00-22:00 MSK that day and the period from 23:00 MSK
-  separately. Exclude the hours starting at 15:00 and 22:00 MSK.
-  Withhold full-week action totals.
+  Keep the [four periods](v2.144-player-pages.md#join-5-measurement-boundary)
+  separate. The first three cover 39, six and 18 complete hours. Check
+  the fourth from December 30 at 18:00 MSK. Exclude all three restart
+  hours and withhold full-week action totals.
   Use the [read-only report](../tools/research/engagement/README.md)
   to check for missing samples, new series and resets before interpreting
   [the five totals](observability.md#public-play-actions). Compare page

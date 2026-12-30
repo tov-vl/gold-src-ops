@@ -17,4 +17,4 @@ off the form stays visible on all screens.
 These changes cover Russian and English. Rankings, player data and the
 game server stay the same.
 
-[Release status and acceptance plan](v2.144-player-pages.md)
+[Production checks](v2.144-player-pages.md#public-acceptance) | [GitHub Release](https://github.com/tov-vl/gold-src-ops/releases/tag/v2.144.0)
