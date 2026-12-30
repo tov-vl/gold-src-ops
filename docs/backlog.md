@@ -128,10 +128,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Keep the [four periods](v2.144-player-pages.md#join-5-measurement-boundary)
   separate. The first three cover 39, six and 18 complete hours. Check
   the fourth from December 30 at 18:00 MSK. Exclude all three restart
-  hours and withhold full-week action totals.
+  hours and withhold full-week action totals. The [offline review](../tools/research/engagement/README.md#review-action-counts-across-web-restarts)
+  checks each capture against the schedule, digest and coverage rules.
   Use the [read-only report](../tools/research/engagement/README.md)
-  to check for missing samples, new series and resets before interpreting
-  [the five totals](observability.md#public-play-actions). Compare page
+  for the other weekly sources. Interpret the [five actions](observability.md#public-play-actions)
+  only within a verified interval. Compare page
   requests and game observations separately. No user matching,
   conversion rate or directory attribution.
 - **P0 OUTREACH-1 - Arrange one ordinary session when PLAY-1 resumes.** Send one volunteer

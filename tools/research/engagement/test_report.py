@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import action_windows
 import checks
 import journal
 import metrics
@@ -361,6 +362,143 @@ class ReportTest(unittest.TestCase):
             self.assertLess(len(body), 26000)
         with self.assertRaises(ValueError):
             transport.script("../other", START, END)
+
+
+class ActionWindowsTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.stop = START + WEEK
+        self.skips = [START + i * HOUR for i in (39, 46, 65)]
+        self.spans = [(START + a * HOUR, START + b * HOUR) for a, b in ((0, 39), (40, 46), (47, 65), (66, 168))]
+        self.now = self.stop + 1800
+
+    def item(self, start, end):
+        hours = (end - start) // HOUR
+        data = valid(hours)["sources"]["metrics"]
+        received = dt.datetime.fromtimestamp(end + 60, dt.timezone.utc).isoformat()
+        return dict(start=start, end=end, data=data, received=received, status="aggregates")
+
+    def save(self, item):
+        raw = json.dumps(item).encode()
+        pin = report.digest(raw)
+        path = self.folder / pin
+        path.write_bytes(raw)
+        return path, pin
+
+    def snapshot(self, span):
+        return self.save(self.item(*span))
+
+    def test_exact_week_and_disjoint_boundaries(self):
+        start = report.minute("2026-12-28T00:00:00+03:00")
+        end = report.minute("2027-01-03T21:00:00Z")
+        skips = [report.minute(t + "+03:00") for t in
+                 ("2026-12-29T15:00", "2026-12-29T22:00", "2026-12-30T17:00")]
+        spans = action_windows.intervals(start, end, skips)
+        self.assertEqual([(a - start, b - start) for a, b in spans],
+                         [(a - START, b - START) for a, b in self.spans])
+        self.assertEqual([b - a for a, b in spans], [n * HOUR for n in (39, 6, 18, 102)])
+        self.assertEqual(action_windows.intervals(START, START + 4 * HOUR, [END, END + HOUR]),
+                         [(START, END), (END + 2 * HOUR, END + 3 * HOUR)])
+        for cuts in ([END, END], [END, START], [START - HOUR], [self.stop], [END + 60]):
+            with self.subTest(cuts=cuts), self.assertRaises(ValueError):
+                action_windows.intervals(START, self.stop, cuts)
+
+    def test_offline_review_never_adds_actions_or_requires_hosts(self):
+        saved = [self.snapshot(span) for span in reversed(self.spans)]
+        with patch.object(transport, "fetch", side_effect=AssertionError):
+            text, ok = action_windows.review(START, self.stop, self.skips, saved, self.now)
+        self.assertTrue(ok)
+        self.assertIn("165 из 165", text)
+        self.assertIn("24 480 из 24 480", text)
+        self.assertEqual(text.count("| проверено | 0 | 1 | 2 | 3 | 4 |"), 4)
+        self.assertNotIn(" | 16 |", text)
+        for wait, label in ((self.stop - HOUR, "ожидается"), (self.now, "нет данных")):
+            text, ok = action_windows.review(START, self.stop, self.skips, saved[1:], wait)
+            self.assertFalse(ok)
+            self.assertIn("63 из 165", text)
+            self.assertIn("| " + label + " |" + " н/д |" * 5, text)
+
+    def test_one_bad_metric_withholds_all_five_in_only_its_window(self):
+        saved = self.snapshot(self.spans[0])
+        for key, value in (("webContinuous", False), ("polls", 1439), ("low", 0), ("streams", 2),
+                           ("resets", 1), ("samples", 1439), ("samples", 1441), ("increase", None)):
+            item = self.item(*self.spans[1])
+            data = item["data"]
+            row = data if key in data else data["series"]["help_open"]
+            row[key] = value
+            with self.subTest(key=key, value=value):
+                text, ok = action_windows.review(START, self.stop, self.skips, [saved, self.save(item)], self.now)
+                self.assertFalse(ok)
+                self.assertIn("39 из 165", text)
+                self.assertIn("| неполное |" + " н/д |" * 5, text)
+                self.assertIn("| проверено | 0 | 1 | 2 | 3 | 4 |", text)
+
+    def test_rejects_reuse_shifted_bounds_and_cross_restart_rollups(self):
+        saved = self.snapshot(self.spans[0])
+        for bad in ([saved, saved], [self.snapshot((START, self.stop))], [self.snapshot((END, self.skips[0]))],
+                    [self.snapshot((self.skips[0], self.skips[0] + HOUR))], [(saved[0], "0" * 64)]):
+            with self.assertRaises(ValueError):
+                action_windows.review(START, self.stop, self.skips, bad, self.now)
+
+    def test_capture_schema_and_collection_time(self):
+        item = self.item(*self.spans[0])
+        for change in (dict(status="error"), dict(extra="private"), dict(received="2024-01-01T04:00"),
+                       dict(received="2024-01-01T00:00:00Z"), dict(received="2030-01-01T00:00:00Z")):
+            with self.assertRaises(ValueError):
+                action_windows.load_capture(json.dumps(item | change).encode(), self.now)
+        for raw in (b'{"status": "aggregates", ' + json.dumps(item).encode()[1:],
+                    b" " * action_windows.MAX_BYTES + json.dumps(item).encode()):
+            with self.assertRaises(ValueError):
+                action_windows.load_capture(raw, self.now)
+
+    def test_collect_only_metrics_then_review_without_overwriting(self):
+        out = self.folder / "result.json"
+        args = ["capture", "--start", "2024-01-03T18:00Z", "--end", "2024-01-08T00:00Z",
+                "--profile", "profile.json", "--profile-sha256", "0" * 64, "--out", str(out)]
+        with patch.object(transport, "fetch", return_value=self.item(*self.spans[-1])["data"]) as fetch, \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            with patch.object(action_windows.time, "time", return_value=self.stop + 39):
+                self.assertEqual(action_windows.main(args), 1)
+            fetch.assert_not_called()
+            self.assertEqual(action_windows.main(args), 0)
+            raw = out.read_bytes()
+            self.assertEqual(action_windows.main(args), 1)
+            fetch.assert_called_once_with(Path("profile.json"), "0" * 64, "metrics", *self.spans[-1])
+            self.assertEqual(out.read_bytes(), raw)
+        self.assertEqual(action_windows.load_capture(raw, dt.datetime.now().timestamp())[0], self.spans[-1])
+
+    def test_partial_capture_is_reviewable_but_all_its_estimates_stay_hidden(self):
+        out = self.folder / "result.json"
+        data = valid()["sources"]["metrics"]
+        data["series"]["help_open"]["increase"] = 844
+        data["series"]["guide_click"]["streams"] = 2
+        args = ["capture", "--start", "2024-01-01T00:00Z", "--end", "2024-01-01T01:00Z",
+                "--profile", "profile.json", "--profile-sha256", "0" * 64, "--out", str(out)]
+        with patch.object(transport, "fetch", return_value=data), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(action_windows.main(args), 2)
+        args = ["review", "--start", "2024-01-01T03:00+03:00", "--end", "2024-01-01T06:00+03:00",
+                "--restart-hour", "2024-01-01T04:00+03:00", "--saved", str(out), report.digest(out.read_bytes())]
+        output = io.StringIO()
+        with patch.object(sp, "run", side_effect=AssertionError), contextlib.redirect_stdout(output):
+            self.assertEqual(action_windows.main(args), 2)
+        self.assertIn("240 | 2 | 0 | н/д", output.getvalue())
+        self.assertNotIn("844", output.getvalue())
+        out.write_bytes(out.read_bytes() + b"\n")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(action_windows.main(args), 1)
+
+    def test_invalid_source_never_saves_private_content(self):
+        out = self.folder / "invalid.json"
+        args = ["capture", "--start", "2024-01-01T00:00Z", "--end", "2024-01-01T01:00Z",
+                "--profile", "profile.json", "--profile-sha256", "0" * 64, "--out", str(out)]
+        errors = io.StringIO()
+        with patch.object(transport, "fetch", return_value={"provider": "SENSITIVE_SAMPLE"}), \
+                contextlib.redirect_stderr(errors):
+            self.assertEqual(action_windows.main(args), 1)
+        self.assertFalse(out.exists())
+        self.assertNotIn("SENSITIVE_SAMPLE", errors.getvalue())
 
 
 if __name__ == "__main__":
