@@ -141,12 +141,18 @@ def restore_hours(report, earlier):
     validate(report)
 
 
+def complete_metrics(data, hours):
+    """Apply the same all-or-nothing coverage test to one validated process window."""
+    expected = hours * HOUR // STEP
+    return (data["webContinuous"] and data["polls"] == expected and data["low"] == 1
+            and all(x["samples"] == expected and x["streams"] == 1 and x["resets"] == 0
+                    and x["increase"] is not None for x in data["series"].values()))
+
+
 def assess(report):
     validate(report)
     sources = report["sources"]
-    span = report["end"] - report["start"]
-    hours = span // HOUR
-    expected = span // STEP
+    hours = (report["end"] - report["start"]) // HOUR
     result = {}
     for key, data in sources.items():
         if "error" in data:
@@ -159,7 +165,5 @@ def assess(report):
         elif key == "journal":
             result[key] = data["before"] and data["after"] and data["hours"] == hours
         else:
-            result[key] = (data["webContinuous"] and data["polls"] == expected and data["low"] == 1
-                           and all(x["samples"] == expected and x["streams"] == 1 and x["resets"] == 0
-                                   and x["increase"] is not None for x in data["series"].values()))
+            result[key] = complete_metrics(data, hours)
     return result

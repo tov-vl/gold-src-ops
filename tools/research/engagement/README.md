@@ -81,6 +81,51 @@ changes but does not authenticate the hosts or guarantee completeness.
   establish a reason or a person's identity. These coverage checks do
   not rule out short interruptions within an hour.
 
+## Review action counts across Web restarts
+
+Keep the original report and its four coverage checks. A partial actions
+result is expected when a restart breaks continuity. Review the five
+actions separately using `action_windows.py`. The companion uses the same
+sample, stream, reset, target and Web uptime checks for each period.
+
+For the [first week](../../../docs/v2.144-player-pages.md#join-5-measurement-boundary)
+the usable spans are 39, 6, 18 and 102 hours if coverage holds. Preserve
+each closed period **before** replacing Web. A new process cannot certify
+the uptime of a previous one. Captures contain only the bounded projection,
+times and status. Retain the printed SHA-256 separately. A digest checks
+integrity relative to that record, not who produced it.
+
+After January 4 at 00:30 MSK, read the last period once using the same
+private profile. Choose a new file under an existing private directory.
+Only the control plane metrics reader runs. There is no game host query.
+
+```powershell
+$tool = 'tools/research/engagement/action_windows.py'
+python -IB $tool capture --profile $profilePath --profile-sha256 $profilePin `
+  --start 2026-12-30T18:00+03:00 --end 2027-01-04T00:00+03:00 --out $lastFile
+```
+
+For offline review, supply the saved captures and their lowercase SHA-256
+values. Use the complete schedule even if a capture is missing or pending.
+Omit just its `--saved` pair. All boundaries must be whole UTC hours.
+List the hours containing restarts once each in chronological order.
+
+```powershell
+python -IB $tool review --start 2026-12-28T00:00+03:00 --end 2027-01-04T00:00+03:00 `
+  --restart-hour 2026-12-29T15:00+03:00 --restart-hour 2026-12-29T22:00+03:00 `
+  --restart-hour 2026-12-30T17:00+03:00 `
+  --saved $firstFile $firstPin --saved $secondFile $secondPin `
+  --saved $thirdFile $thirdPin --saved $lastFile $lastPin
+```
+
+Exit 0 certifies coverage of the supplied schedule outside restart hours.
+Exit 2 with output means one or more periods are pending, missing or
+incomplete. No action estimates appear for those periods. Exit 1 stops on
+invalid evidence, including duplicate captures, changed bytes or a period
+that straddles a restart. Never sum the estimates or use them to fill in
+the original report. Review the web log, game polls and journal for the
+whole week even when action coverage is partial.
+
 ## If proxy logs rotate
 
 The report estimates one week's logical log volume from covered hours.
