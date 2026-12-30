@@ -11,7 +11,7 @@ NOW = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
 SAMPLE = NOW - timedelta(seconds=10, microseconds=125000)
 
 
-def responses(humans=1, bots=1, at=SAMPLE, level='de_train'):
+def responses(humans=1, bots=1, at=SAMPLE, level='de_train', *, compact=False):
     used, free = humans + bots, 32 - humans - bots
     datestring = at.isoformat(timespec='microseconds')
     result = {'api': json.dumps(dict(map=level, state='online', lastObservedAtUtc=datestring,
@@ -23,6 +23,18 @@ def responses(humans=1, bots=1, at=SAMPLE, level='de_train'):
         status = 'data-status-server data-failed="false"'
         timestamp = datestring.replace('+', '0&#x2B;')
         observed = f'<time datetime="{timestamp}">UTC</time>'
+        if compact:
+            marker = '' if key.startswith('play') else 'data-status-server'
+            occupancy = 'empty' if not used else 'full' if not free else 'partial'
+            title, people = ('Slots used', 'Players') if lang == 'en' else ('Занято', 'Игроки')
+            detail = (f'<p data-population><span>{people} {humans}</span>'
+                      f'<span>{labels[1]} {bots}</span></p>') if bots else ''
+            result[key] = (f'<html lang="{lang}"><div data-play-status {marker} data-failed="false" data-bots="{bots}" '
+                           f'data-occupancy="{occupancy}" data-state="online" data-age-seconds="10.125">'
+                           f'<div>{observed}</div><dl><div><dt>{heading}</dt><dd>{level}</dd></div>'
+                           f'<div><dt>{title}</dt><dd>{used} / 32</dd></div>'
+                           f'<div><dt>{labels[2]}</dt><dd>{free}</dd></div></dl>{detail}</div></html>')
+            continue
         if key.startswith('play'):
             status = 'data-play-status data-occupancy="{}"'.format('empty' if not used else 'full' if not free else 'partial')
         else:
@@ -49,6 +61,40 @@ class PopulationTests(unittest.TestCase):
                     result = compare(responses(humans, bots, level=level), phase, level)
                     self.assertEqual('matched', result['status'], result)
                     self.assertEqual(5, len(result['observedAtUtc']))
+
+    def test_compact_panels_verify_every_phase_in_both_languages(self):
+        for phase, humans, bots in [('idle', 0, 0), ('drill', 1, 1), ('handoff', 2, 0),
+                                    ('stopped', 1, 0), ('baseline', 32, 0)]:
+            data = responses(humans, bots, level='de_dust2', compact=True)
+            with self.subTest(phase=phase):
+                result = compare(data, phase, 'de_dust2')
+                self.assertEqual('matched', result['status'], result)
+
+    def test_compact_panels_reject_unknown_hidden_or_inconsistent_counts(self):
+        for before, after in [('data-bots="1"', ''), ('data-bots="1"', 'data-bots="0"'),
+                              ('data-bots="1"', 'data-bots="2"'), ('<dd>30', '<dd>29'),
+                              ('<dd>2 / 32', '<dd>3 / 32'), ('data-population', 'hidden data-population'),
+                              ('<span>Игроки 1', '<span hidden>Игроки 1'), ('Боты 1', 'Боты 0'),
+                              ('Игроки 1', 'Игроки 2'), ('data-population', 'data-missing'),
+                              ('</p>', '</p><p data-population></p>'), ('partial', 'full')]:
+            data = responses(compact=True)
+            self.assertIn(before, data['home-ru'])
+            data['home-ru'] = data['home-ru'].replace(before, after)
+            with self.subTest(before=before, after=after):
+                result = compare(data)
+                self.assertEqual('blocked', result['status'])
+                self.assertEqual({'home-ru'}, set(result['issues']))
+        for marker in ('', 'data-bots="-1"', 'data-bots="0" data-bots="0"'):
+            data = responses(2, 0, compact=True)
+            data['play-en'] = data['play-en'].replace('data-bots="0"', marker)
+            self.assertEqual('blocked', compare(data, 'handoff')['status'])
+
+    def test_mixed_versions_must_still_match_the_same_roster(self):
+        data = responses()
+        data['play-en'] = responses(compact=True)['play-en']
+        self.assertEqual('matched', compare(data)['status'])
+        data['play-en'] = responses(2, 0, compact=True)['play-en']
+        self.assertEqual({'play-en': 'display-mismatch'}, compare(data)['issues'])
 
     def test_baseline_accepts_full_ordinary_server_but_no_bot(self):
         self.assertEqual('matched', compare(responses(32, 0, level='de_nuke'), 'baseline')['status'])

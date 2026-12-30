@@ -2,7 +2,7 @@
 @inject WebAuthenticationState AuthenticationState
 @inject NavigationManager Navigation
 
-<div class="site-shell" lang="@Chrome.Code">
+<div class="site-shell" data-public="@IsPublic" lang="@Chrome.Code">
     @if (IsPublic)
     {
         <a class="skip-link" href="@SkipTarget">@Chrome["SkipToContent"]</a>
@@ -40,6 +40,10 @@
                 </Authorized>
             </AuthorizeView>
         </nav>
+        @if (IsPublic)
+        {
+            <PublicLanguageSwitch Path="@LanguagePath" Language="@Text.Code" />
+        }
         <div class="session-actions">
             @if (AuthenticationState.Enabled)
             {
@@ -52,11 +56,14 @@
                         </form>
                     </Authorized>
                     <NotAuthorized>
-                        <a class="session-button" href="/auth/login">@Chrome["SignIn"]</a>
+                        @if (!IsPublic)
+                        {
+                            <a class="session-button" href="/auth/login">@Chrome["SignIn"]</a>
+                        }
                     </NotAuthorized>
                 </AuthorizeView>
             }
-            else
+            else if (!IsPublic)
             {
                 <span class="surface-label">@Chrome["PublicStatus"]</span>
             }
@@ -68,8 +75,23 @@
     </main>
 
     <footer>
-        <span>@Chrome["FleetFooter"]</span>
-        <span>@Chrome["UtcFooter"]</span>
+        @if (IsPublic)
+        {
+            <span>GoldSrcOps</span>
+            @if (AuthenticationState.Enabled)
+            {
+                <AuthorizeView>
+                    <NotAuthorized>
+                        <a class="staff-link" href="/auth/login">@Chrome["SignIn"]</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            }
+        }
+        else
+        {
+            <span>@Chrome["FleetFooter"]</span>
+            <span>@Chrome["UtcFooter"]</span>
+        }
     </footer>
 </div>
 
@@ -102,6 +124,12 @@
     }
 
     private string PagePath => new Uri(Navigation.Uri).AbsolutePath;
+
+    private string LanguagePath => PagePath == "/" && string.Equals(Range, "7d", StringComparison.Ordinal)
+        ? "/?range=7d" : PagePath;
+
+    [SupplyParameterFromQuery(Name = "range")]
+    private string? Range { get; set; }
 
     private bool IsPublic => PagePath is "/" or "/play" or "/leaderboard";
 

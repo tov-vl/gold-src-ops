@@ -1,6 +1,36 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {hasNoStore, unexpectedFailures, refresh, retrySeconds, createRequestGuard, closeContext, matchesSearchSubmission, checkEmptyFallback, check} = require('../release/check-player-search-browser.cjs');
+const {openMobileSearch, hasNoStore, unexpectedFailures, refresh, retrySeconds, createRequestGuard, closeContext, matchesSearchSubmission, checkEmptyFallback, check} = require('../release/check-player-search-browser.cjs');
+
+test('mobile search opens by keyboard without submitting and also supports the visible fallback', async () => {
+    for (const [compact, scripts] of [[true, true], [true, false], [false, true], [false, false]]) {
+        let visible = !compact || !scripts;
+        const keys = [];
+        const page = {locator: selector => ({
+            '#player-search-body': {count: async () => Number(compact)},
+            '#player-search-name': {isVisible: async () => visible, evaluate: async () => keys.length === 1},
+            '#player-search .search-toggle': {
+                getAttribute: async name => name === 'aria-expanded' ? String(visible) : null,
+                press: async key => { keys.push(key); visible = true; }
+            }
+        })[selector]};
+        assert.equal(await openMobileSearch(page, scripts), compact);
+        assert.deepEqual(keys, compact && scripts ? ['Enter'] : []);
+    }
+});
+
+test('missing input focus after expanding the search blocks the acceptance check', async () => {
+    let expanded = false;
+    const page = {locator: () => ({
+        count: async () => 1,
+        isVisible: async () => expanded,
+        getAttribute: async () => String(expanded),
+        press: async () => { expanded = true; },
+        evaluate: async () => false
+    })};
+    await assert.rejects(openMobileSearch(page, true), assert.AssertionError);
+    assert.ok(expanded);
+});
 
 test('cache directives accept combined no-store without weakening missing-header refusal', () => {
     for (const value of ['no-store', 'no-cache, no-store', 'private, NO-STORE']) assert.ok(hasNoStore(value));

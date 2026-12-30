@@ -1,6 +1,5 @@
 using System.Net;
 using AwesomeAssertions;
-using GoldSrcOps.Contracts.Monitoring;
 
 namespace GoldSrcOps.WebTests.Pages;
 
@@ -22,7 +21,7 @@ public sealed class PublicLeaderboardIntegrationTests
 
     [Theory]
     [InlineData("fresh", "Свежий снимок", true)]
-    [InlineData("stale", "Устаревший снимок", true)]
+    [InlineData("stale", "Данные устарели", true)]
     [InlineData("unavailable", "Рейтинг временно недоступен", false)]
     [InlineData("unexpected", "Рейтинг временно недоступен", false)]
     public async Task Leaderboard_states_are_explicit_and_unavailable_never_renders_old_rows(string state, string label, bool rows)
@@ -35,7 +34,7 @@ public sealed class PublicLeaderboardIntegrationTests
         body.Contains("visible-only-if-valid-state", StringComparison.Ordinal).Should().Be(rows);
         if (string.Equals(state, "stale", StringComparison.Ordinal))
         {
-            body.Should().Contain("результаты в игре могли измениться");
+            body.Should().Contain("Результаты в игре могли измениться");
         }
     }
 
@@ -57,6 +56,6 @@ public sealed class PublicLeaderboardIntegrationTests
         await using var factory = new PublicDashboardWebApplicationFactory(leaderboard: new("fresh", DateTimeOffset.UtcNow, []));
         using var client = factory.CreateClient();
         var body = WebUtility.HtmlDecode(await client.GetStringAsync("/leaderboard"));
-        body.Should().Contain("В рейтинге пока нет результатов.").And.Contain("Свежий снимок");
+        body.Should().Contain("В рейтинге пока нет игроков.").And.Contain("Свежий снимок");
     }
 }

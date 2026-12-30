@@ -218,12 +218,18 @@ An `unobserved` result (exit 3) means the timestamps cannot establish the
 phase. Invalid arguments exit 2 before network access.
 
 The occupied total alone cannot distinguish the drill from the handoff.
+The [population check](../tools/research/solo-practice/tests/population.py)
+accepts both the original breakdown and the compact server card.
+The compact card always shows occupied and free slots when known. A
+nonzero bot count requires visible, matching player and bot counts.
+With zero bots, require an explicit `data-bots="0"` on the same
+observation. An unknown count must block the check.
+
 Use the advertised server's observation time, never the fleet timestamp.
 The [drill](../tools/research/solo-practice/controller/practice-controller.inc)
 lasts at most 24 s. The [API](../src/GoldSrcOps.Api/Program.cs) caches
-the public server response for 15 s. The [home](../src/GoldSrcOps.Web/wwwroot/public-status.js)
-and [play](../src/GoldSrcOps.Web/wwwroot/public-play-status.js) pages
-refresh every 60 s. A poll can miss the entire drill. Different polls,
+the public server response for 15 s. The [shared refresh script](../src/GoldSrcOps.Web/wwwroot/public-status.js)
+checks the home and play pages every 60 s. A poll can miss the entire drill. Different polls,
 an earlier sample or a missed window cannot establish correct or incorrect
 counts for that phase. Record the gap. Do not extend the drill or change
 polling to manufacture evidence.

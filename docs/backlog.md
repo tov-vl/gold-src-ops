@@ -47,6 +47,16 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   A manual link remains available without JavaScript.
   Check unaided sending and receipt in
   [PLAY-1](gameplay-product-review-ru.md#join-6).
+- **UX-4 and UX-5 - [Web v2.144.0 preparation](v2.144-player-pages.md).**
+  The home page and play guide
+  share a [compact server card](../src/GoldSrcOps.Web/Components/Pages/PublicServerCard.razor).
+  The invitation stays available after joining. On narrow screens the
+  [player search](../src/GoldSrcOps.Web/Components/Shared/PlayerSearch.razor)
+  opens above the leaderboard and retains the query when collapsed.
+  Without JavaScript the form is always visible. Keep the existing
+  search URLs, ranking rules, anonymous action limits and
+  [population checks](solo-practice-trial.md) across the transition.
+  Candidate publication and live checks remain pending.
 - **P0 ROUND-1 - Isolated comparison complete.** Twelve pre-plant deaths
   on Dust2, three per side in each format, with native timers. Median
   time to movement in an undecided round was 10.06 s after the last

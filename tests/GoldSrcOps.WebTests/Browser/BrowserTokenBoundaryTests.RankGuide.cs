@@ -23,16 +23,20 @@ public sealed partial class BrowserTokenBoundaryTests
                 .Split('{')[1].Split('}')[0].Split(',', StringSplitOptions.TrimEntries);
             foreach (var scripts in new[] { true, false })
             {
-                await using var context = await Browser.NewContextAsync(new() { JavaScriptEnabled = scripts, ViewportSize = new() { Width = 320, Height = 900 } });
+                await using var context = await Browser.NewContextAsync(new BrowserNewContextOptions { JavaScriptEnabled = scripts, ViewportSize = new ViewportSize { Width = 320, Height = 900 } });
                 var page = await context.NewPageAsync();
                 foreach (var language in new[] { "ru", "en" })
                 {
                     var suffix = string.Equals(language, "en", StringComparison.Ordinal) ? "?lang=en" : "";
                     await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/leaderboard" + suffix).AbsoluteUri);
-                    await page.Locator(".leaderboard-rank-guide").FocusAsync();
+                    await page.Locator(".rank-help summary").PressAsync("Enter");
+                    await Expect(page.Locator(".rank-help dd")).ToHaveTextAsync(thresholds.Select(value => value + "+"));
+                    await page.Keyboard.PressAsync("Tab");
+                    await Expect(page.Locator(".leaderboard-rank-guide")).ToBeFocusedAsync();
                     await page.Keyboard.PressAsync("Enter");
                     await Expect(page).ToHaveURLAsync(new Uri(factory.ClientOptions.BaseAddress, "/play" + suffix + "#ranks").AbsoluteUri);
                     await Expect(page.Locator("#ranks")).ToBeFocusedAsync();
+                    await Expect(page.Locator(".progress-guide")).ToHaveAttributeAsync("open", "");
                     await Expect(page.Locator(".rank-guide-table tbody td")).ToHaveTextAsync(thresholds);
                     await Expect(page.Locator(".rank-guide-table tbody th[scope='row']")).ToHaveTextAsync(
                         string.Equals(language, "en", StringComparison.Ordinal)
@@ -54,9 +58,9 @@ public sealed partial class BrowserTokenBoundaryTests
                     {
                         Directory.CreateDirectory(directory);
                         await page.EvaluateAsync("document.documentElement.style.fontSize = ''");
-                        await page.Locator("#ranks").ScreenshotAsync(new() { Path = Path.Combine(directory, $"ranks-{language}-desktop.png") });
+                        await page.Locator("#ranks").ScreenshotAsync(new LocatorScreenshotOptions { Path = Path.Combine(directory, $"ranks-{language}-desktop.png") });
                         await page.SetViewportSizeAsync(320, 900);
-                        await page.Locator("#ranks").ScreenshotAsync(new() { Path = Path.Combine(directory, $"ranks-{language}-mobile.png") });
+                        await page.Locator("#ranks").ScreenshotAsync(new LocatorScreenshotOptions { Path = Path.Combine(directory, $"ranks-{language}-mobile.png") });
                     }
                 }
             }

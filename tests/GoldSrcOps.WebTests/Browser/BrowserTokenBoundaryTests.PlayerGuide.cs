@@ -35,14 +35,14 @@ public sealed partial class BrowserTokenBoundaryTests
                 "() => { navigator.clipboard.writeText = async value => { window.__copiedCommand = value; }; }");
             await Page.Locator(".join-panel__copy").ClickAsync();
             await Expect(Page.Locator("#play-copy-status"))
-                .ToHaveTextAsync("Команда подключения скопирована.");
+                .ToHaveTextAsync("Команда скопирована.");
             (await Page.EvaluateAsync<string>("window.__copiedCommand"))
                 .Should().Be("connect play.example.test:27015");
             await Page.EvaluateAsync(
                 "() => { navigator.clipboard.writeText = async () => { throw new Error('fixture-denied'); }; }");
             await Page.Locator(".join-panel__copy").ClickAsync();
             await Expect(Page.Locator("#play-copy-status"))
-                .ToHaveTextAsync("Не удалось скопировать. Выдели команду и скопируй вручную.");
+                .ToHaveTextAsync("Выдели всю команду и скопируй ее вручную.");
             (await Page.EvaluateAsync<bool>(
                 "document.documentElement.scrollWidth > document.documentElement.clientWidth"))
                 .Should().BeFalse();
@@ -64,18 +64,18 @@ public sealed partial class BrowserTokenBoundaryTests
             factory.StartServer();
             await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/play").AbsoluteUri);
 
-            await Expect(Page.Locator("#first-steps-title")).ToHaveTextAsync("Три шага до первого боя");
+            await Expect(Page.Locator("#first-steps-title")).ToHaveTextAsync("Что делать в игре");
             if (string.Equals(state, "missing", StringComparison.Ordinal))
             {
                 await Expect(Page.Locator(".join-panel__notice"))
-                    .ToHaveTextAsync("Подключение пока недоступно");
+                    .ToHaveTextAsync("Адрес сервера недоступен");
                 await Expect(Page.Locator(".join-panel__steam")).ToHaveCountAsync(0);
                 await Expect(Page.Locator(".join-panel__copy")).ToHaveCountAsync(0);
             }
             else
             {
                 await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync(
-                    string.Equals(state, "offline", StringComparison.Ordinal) ? "Сервер не отвечает" : "Свежий статус не подтвержден");
+                    string.Equals(state, "offline", StringComparison.Ordinal) ? "Сервер не отвечает" : "Статус неизвестен");
                 await Expect(Page.Locator(".join-panel__facts dd").First)
                     .ToHaveTextAsync("Нет свежих данных");
             }

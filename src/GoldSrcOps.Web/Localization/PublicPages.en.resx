@@ -4,116 +4,99 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="PlayTitle" xml:space="preserve"><value>How to play CS 1.6 with friends on Steam | GoldSrcOps</value></data>
   <data name="PlayDescription" xml:space="preserve"><value>Join friends on the same public CS 1.6 server. Check open slots, share the link and connect via Steam or the game console. No server setup required.</value></data>
-  <data name="PlayHeading" xml:space="preserve"><value>How to play CS&#160;1.6 with friends</value></data>
-  <data name="GroupHeading" xml:space="preserve"><value>Joining the same server</value></data>
-  <data name="GroupShare" xml:space="preserve"><value>Check that there are enough open slots. Select "Copy page link" below the Steam button or copy the invitation link manually. Send it to your group chat with a time to play.</value></data>
-  <data name="GroupJoin" xml:space="preserve"><value>When it's time, open the link on a PC with CS 1.6 installed and select "Connect via Steam". If the game doesn't open, start it manually and paste the full connect command from this page into the game console.</value></data>
-  <data name="GroupNote" xml:space="preserve"><value>Anyone can join this public server. Sharing the link doesn't reserve spots for your group.</value></data>
-  <data name="InviteFriend" xml:space="preserve"><value>No players yet. Invite a friend.</value></data>
-  <data name="OpenOnPc" xml:space="preserve"><value>Open this page on a PC with Steam.</value></data>
-  <data name="CopyLink" xml:space="preserve"><value>Copy page link</value></data>
+  <data name="PlayHeading" xml:space="preserve"><value>CS&#160;1.6 with friends</value></data>
+  <data name="GroupHeading" xml:space="preserve"><value>How to play together</value></data>
+  <data name="GroupShare" xml:space="preserve"><value>Send your friends this link and pick a time to play.</value></data>
+  <data name="GroupJoin" xml:space="preserve"><value>On a PC with Steam and CS 1.6 installed, open the link and select "Connect via Steam".</value></data>
+  <data name="GroupNote" xml:space="preserve"><value>Anyone can join. The link doesn't reserve a spot.</value></data>
+  <data name="InviteFriend" xml:space="preserve"><value>Invite friends</value></data>
+  <data name="OpenOnPc" xml:space="preserve"><value>Play on a PC with Steam and CS 1.6.</value></data>
+  <data name="CopyLink" xml:space="preserve"><value>Copy link</value></data>
   <data name="ShareLink" xml:space="preserve"><value>Share</value></data>
-  <data name="ShareUnavailable" xml:space="preserve"><value>Could not open the share menu. Copy the link and send it in chat.</value></data>
+  <data name="ShareUnavailable" xml:space="preserve"><value>Couldn't open the share menu. Copy the link and send it to your friends.</value></data>
   <data name="InviteManual" xml:space="preserve"><value>Invitation link</value></data>
-  <data name="InviteCopied" xml:space="preserve"><value>Play page link copied.</value></data>
-  <data name="InviteFallback" xml:space="preserve"><value>Copy the link manually.</value></data>
-  <data name="FullServer" xml:space="preserve"><value>The server is full. Check again later.</value></data>
-  <data name="HomePlay" xml:space="preserve"><value>How to join the server</value></data>
-  <data name="PlayLede" xml:space="preserve"><value>Share this page with friends.</value></data>
-  <data name="IntroBefore" xml:space="preserve"><value>Choose a side after joining. Type</value></data>
-  <data name="IntroAfter" xml:space="preserve"><value>in chat to open the menu.</value></data>
-  <data name="HowToStart" xml:space="preserve"><value>How to start</value></data>
-  <data name="JoinServer" xml:space="preserve"><value>Join the server</value></data>
+  <data name="InviteCopied" xml:space="preserve"><value>Link copied.</value></data>
+  <data name="InviteFallback" xml:space="preserve"><value>Select the link and copy it manually.</value></data>
+  <data name="FullServer" xml:space="preserve"><value>Server full. Check again later.</value></data>
+  <data name="HomePlay" xml:space="preserve"><value>How to join</value></data>
+  <data name="PlayLede" xml:space="preserve"><value>No server setup needed.</value></data>
+  <data name="HowToStart" xml:space="preserve"><value>Once you're in</value></data>
   <data name="RefreshStatus" xml:space="preserve"><value>Refresh status</value></data>
-  <data name="RefreshStatusHint" xml:space="preserve"><value>Select "Refresh status" to check for an update.</value></data>
-  <data name="CheckingServer" xml:space="preserve"><value>Checking server status...</value></data>
-  <data name="JoinUnavailable" xml:space="preserve"><value>Connection is currently unavailable</value></data>
-  <data name="JoinUnavailableDetail" xml:space="preserve"><value>Could not load the connection address. Try refreshing the page later.</value></data>
-  <data name="GeneralStatus" xml:space="preserve"><value>Check overall status</value></data>
+  <data name="CheckingServer" xml:space="preserve"><value>Checking the server...</value></data>
+  <data name="JoinUnavailable" xml:space="preserve"><value>Server address unavailable</value></data>
+  <data name="JoinUnavailableDetail" xml:space="preserve"><value>Try refreshing the status later.</value></data>
   <data name="Map" xml:space="preserve"><value>Map</value></data>
   <data name="OccupiedSlots" xml:space="preserve"><value>Slots used</value></data>
-  <data name="HumanPlayers" xml:space="preserve"><value>Humans</value></data>
+  <data name="HumanPlayers" xml:space="preserve"><value>Players</value></data>
   <data name="Bots" xml:space="preserve"><value>Bots</value></data>
   <data name="FreeSlots" xml:space="preserve"><value>Free slots</value></data>
-  <data name="Players" xml:space="preserve"><value>Players</value></data>
-  <data name="LastCheck" xml:space="preserve"><value>Last checked:</value></data>
-  <data name="NoObservation" xml:space="preserve"><value>no data yet</value></data>
-  <data name="Age" xml:space="preserve"><value>Age: {0} sec.</value></data>
-  <data name="UnconfirmedWarning" xml:space="preserve"><value>A fresh check is not yet confirmed. The map and player count may have changed.</value></data>
+  <data name="NoObservation" xml:space="preserve"><value>Check time unknown</value></data>
+  <data name="Age" xml:space="preserve"><value>Checked {0}s ago</value></data>
   <data name="JoinSteam" xml:space="preserve"><value>Connect via Steam</value></data>
   <data name="TryJoin" xml:space="preserve"><value>Try connecting</value></data>
-  <data name="ConsoleHint" xml:space="preserve"><value>Or enter this in the CS 1.6 console:</value></data>
-  <data name="CopySuccess" xml:space="preserve"><value>Connection command copied.</value></data>
-  <data name="CopyFailure" xml:space="preserve"><value>Could not copy. Select the command and copy it manually.</value></data>
+  <data name="ConsoleHint" xml:space="preserve"><value>Or paste this into the CS 1.6 console</value></data>
+  <data name="CopySuccess" xml:space="preserve"><value>Command copied.</value></data>
+  <data name="CopyFailure" xml:space="preserve"><value>Select the entire command and copy it manually.</value></data>
   <data name="CopyCommand" xml:space="preserve"><value>Copy command</value></data>
-  <data name="FirstConnection" xml:space="preserve"><value>Your first connection</value></data>
-  <data name="ThreeSteps" xml:space="preserve"><value>Three steps to your first match</value></data>
-  <data name="ChooseTeam" xml:space="preserve"><value>Connect and choose a team</value></data>
-  <data name="ChooseTeamDetail" xml:space="preserve"><value>Pick a side when you join. Play on the same team if there's room, or face off against each other.</value></data>
-  <data name="ChooseWeapons" xml:space="preserve"><value>Choose your weapons</value></data>
-  <data name="Write" xml:space="preserve"><value>Type</value></data>
-  <data name="WeaponsAfter" xml:space="preserve"><value>in chat. Your MP5, AK-47 or M4A1 and selected pistol are given at the next respawn.</value></data>
-  <data name="FollowProgress" xml:space="preserve"><value>Track your progress</value></data>
-  <data name="Open" xml:space="preserve"><value>Open</value></data>
-  <data name="ProfileAfter" xml:space="preserve"><value>: your stats, rank, leaderboard position and best streak are all on one screen.</value></data>
-  <data name="ProgressBetween" xml:space="preserve"><value>Progress between sessions</value></data>
-  <data name="NextRank" xml:space="preserve"><value>Your next rank</value></data>
-  <data name="RankGuide" xml:space="preserve"><value>Enemy kills raise your rank. Your profile shows how many kills you need for the next rank.</value></data>
-  <data name="RankFairness" xml:space="preserve"><value>Ranks give no combat advantages. The overall leaderboard includes saved results, even for players who are currently offline.</value></data>
-  <data name="ReturnProgress" xml:space="preserve"><value>Pick up where you left off</value></data>
-  <data name="SavedIdentity" xml:space="preserve"><value>With a verified Steam identity, your stats, best streak, language and preferences are saved across disconnects and map changes.</value></data>
-  <data name="SettingsBefore" xml:space="preserve"><value>If saving is unavailable, you can still play. Use</value></data>
-  <data name="SettingsAfter" xml:space="preserve"><value>to check which preferences are saved. Your current streak resets after disconnecting or changing maps.</value></data>
-  <data name="Handy" xml:space="preserve"><value>Always within reach</value></data>
-  <data name="ChatCommands" xml:space="preserve"><value>In-game chat commands</value></data>
-  <data name="CommandsHint" xml:space="preserve"><value>Enter a command in public or team chat. Only you can see your menus and personal results.</value></data>
-  <data name="MenuCommand" xml:space="preserve"><value>Main menu: weapons, profile, stats, maps and preferences.</value></data>
-  <data name="RulesCommand" xml:space="preserve"><value>Server rules, respawns and spawn protection.</value></data>
+  <data name="ThreeSteps" xml:space="preserve"><value>Once you're in</value></data>
+  <data name="ChooseTeam" xml:space="preserve"><value>Choose a team</value></data>
+  <data name="ChooseTeamDetail" xml:space="preserve"><value>Pick T or CT. To play against a friend, join the opposite team.</value></data>
+  <data name="ChooseWeapons" xml:space="preserve"><value>Want to change weapons?</value></data>
+  <data name="Write" xml:space="preserve"><value>Type /guns in chat to choose a primary weapon and a pistol.</value></data>
+  <data name="WeaponsAfter" xml:space="preserve"><value>You'll get them the next time you respawn.</value></data>
+  <data name="FollowProgress" xml:space="preserve"><value>Your stats</value></data>
+  <data name="Open" xml:space="preserve"><value>Type /profile in chat.</value></data>
+  <data name="ProfileAfter" xml:space="preserve"><value>Your profile shows your rank, leaderboard position and best kill streak.</value></data>
+  <data name="NextRank" xml:space="preserve"><value>Ranks and progress</value></data>
+  <data name="RankFairness" xml:space="preserve"><value>Ranks give no advantage in combat. Players stay on the leaderboard when they go offline.</value></data>
+  <data name="ReturnProgress" xml:space="preserve"><value>What carries over</value></data>
+  <data name="SavedIdentity" xml:space="preserve"><value>Once the server verifies your Steam account, your stats, best streak, language and preferences carry over between sessions and maps.</value></data>
+  <data name="SettingsBefore" xml:space="preserve"><value>Check /settings to see which preferences were saved. You can keep playing if saving is unavailable.</value></data>
+  <data name="SettingsAfter" xml:space="preserve"><value>Your current streak resets when you leave or change maps.</value></data>
+  <data name="ChatCommands" xml:space="preserve"><value>Chat commands</value></data>
+  <data name="CommandsHint" xml:space="preserve"><value>Use public or team chat. Only you can see your menus and personal results.</value></data>
+  <data name="MenuCommand" xml:space="preserve"><value>Main menu.</value></data>
+  <data name="RulesCommand" xml:space="preserve"><value>Rules, respawns and spawn protection.</value></data>
   <data name="GunsCommand" xml:space="preserve"><value>Primary weapon and pistol for your next respawn.</value></data>
-  <data name="ProfileCommand" xml:space="preserve"><value>Your saved results, rank, leaderboard position and streaks.</value></data>
-  <data name="SettingsCommand" xml:space="preserve"><value>RU/EN language, weapon selection, HUD and preference save status.</value></data>
-  <data name="MapsCommand" xml:space="preserve"><value>Map voting menu. Map changes depend on player votes.</value></data>
-  <data name="TimeLeftCommand" xml:space="preserve"><value>Time remaining on the current map if a time limit is set.</value></data>
-  <data name="HelpCommand" xml:space="preserve"><value>Quick help, including stats, rankings and time until the next map.</value></data>
-  <data name="ViewTop" xml:space="preserve"><value>View the top 10 players</value></data>
-  <data name="StartWith" xml:space="preserve"><value>Start with</value></data>
-  <data name="PlayFootnote" xml:space="preserve"><value>. Server availability reflects the last check. With JavaScript, status refreshes every minute in a visible tab. Without JavaScript, use "Refresh status".</value></data>
-  <data name="Online" xml:space="preserve"><value>Server is responding</value></data>
+  <data name="ProfileCommand" xml:space="preserve"><value>Stats, rank, leaderboard position and kill streaks.</value></data>
+  <data name="SettingsCommand" xml:space="preserve"><value>Language, weapons, HUD and save status.</value></data>
+  <data name="MapsCommand" xml:space="preserve"><value>Vote for the next map.</value></data>
+  <data name="TimeLeftCommand" xml:space="preserve"><value>Time left on the map if a time limit is set.</value></data>
+  <data name="HelpCommand" xml:space="preserve"><value>Quick command guide.</value></data>
+  <data name="ViewTop" xml:space="preserve"><value>View the top 10</value></data>
+  <data name="PlayFootnote" xml:space="preserve"><value>The status refreshes once a minute while this tab is visible. You can also refresh it manually.</value></data>
+  <data name="Online" xml:space="preserve"><value>Server online</value></data>
   <data name="Offline" xml:space="preserve"><value>Server is not responding</value></data>
-  <data name="Unknown" xml:space="preserve"><value>Current status is unconfirmed</value></data>
-  <data name="OnlineDetail" xml:space="preserve"><value>The map and player count reflect the last check.</value></data>
-  <data name="OfflineDetail" xml:space="preserve"><value>The last check received no response. Save the command and try connecting later.</value></data>
-  <data name="UnknownDetail" xml:space="preserve"><value>No fresh data is available. You can try connecting, but server availability is unconfirmed.</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Server status unknown</value></data>
+  <data name="OfflineDetail" xml:space="preserve"><value>Save the command and try again later.</value></data>
+  <data name="UnknownDetail" xml:space="preserve"><value>Refresh the status or try joining via Steam.</value></data>
   <data name="NoDataYet" xml:space="preserve"><value>No data yet</value></data>
   <data name="NoFreshData" xml:space="preserve"><value>No fresh data</value></data>
   <data name="LeaderboardTitle" xml:space="preserve"><value>CS 1.6 player rankings - GoldSrcOps top 10</value></data>
   <data name="LeaderboardDescription" xml:space="preserve"><value>See the top 10 players on GoldSrcOps, compare kills, deaths and ranks, and find out how ties are broken. Type /topall in CS 1.6 to see the same standings.</value></data>
-  <data name="PlayerRanking" xml:space="preserve"><value>Player rankings</value></data>
-  <data name="TopTen" xml:space="preserve"><value>GoldSrcOps top 10 players</value></data>
-  <data name="LeaderboardBefore" xml:space="preserve"><value>These are the saved standings you see with</value></data>
-  <data name="LeaderboardAfter" xml:space="preserve"><value>in game. Players with more kills come first. Fewer deaths break a tie.</value></data>
-  <data name="PlayOnServer" xml:space="preserve"><value>Play on the server</value></data>
+  <data name="TopTen" xml:space="preserve"><value>Top 10 players</value></data>
+  <data name="LeaderboardBefore" xml:space="preserve"><value>Type /topall in chat to see this leaderboard.</value></data>
+  <data name="LeaderboardAfter" xml:space="preserve"><value>More kills put you higher on the list. Fewer deaths break a tie.</value></data>
+  <data name="PlayOnServer" xml:space="preserve"><value>Play</value></data>
   <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
-  <data name="RefreshHint" xml:space="preserve"><value>Select "Refresh" to load a new snapshot.</value></data>
-  <data name="SavedResults" xml:space="preserve"><value>Saved results</value></data>
-  <data name="SnapshotTime" xml:space="preserve"><value>Leaderboard snapshot:</value></data>
-  <data name="StaleNotice" xml:space="preserve"><value>This is the last available snapshot. A fresh leaderboard is not yet confirmed; in-game results may have changed.</value></data>
-  <data name="TableCaption" xml:space="preserve"><value>The ten best saved results</value></data>
-  <data name="Place" xml:space="preserve"><value>Place</value></data>
+  <data name="SavedResults" xml:space="preserve"><value>Player standings</value></data>
+  <data name="StaleNotice" xml:space="preserve"><value>These standings may be out of date. In-game results may have changed.</value></data>
+  <data name="TableCaption" xml:space="preserve"><value>Top players by kills</value></data>
+  <data name="Place" xml:space="preserve"><value>Position</value></data>
   <data name="Player" xml:space="preserve"><value>Player</value></data>
   <data name="Rank" xml:space="preserve"><value>Rank</value></data>
   <data name="Kills" xml:space="preserve"><value>Kills</value></data>
   <data name="Deaths" xml:space="preserve"><value>Deaths</value></data>
   <data name="KillsShort" xml:space="preserve"><value>K</value></data>
   <data name="DeathsShort" xml:space="preserve"><value>D</value></data>
-  <data name="EmptyLeaderboard" xml:space="preserve"><value>No results on the leaderboard yet.</value></data>
-  <data name="EmptyLeaderboardDetail" xml:space="preserve"><value>Join the server and start playing. Saved kills and deaths appear after your first matches.</value></data>
-  <data name="LeaderboardUnavailable" xml:space="preserve"><value>Could not load the leaderboard.</value></data>
-  <data name="LeaderboardUnavailableDetail" xml:space="preserve"><value>Try refreshing the page later. Visit "Play" for connection details and essential commands.</value></data>
-  <data name="LeaderboardFootnoteBefore" xml:space="preserve"><value>Names come from the saved profile at connection time. Results update about once a minute. Automatic refresh requires JavaScript and a visible tab. Check your personal progress with</value></data>
-  <data name="InGame" xml:space="preserve"><value>in the game.</value></data>
+  <data name="EmptyLeaderboard" xml:space="preserve"><value>No players on the leaderboard yet.</value></data>
+  <data name="EmptyLeaderboardDetail" xml:space="preserve"><value>Play a round. The best saved scores will appear here.</value></data>
+  <data name="LeaderboardUnavailable" xml:space="preserve"><value>Leaderboard temporarily unavailable</value></data>
+  <data name="LeaderboardUnavailableDetail" xml:space="preserve"><value>Try refreshing the leaderboard later. You can still go to the Play page.</value></data>
+  <data name="LeaderboardFootnoteBefore" xml:space="preserve"><value>Names come from saved profiles when players connect. Results update about once a minute.</value></data>
+  <data name="InGame" xml:space="preserve"><value>Type /profile in chat to see your own stats.</value></data>
   <data name="Fresh" xml:space="preserve"><value>Fresh snapshot</value></data>
-  <data name="Stale" xml:space="preserve"><value>Stale snapshot</value></data>
+  <data name="Stale" xml:space="preserve"><value>Out of date</value></data>
   <data name="Unavailable" xml:space="preserve"><value>Leaderboard temporarily unavailable</value></data>
   <data name="Recruit" xml:space="preserve"><value>Recruit</value></data>
   <data name="Fighter" xml:space="preserve"><value>Fighter</value></data>
@@ -121,144 +104,144 @@
   <data name="Elite" xml:space="preserve"><value>Elite</value></data>
   <data name="Legend" xml:space="preserve"><value>Legend</value></data>
   <data name="NoData" xml:space="preserve"><value>No data</value></data>
-  <data name="ExpiredCheck" xml:space="preserve"><value>This check has expired. Refresh the status before connecting.</value></data>
+  <data name="ExpiredCheck" xml:space="preserve"><value>These details are out of date. Refresh the status.</value></data>
   <data name="RefreshingStatus" xml:space="preserve"><value>Refreshing status...</value></data>
-  <data name="StatusDone" xml:space="preserve"><value>Check complete.</value></data>
-  <data name="StatusFailureWarning" xml:space="preserve"><value>Could not refresh the status. The last check no longer confirms current availability.</value></data>
-  <data name="StatusFailure" xml:space="preserve"><value>Could not refresh the status. We will try again in a minute; you can also refresh manually.</value></data>
-  <data name="RefreshPaused" xml:space="preserve"><value>Automatic refresh is paused while the tab is hidden.</value></data>
-  <data name="RefreshActive" xml:space="preserve"><value>Automatically refreshing every minute while the tab is visible.</value></data>
-  <data name="ExpiredLeaderboard" xml:space="preserve"><value>Could not load the leaderboard. Try refreshing later.</value></data>
+  <data name="StatusDone" xml:space="preserve"><value>Status refreshed.</value></data>
+  <data name="StatusFailureWarning" xml:space="preserve"><value>Couldn't refresh the status. Details may have changed.</value></data>
+  <data name="StatusFailure" xml:space="preserve"><value>Couldn't refresh the status. Try again later or wait for the next update.</value></data>
+  <data name="RefreshPaused" xml:space="preserve"><value>Updates pause while this tab is hidden.</value></data>
+  <data name="RefreshActive" xml:space="preserve"><value>Updates every minute while this tab is visible.</value></data>
+  <data name="ExpiredLeaderboard" xml:space="preserve"><value>These standings are too old to show. Try refreshing later.</value></data>
   <data name="RefreshingLeaderboard" xml:space="preserve"><value>Refreshing leaderboard...</value></data>
-  <data name="LeaderboardDone" xml:space="preserve"><value>Check complete. Fresh snapshot received.</value></data>
-  <data name="LeaderboardDoneStale" xml:space="preserve"><value>Check complete. A fresh snapshot is not yet available.</value></data>
-  <data name="LeaderboardFailure" xml:space="preserve"><value>Could not refresh the leaderboard. We will try again in a minute; you can also refresh manually.</value></data>
+  <data name="LeaderboardDone" xml:space="preserve"><value>Leaderboard refreshed.</value></data>
+  <data name="LeaderboardDoneStale" xml:space="preserve"><value>No newer results are available.</value></data>
+  <data name="LeaderboardFailure" xml:space="preserve"><value>Couldn't refresh the leaderboard. Try again later.</value></data>
   <data name="Language" xml:space="preserve"><value>Page language</value></data>
   <data name="PlayNav" xml:space="preserve"><value>Play</value></data>
   <data name="TopNav" xml:space="preserve"><value>Top 10</value></data>
   <data name="StatusTitle" xml:space="preserve"><value>GoldSrcOps CS 1.6 server - players, map and fast respawns</value></data>
   <data name="StatusDescription" xml:space="preserve"><value>Check the current map and player count on GoldSrcOps. Join a public CS 1.6 server on Steam with up to 32 players, fast respawns and persistent ranks.</value></data>
-  <data name="FleetEyebrow" xml:space="preserve"><value>Public CS 1.6 server</value></data>
-  <data name="StatusLede" xml:space="preserve"><value>Team up with friends or play against them. Get back into the fight quickly after each death and keep your rank across maps.</value></data>
-  <data name="LoadingStatus" xml:space="preserve"><value>Loading current status</value></data>
-  <data name="LoadingStatusDetail" xml:space="preserve"><value>Reading the latest monitoring observations.</value></data>
-  <data name="StatusUnavailable" xml:space="preserve"><value>Status unavailable</value></data>
-  <data name="StatusUnavailableHeading" xml:space="preserve"><value>Monitoring data could not be reached</value></data>
-  <data name="StatusUnavailableDetail" xml:space="preserve"><value>Please try again shortly. No last-known state is shown as current data.</value></data>
-  <data name="LastObservation" xml:space="preserve"><value>Last observation</value></data>
-  <data name="NotAvailable" xml:space="preserve"><value>Not available</value></data>
-  <data name="CurrentSnapshot" xml:space="preserve"><value>Current snapshot</value></data>
-  <data name="MonitoredFleet" xml:space="preserve"><value>Monitored fleet</value></data>
-  <data name="Monitored" xml:space="preserve"><value>Monitored</value></data>
-  <data name="EnabledServers" xml:space="preserve"><value>enabled servers</value></data>
-  <data name="StatusOnline" xml:space="preserve"><value>Online</value></data>
-  <data name="RespondingNormally" xml:space="preserve"><value>responding normally</value></data>
-  <data name="Attention" xml:space="preserve"><value>Attention</value></data>
-  <data name="OfflineOrUnknown" xml:space="preserve"><value>offline or awaiting data</value></data>
+  <data name="FleetEyebrow" xml:space="preserve"><value>Counter-Strike 1.6 server</value></data>
+  <data name="StatusLede" xml:space="preserve"><value>Team rounds with fast respawns. Team up with friends or play against them.</value></data>
+  <data name="StatusUnavailable" xml:space="preserve"><value>Overview unavailable</value></data>
+  <data name="StatusUnavailableHeading" xml:space="preserve"><value>Couldn't load the server overview.</value></data>
+  <data name="StatusUnavailableDetail" xml:space="preserve"><value>Try reloading the page later.</value></data>
+  <data name="Monitored" xml:space="preserve"><value>Servers monitored</value></data>
+  <data name="StatusOnline" xml:space="preserve"><value>Responding</value></data>
+  <data name="Attention" xml:space="preserve"><value>Need attention</value></data>
   <data name="OpenIncidents" xml:space="preserve"><value>Open incidents</value></data>
-  <data name="ActiveAvailabilityEvents" xml:space="preserve"><value>active availability events</value></data>
-  <data name="PublicServer" xml:space="preserve"><value>Public CS 1.6 server</value></data>
-  <data name="Observed" xml:space="preserve"><value>Observed</value></data>
-  <data name="ConnectionCommand" xml:space="preserve"><value>Connection command</value></data>
-  <data name="ConnectWithSteam" xml:space="preserve"><value>Connect with Steam</value></data>
-  <data name="RecordedProbes" xml:space="preserve"><value>Recorded game-server probes</value></data>
-  <data name="HistoryTitle" xml:space="preserve"><value>A2S reachability history</value></data>
-  <data name="HistoryWindow" xml:space="preserve"><value>A2S history window</value></data>
+  <data name="Observed" xml:space="preserve"><value>Checked</value></data>
+  <data name="ConnectionCommand" xml:space="preserve"><value>Console command</value></data>
+  <data name="HistoryTitle" xml:space="preserve"><value>Availability history</value></data>
+  <data name="HistoryWindow" xml:space="preserve"><value>Availability period</value></data>
   <data name="Hours24" xml:space="preserve"><value>24 hours</value></data>
   <data name="Days7" xml:space="preserve"><value>7 days</value></data>
-  <data name="HistoryUnavailable" xml:space="preserve"><value>A2S history unavailable</value></data>
-  <data name="HistoryUnavailableDetail" xml:space="preserve"><value>Current fleet status may still be available above.</value></data>
-  <data name="ObservedReachability" xml:space="preserve"><value>Observed reachability</value></data>
-  <data name="ObservationCoverage" xml:space="preserve"><value>Observation coverage</value></data>
+  <data name="HistoryUnavailable" xml:space="preserve"><value>History temporarily unavailable</value></data>
+  <data name="HistoryUnavailableDetail" xml:space="preserve"><value>Try loading the history later.</value></data>
+  <data name="ObservedReachability" xml:space="preserve"><value>Successful checks</value></data>
+  <data name="ObservationCoverage" xml:space="preserve"><value>Intervals with data</value></data>
   <data name="ChartLegend" xml:space="preserve"><value>Chart legend</value></data>
-  <data name="AllProbesReached" xml:space="preserve"><value>All observed probes reached</value></data>
-  <data name="MixedResults" xml:space="preserve"><value>Mixed results</value></data>
-  <data name="NoProbeReached" xml:space="preserve"><value>No observed probe reached</value></data>
-  <data name="NoObservations" xml:space="preserve"><value>No observations</value></data>
-  <data name="ReportScopeTitle" xml:space="preserve"><value>What this page reports</value></data>
-  <data name="Operational" xml:space="preserve"><value>Operational</value></data>
-  <data name="Degraded" xml:space="preserve"><value>Degraded</value></data>
+  <data name="AllProbesReached" xml:space="preserve"><value>All checks passed</value></data>
+  <data name="MixedResults" xml:space="preserve"><value>Some checks passed</value></data>
+  <data name="NoProbeReached" xml:space="preserve"><value>No checks passed</value></data>
+  <data name="NoObservations" xml:space="preserve"><value>No data</value></data>
+  <data name="ReportScopeTitle" xml:space="preserve"><value>How to read this chart</value></data>
   <data name="StatusUnknown" xml:space="preserve"><value>Status unknown</value></data>
-  <data name="OperationalHeading" xml:space="preserve"><value>All monitored servers are online</value></data>
-  <data name="DegradedHeading" xml:space="preserve"><value>Some servers require attention</value></data>
-  <data name="UnknownHeading" xml:space="preserve"><value>Monitoring is waiting for observations</value></data>
-  <data name="OperationalDetail" xml:space="preserve"><value>The latest monitoring snapshot reports normal availability.</value></data>
-  <data name="DegradedDetail" xml:space="preserve"><value>At least one server is offline, unobserved, or has an open incident.</value></data>
-  <data name="StatusUnknownDetail" xml:space="preserve"><value>No complete observation is available for the enabled fleet yet.</value></data>
-  <data name="NoFleetData" xml:space="preserve"><value>No fleet data available.</value></data>
-  <data name="SixHourBuckets" xml:space="preserve"><value>Six-hour buckets</value></data>
-  <data name="HourlyBuckets" xml:space="preserve"><value>Hourly buckets</value></data>
-  <data name="HistoryChartUnavailable" xml:space="preserve"><value>A2S reachability history is unavailable.</value></data>
-  <data name="StatusOffline" xml:space="preserve"><value>Offline</value></data>
-  <data name="PlayGuideLink" xml:space="preserve"><value>How to start: mode and commands</value></data>
-  <data name="Coverage" xml:space="preserve"><value>{0} of {1} buckets</value></data>
-  <data name="FleetSummary" xml:space="preserve"><value>{0} of {1} monitored servers online.</value></data>
-  <data name="HistoryChart" xml:space="preserve"><value>A2S reachability from {0} to {1}; {2} of {3} buckets contain observations.</value></data>
-  <data name="BucketPercent" xml:space="preserve"><value>{0} percent reachable</value></data>
-  <data name="BucketLabel" xml:space="preserve"><value>Bucket starting {0}: {1}.</value></data>
-  <data name="ReportScope" xml:space="preserve"><value>This public view shows aggregate fleet status, recorded A2S probe outcomes, and one explicitly advertised public connection endpoint. Missing buckets are unknown and excluded from the observed percentage. A2S history is not API uptime and does not activate or prove an SLO. The advertised game endpoint is configured separately from private inventory; provider identifiers, command history, credentials, and administrative data remain private.</value></data>
+  <data name="OperationalHeading" xml:space="preserve"><value>All monitored servers are responding</value></data>
+  <data name="DegradedHeading" xml:space="preserve"><value>Availability issues detected</value></data>
+  <data name="SixHourBuckets" xml:space="preserve"><value>6-hour intervals</value></data>
+  <data name="HourlyBuckets" xml:space="preserve"><value>Hourly intervals</value></data>
+  <data name="HistoryChartUnavailable" xml:space="preserve"><value>No availability chart data.</value></data>
+  <data name="Coverage" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="HistoryChart" xml:space="preserve"><value>Availability from {0} to {1}. Data covers {2} of {3} intervals.</value></data>
+  <data name="BucketPercent" xml:space="preserve"><value>{0}% of checks passed</value></data>
+  <data name="BucketLabel" xml:space="preserve"><value>From {0}. {1}.</value></data>
+  <data name="ReportScope" xml:space="preserve"><value>This chart shows how often game servers responded to A2S queries. We exclude periods with no data. It doesn't measure website or API uptime.</value></data>
   <data name="HomeLabel" xml:space="preserve"><value>GoldSrcOps home</value></data>
   <data name="PrimaryNavigation" xml:space="preserve"><value>Primary navigation</value></data>
-  <data name="StatusNav" xml:space="preserve"><value>Status</value></data>
+  <data name="StatusNav" xml:space="preserve"><value>Server</value></data>
   <data name="SignIn" xml:space="preserve"><value>Staff sign-in</value></data>
   <data name="SignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="SignedIn" xml:space="preserve"><value>Signed in</value></data>
-  <data name="PublicStatus" xml:space="preserve"><value>Public status</value></data>
-  <data name="FleetFooter" xml:space="preserve"><value>GoldSrc fleet monitoring</value></data>
-  <data name="UtcFooter" xml:space="preserve"><value>All times shown in UTC</value></data>
-  <data name="LastSnapshot" xml:space="preserve"><value>Last snapshot</value></data>
-  <data name="SnapshotUnconfirmed" xml:space="preserve"><value>Current status is unconfirmed</value></data>
-  <data name="SnapshotUnconfirmedDetail" xml:space="preserve"><value>The last snapshot does not confirm current availability. Refresh the page or check again.</value></data>
-  <data name="SnapshotWarning" xml:space="preserve"><value>Data is stale or unconfirmed. The last known snapshot is shown.</value></data>
+  <data name="PublicStatus" xml:space="preserve"><value>Server status</value></data>
+  <data name="FleetFooter" xml:space="preserve"><value>CS 1.6 server</value></data>
+  <data name="UtcFooter" xml:space="preserve"><value>All times are in UTC</value></data>
+  <data name="SnapshotUnconfirmed" xml:space="preserve"><value>Status unknown</value></data>
+  <data name="SnapshotUnconfirmedDetail" xml:space="preserve"><value>Refresh the status to check availability.</value></data>
+  <data name="SnapshotWarning" xml:space="preserve"><value>These are the last known results. They may be out of date.</value></data>
   <data name="SkipToContent" xml:space="preserve"><value>Skip to content</value></data>
   <data name="ConnectionHelpTitle" xml:space="preserve"><value>Trouble connecting?</value></data>
-  <data name="ConnectionHelpIntro" xml:space="preserve"><value>Choose the situation that matches yours. These instructions also work without automatic copying.</value></data>
-  <data name="SteamHelpTitle" xml:space="preserve"><value>Steam did not open the game</value></data>
-  <data name="SteamHelpDetail" xml:space="preserve"><value>Copy the entire line starting with connect and start CS 1.6 manually. In the game, press the ~ key below Esc or your assigned console key. Paste the command and press Enter. If no command is shown, check the status again later.</value></data>
-  <data name="BackToConnection" xml:space="preserve"><value>Back to the connection command</value></data>
-  <data name="CopyHelpTitle" xml:space="preserve"><value>The command was not copied</value></data>
-  <data name="CopyHelpDetail" xml:space="preserve"><value>Select the entire connection command, including connect and the address. Copy it using the browser menu or Ctrl+C, then paste it into the CS 1.6 console. On a phone, use a long press and text selection.</value></data>
-  <data name="StatusHelpTitle" xml:space="preserve"><value>The server status is unclear</value></data>
-  <data name="OfflineHelpDetail" xml:space="preserve"><value>"Server is not responding" means the last check received no response. Refresh the check or try connecting later.</value></data>
-  <data name="UnknownHelpDetail" xml:space="preserve"><value>"Current status is unconfirmed" means observations are missing or outdated. It does not prove the server is down. If a connection command is available, you can try joining.</value></data>
-  <data name="MissingHelpDetail" xml:space="preserve"><value>If the connection panel is unavailable and no command is shown, the site cannot provide connection details yet. Return to the check button and try refreshing later.</value></data>
-  <data name="BackToCheck" xml:space="preserve"><value>Back to the status check button</value></data>
-  <data name="JoinedHelpTitle" xml:space="preserve"><value>Connected. What next?</value></data>
-  <data name="JoinedHelpBefore" xml:space="preserve"><value>Type</value></data>
-  <data name="JoinedHelpAfter" xml:space="preserve"><value> in the game chat to open the main menu. The first steps explain how to choose a team and weapons, and view your profile.</value></data>
-  <data name="RankThresholds" xml:space="preserve"><value>Rank thresholds</value></data>
-  <data name="SavedEnemyKills" xml:space="preserve"><value>Enemy kills, at least</value></data>
-  <data name="RankThresholdsDetail" xml:space="preserve"><value>Ranks use saved enemy kills across sessions, not just the current map. Deaths do not lower your rank. Legend is the highest rank.</value></data>
-  <data name="RankVsPosition" xml:space="preserve"><value>Why do players with the same rank place differently? Your rank grows with your total kills. Your position also depends on other players' scores. Deaths can break a tie without lowering your rank.</value></data>
-  <data name="RankGuideLink" xml:space="preserve"><value>All ranks and unlock requirements</value></data>
-  <data name="KillsToFighter" xml:space="preserve"><value>To Fighter: {0}</value></data>
-  <data name="KillsToVeteran" xml:space="preserve"><value>To Veteran: {0}</value></data>
-  <data name="KillsToElite" xml:space="preserve"><value>To Elite: {0}</value></data>
-  <data name="KillsToLegend" xml:space="preserve"><value>To Legend: {0}</value></data>
+  <data name="SteamHelpTitle" xml:space="preserve"><value>Steam won't launch the game</value></data>
+  <data name="SteamHelpDetail" xml:space="preserve"><value>Copy the full connect command. Start CS 1.6 and open the console with the ~ key below Esc or your assigned console key. Paste the command and press Enter.</value></data>
+  <data name="BackToConnection" xml:space="preserve"><value>Back to the command</value></data>
+  <data name="CopyHelpTitle" xml:space="preserve"><value>I can't copy the command</value></data>
+  <data name="CopyHelpDetail" xml:space="preserve"><value>Select the full line, including connect and the address. Press Ctrl+C or choose Copy. On a phone, touch and hold the line to select it.</value></data>
+  <data name="StatusHelpTitle" xml:space="preserve"><value>The server isn't responding or its status is unknown</value></data>
+  <data name="OfflineHelpDetail" xml:space="preserve"><value>If the server didn't respond to the last check, try joining later.</value></data>
+  <data name="UnknownHelpDetail" xml:space="preserve"><value>An unknown status means there's no recent check. If you can see the address, you can still try to join.</value></data>
+  <data name="MissingHelpDetail" xml:space="preserve"><value>If the command is missing, refresh the status later.</value></data>
+  <data name="BackToCheck" xml:space="preserve"><value>Back to the status check</value></data>
+  <data name="RankThresholds" xml:space="preserve"><value>How to earn each rank</value></data>
+  <data name="SavedEnemyKills" xml:space="preserve"><value>Enemy kills needed</value></data>
+  <data name="RankThresholdsDetail" xml:space="preserve"><value>Saved enemy kills count across all maps. Deaths don't lower your rank. Legend is the highest rank.</value></data>
+  <data name="RankGuideLink" xml:space="preserve"><value>How to rank up</value></data>
+  <data name="KillsToFighter" xml:space="preserve"><value>{0} to Fighter</value></data>
+  <data name="KillsToVeteran" xml:space="preserve"><value>{0} to Veteran</value></data>
+  <data name="KillsToElite" xml:space="preserve"><value>{0} to Elite</value></data>
+  <data name="KillsToLegend" xml:space="preserve"><value>{0} to Legend</value></data>
   <data name="HighestRank" xml:space="preserve"><value>Highest rank</value></data>
-  <data name="RankProgressHint" xml:space="preserve"><value>Below each rank: kills needed for the next rank, based on this snapshot.</value></data>
+  <data name="RankProgressHint" xml:space="preserve"><value>The number below each rank shows how many more kills the player needs to rank up.</value></data>
   <data name="SearchTitle" xml:space="preserve"><value>Find a player</value></data>
-  <data name="SearchHint" xml:space="preserve"><value>Exact search matches the full nickname and letter case. Partial search needs at least 3 characters and ignores case for Latin A-Z and Russian letters. Other characters are literal.</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Enter the full nickname, matching uppercase and lowercase letters.</value></data>
   <data name="SearchName" xml:space="preserve"><value>Player nickname</value></data>
   <data name="SearchSubmit" xml:space="preserve"><value>Search</value></data>
-  <data name="SearchPrivacy" xml:space="preserve"><value>Search runs only when you submit the form. The nickname is not added to the page address.</value></data>
-  <data name="SearchEmpty" xml:space="preserve"><value>No matches. Check the case and last saved nickname. Players with no kills or deaths are excluded.</value></data>
-  <data name="SearchFound" xml:space="preserve"><value>Records found: {0}.</value></data>
-  <data name="SearchBusy" xml:space="preserve"><value>Search is busy. Try again manually in {0} seconds.</value></data>
-  <data name="SearchReady" xml:space="preserve"><value>You can search again. Select "Search" or press Enter.</value></data>
-  <data name="SearchInvalid" xml:space="preserve"><value>Enter a nickname of 1 to 31 UTF-8 bytes, without control characters or SteamID. Non-ASCII names may reach the limit before 31 characters.</value></data>
-  <data name="SearchUnavailable" xml:space="preserve"><value>Search is temporarily unavailable. Try again later.</value></data>
-  <data name="SearchSnapshot" xml:space="preserve"><value>Results captured:</value></data>
+  <data name="SearchPrivacy" xml:space="preserve"><value>Search starts when you submit the form. The nickname stays out of the page URL.</value></data>
+  <data name="SearchEmpty" xml:space="preserve"><value>No match. Check the spelling and case of the last saved nickname.</value></data>
+  <data name="SearchFound" xml:space="preserve"><value>Showing {0} matches.</value></data>
+  <data name="SearchBusy" xml:space="preserve"><value>Search is busy. Try again in {0}s.</value></data>
+  <data name="SearchReady" xml:space="preserve"><value>Ready to search again. Select Search or press Enter.</value></data>
+  <data name="SearchInvalid" xml:space="preserve"><value>Enter a nickname of 1 to 31 UTF-8 bytes, without control characters or a Steam ID. Some letters take more than one byte.</value></data>
+  <data name="SearchUnavailable" xml:space="preserve"><value>Search is unavailable. Try again later.</value></data>
+  <data name="SearchSnapshot" xml:space="preserve"><value>Results as of</value></data>
   <data name="SearchResults" xml:space="preserve"><value>Search results</value></data>
-  <data name="SearchMore" xml:space="preserve"><value>Showing the first 10 records. There are more matches.</value></data>
-  <data name="SearchDuplicates" xml:space="preserve"><value>Nicknames are not unique: identical records may belong to different players. Result order is not a global ranking position.</value></data>
-  <data name="SearchMode" xml:space="preserve"><value>Search mode</value></data>
+  <data name="SearchMore" xml:space="preserve"><value>There are more matches. Only the first 10 are shown.</value></data>
+  <data name="SearchDuplicates" xml:space="preserve"><value>Different players can use the same nickname. The list number isn't a leaderboard position.</value></data>
+  <data name="SearchMode" xml:space="preserve"><value>Match</value></data>
   <data name="SearchExact" xml:space="preserve"><value>Exact nickname</value></data>
-  <data name="SearchContains" xml:space="preserve"><value>Part of nickname</value></data>
-  <data name="SearchEmptyContains" xml:space="preserve"><value>No matches. Check part of the last saved nickname. Players with no kills or deaths are excluded.</value></data>
-  <data name="SearchInvalidContains" xml:space="preserve"><value>Enter at least 3 characters and at most 31 UTF-8 bytes, without control characters or SteamID. For a short nickname, select exact search.</value></data>
-  <data name="SearchMoreContains" xml:space="preserve"><value>Showing the first 10 records. There are more matches: narrow your search.</value></data>
-  <data name="SearchTryContains" xml:space="preserve"><value>Search by part of nickname</value></data>
-  <data name="DemoLabel" xml:space="preserve"><value>Test session</value></data>
-  <data name="DemoAlt" xml:space="preserve"><value>View through the arch on de_dust2 with the player’s rank and score in the corner.</value></data>
+  <data name="SearchContains" xml:space="preserve"><value>Part of a nickname</value></data>
+  <data name="SearchEmptyContains" xml:space="preserve"><value>No matches. Try a different part of the last saved nickname.</value></data>
+  <data name="SearchInvalidContains" xml:space="preserve"><value>Use at least 3 characters and no more than 31 UTF-8 bytes. Leave out control characters and Steam IDs. For shorter names, choose Exact nickname.</value></data>
+  <data name="SearchMoreContains" xml:space="preserve"><value>Showing the first 10 matches. Type more of the nickname to narrow the search.</value></data>
+  <data name="SearchTryContains" xml:space="preserve"><value>Search for part of the nickname</value></data>
+  <data name="DemoLabel" xml:space="preserve"><value>Gameplay preview</value></data>
+  <data name="DemoAlt" xml:space="preserve"><value>First-person view through an arch on de_dust2.</value></data>
+  <data name="HomeIdentity" xml:space="preserve"><value>GoldSrcOps</value></data>
+  <data name="ViewStatusDetails" xml:space="preserve"><value>Server checks and history</value></data>
+  <data name="HistoryScope" xml:space="preserve"><value>The overview covers all monitored servers. The game server has its own status.</value></data>
+  <data name="AvailabilityTable" xml:space="preserve"><value>Chart data by interval</value></data>
+  <data name="ServerRespondingUnknownCount" xml:space="preserve"><value>Open slots are unknown.</value></data>
+  <data name="PeopleUnknown" xml:space="preserve"><value>Player breakdown unavailable</value></data>
+  <data name="ServerJustChecked" xml:space="preserve"><value>Just checked</value></data>
+  <data name="ServerMinutes" xml:space="preserve"><value>Checked {0} min ago</value></data>
+  <data name="OnlyOneSlot" xml:space="preserve"><value>One spot left.</value></data>
+  <data name="PlayObjective" xml:space="preserve"><value>Play the objective</value></data>
+  <data name="ObjectiveDetail" xml:space="preserve"><value>As a T, plant the bomb and defend it until it goes off. As a CT, stop the plant or defuse the bomb.</value></data>
+  <data name="OfficeObjective" xml:space="preserve"><value>On Office, rescue the hostages as a CT or stop the rescue as a T.</value></data>
+  <data name="AllMapsObjective" xml:space="preserve"><value>On bomb maps, the Ts try to blow up site A or B and the CTs defend both sites. On Office, the CTs rescue hostages and the Ts try to stop them.</value></data>
+  <data name="ModeHint" xml:space="preserve"><value>If the round is still in play, you'll respawn quickly.</value></data>
+  <data name="RankingJustUpdated" xml:space="preserve"><value>Just updated</value></data>
+  <data name="RankingSeconds" xml:space="preserve"><value>Updated {0}s ago</value></data>
+  <data name="RankingMinutes" xml:space="preserve"><value>Updated {0} min ago</value></data>
+  <data name="CompactKey" xml:space="preserve"><value>K = kills, D = deaths</value></data>
+  <data name="RankShort" xml:space="preserve"><value>Kills raise your rank. Deaths can break a tie without lowering your rank.</value></data>
+  <data name="PartialHint" xml:space="preserve"><value>Enter at least 3 characters. Case doesn't matter for A-Z or Russian letters. Other characters must match exactly.</value></data>
+  <data name="SearchEligibility" xml:space="preserve"><value>Players appear in search once they have a saved kill or death.</value></data>
+  <data name="SearchFoundOne" xml:space="preserve"><value>Showing {0} match.</value></data>
+  <data name="SearchFoundFew" xml:space="preserve"><value>Showing {0} matches.</value></data>
+  <data name="ShortPartial" xml:space="preserve"><value>Enter at least 3 characters or switch to Exact nickname.</value></data>
+  <data name="LongNickname" xml:space="preserve"><value>This nickname exceeds 31 UTF-8 bytes. Try searching for part of it.</value></data>
+  <data name="LongPartial" xml:space="preserve"><value>Shorten your search to 31 UTF-8 bytes or less.</value></data>
+  <data name="SearchRules" xml:space="preserve"><value>Search limits</value></data>
+  <data name="SearchRulesDetail" xml:space="preserve"><value>Use 1 to 31 UTF-8 bytes. Control characters and STEAM_ are not allowed. Partial searches need at least 3 characters.</value></data>
+  <data name="CloseSearch" xml:space="preserve"><value>Close search</value></data>
 </root>

@@ -4,116 +4,99 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="PlayTitle" xml:space="preserve"><value>Как играть в CS 1.6 с друзьями через Steam | GoldSrcOps</value></data>
   <data name="PlayDescription" xml:space="preserve"><value>Зови друзей на публичный сервер GoldSrcOps. Проверь свободные места, отправь ссылку и подключись через Steam или консоль CS 1.6. Свой сервер не нужен.</value></data>
-  <data name="PlayHeading" xml:space="preserve"><value>Как играть в CS&#160;1.6 с друзьями</value></data>
-  <data name="GroupHeading" xml:space="preserve"><value>Как попасть на один сервер</value></data>
-  <data name="GroupShare" xml:space="preserve"><value>Проверь, хватит ли мест. Нажми "Скопировать ссылку" под кнопкой Steam или скопируй ссылку для приглашения вручную. Отправь ее в общий чат вместе со временем игры.</value></data>
-  <data name="GroupJoin" xml:space="preserve"><value>В назначенное время открой ссылку на своем ПК с установленной CS 1.6 и нажми "Подключиться через Steam". Если игра не открылась, запусти ее вручную и вставь команду connect со страницы в консоль игры.</value></data>
-  <data name="GroupNote" xml:space="preserve"><value>Сервер открыт для всех. Ссылка не бронирует места для вашей компании.</value></data>
-  <data name="InviteFriend" xml:space="preserve"><value>Пока пусто. Позови друга.</value></data>
-  <data name="OpenOnPc" xml:space="preserve"><value>Открой эту страницу на ПК со Steam.</value></data>
+  <data name="PlayHeading" xml:space="preserve"><value>CS&#160;1.6 с друзьями</value></data>
+  <data name="GroupHeading" xml:space="preserve"><value>Как сыграть вместе</value></data>
+  <data name="GroupShare" xml:space="preserve"><value>Отправь друзьям ссылку на эту страницу и договорись о времени игры.</value></data>
+  <data name="GroupJoin" xml:space="preserve"><value>На ПК со Steam и CS 1.6 открой ссылку и нажми "Подключиться через Steam".</value></data>
+  <data name="GroupNote" xml:space="preserve"><value>Сервер открыт для всех. Ссылка не бронирует места.</value></data>
+  <data name="InviteFriend" xml:space="preserve"><value>Пригласить друзей</value></data>
+  <data name="OpenOnPc" xml:space="preserve"><value>Играй на ПК со Steam и CS 1.6.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Скопировать ссылку</value></data>
   <data name="ShareLink" xml:space="preserve"><value>Поделиться</value></data>
-  <data name="ShareUnavailable" xml:space="preserve"><value>Не удалось открыть меню отправки. Скопируй ссылку и отправь ее в чат.</value></data>
+  <data name="ShareUnavailable" xml:space="preserve"><value>Меню не открылось. Скопируй ссылку и отправь ее друзьям.</value></data>
   <data name="InviteManual" xml:space="preserve"><value>Ссылка для приглашения</value></data>
-  <data name="InviteCopied" xml:space="preserve"><value>Ссылка на страницу игры скопирована.</value></data>
-  <data name="InviteFallback" xml:space="preserve"><value>Скопируй ссылку вручную.</value></data>
-  <data name="FullServer" xml:space="preserve"><value>Все места заняты. Проверь статус позже.</value></data>
-  <data name="HomePlay" xml:space="preserve"><value>Как подключиться к серверу</value></data>
-  <data name="PlayLede" xml:space="preserve"><value>Пригласи друзей по ссылке.</value></data>
-  <data name="IntroBefore" xml:space="preserve"><value>После подключения выбери сторону. Введи</value></data>
-  <data name="IntroAfter" xml:space="preserve"><value>в чате, чтобы открыть меню.</value></data>
-  <data name="HowToStart" xml:space="preserve"><value>Как начать игру</value></data>
-  <data name="JoinServer" xml:space="preserve"><value>Подключение к серверу</value></data>
+  <data name="InviteCopied" xml:space="preserve"><value>Ссылка скопирована.</value></data>
+  <data name="InviteFallback" xml:space="preserve"><value>Выдели ссылку и скопируй ее вручную.</value></data>
+  <data name="FullServer" xml:space="preserve"><value>Все места заняты. Проверь позже.</value></data>
+  <data name="HomePlay" xml:space="preserve"><value>Как подключиться</value></data>
+  <data name="PlayLede" xml:space="preserve"><value>Свой сервер не нужен.</value></data>
+  <data name="HowToStart" xml:space="preserve"><value>Что делать в игре</value></data>
   <data name="RefreshStatus" xml:space="preserve"><value>Обновить статус</value></data>
-  <data name="RefreshStatusHint" xml:space="preserve"><value>Для обновления статуса нажми "Обновить статус".</value></data>
-  <data name="CheckingServer" xml:space="preserve"><value>Проверяем состояние сервера...</value></data>
-  <data name="JoinUnavailable" xml:space="preserve"><value>Подключение пока недоступно</value></data>
-  <data name="JoinUnavailableDetail" xml:space="preserve"><value>Не удалось получить адрес для подключения. Попробуй обновить страницу позже.</value></data>
-  <data name="GeneralStatus" xml:space="preserve"><value>Проверить общий статус</value></data>
+  <data name="CheckingServer" xml:space="preserve"><value>Проверяем сервер...</value></data>
+  <data name="JoinUnavailable" xml:space="preserve"><value>Адрес сервера недоступен</value></data>
+  <data name="JoinUnavailableDetail" xml:space="preserve"><value>Попробуй обновить статус позже.</value></data>
   <data name="Map" xml:space="preserve"><value>Карта</value></data>
-  <data name="OccupiedSlots" xml:space="preserve"><value>Занято мест</value></data>
-  <data name="HumanPlayers" xml:space="preserve"><value>Люди</value></data>
+  <data name="OccupiedSlots" xml:space="preserve"><value>Занято</value></data>
+  <data name="HumanPlayers" xml:space="preserve"><value>Игроки</value></data>
   <data name="Bots" xml:space="preserve"><value>Боты</value></data>
   <data name="FreeSlots" xml:space="preserve"><value>Свободно</value></data>
-  <data name="Players" xml:space="preserve"><value>Игроки</value></data>
-  <data name="LastCheck" xml:space="preserve"><value>Последняя проверка:</value></data>
-  <data name="NoObservation" xml:space="preserve"><value>данных пока нет</value></data>
-  <data name="Age" xml:space="preserve"><value>Возраст: {0} сек.</value></data>
-  <data name="UnconfirmedWarning" xml:space="preserve"><value>Свежая проверка пока не подтверждена. Карта и онлайн могут измениться.</value></data>
+  <data name="NoObservation" xml:space="preserve"><value>Время проверки неизвестно</value></data>
+  <data name="Age" xml:space="preserve"><value>Проверено {0} сек. назад</value></data>
   <data name="JoinSteam" xml:space="preserve"><value>Подключиться через Steam</value></data>
   <data name="TryJoin" xml:space="preserve"><value>Попробовать подключиться</value></data>
-  <data name="ConsoleHint" xml:space="preserve"><value>Или введи в консоли CS 1.6:</value></data>
-  <data name="CopySuccess" xml:space="preserve"><value>Команда подключения скопирована.</value></data>
-  <data name="CopyFailure" xml:space="preserve"><value>Не удалось скопировать. Выдели команду и скопируй вручную.</value></data>
+  <data name="ConsoleHint" xml:space="preserve"><value>Или введи в консоли CS 1.6</value></data>
+  <data name="CopySuccess" xml:space="preserve"><value>Команда скопирована.</value></data>
+  <data name="CopyFailure" xml:space="preserve"><value>Выдели всю команду и скопируй ее вручную.</value></data>
   <data name="CopyCommand" xml:space="preserve"><value>Скопировать команду</value></data>
-  <data name="FirstConnection" xml:space="preserve"><value>Первое подключение</value></data>
-  <data name="ThreeSteps" xml:space="preserve"><value>Три шага до первого боя</value></data>
-  <data name="ChooseTeam" xml:space="preserve"><value>Подключись и выбери команду</value></data>
-  <data name="ChooseTeamDetail" xml:space="preserve"><value>После входа выбери сторону. Если есть места, можешь играть в одной команде с друзьями или против них.</value></data>
-  <data name="ChooseWeapons" xml:space="preserve"><value>Выбери свое оружие</value></data>
-  <data name="Write" xml:space="preserve"><value>Напиши</value></data>
-  <data name="WeaponsAfter" xml:space="preserve"><value>в чате. MP5, AK-47 или M4A1 и выбранный пистолет выдаются при следующем возрождении.</value></data>
-  <data name="FollowProgress" xml:space="preserve"><value>Следи за своим прогрессом</value></data>
-  <data name="Open" xml:space="preserve"><value>Открой</value></data>
-  <data name="ProfileAfter" xml:space="preserve"><value>: статистика, звание, место в рейтинге и рекорд серии собраны на одном экране.</value></data>
-  <data name="ProgressBetween" xml:space="preserve"><value>Прогресс между играми</value></data>
-  <data name="NextRank" xml:space="preserve"><value>Твой следующий ранг</value></data>
-  <data name="RankGuide" xml:space="preserve"><value>Убийства противников повышают ранг. В профиле видно, сколько осталось до следующего ранга.</value></data>
-  <data name="RankFairness" xml:space="preserve"><value>Ранг не дает боевых преимуществ. Общий рейтинг учитывает сохраненные результаты, включая игроков, которые сейчас не на сервере.</value></data>
-  <data name="ReturnProgress" xml:space="preserve"><value>Вернись к своему прогрессу</value></data>
-  <data name="SavedIdentity" xml:space="preserve"><value>При подтвержденной Steam-идентичности статистика, рекорд серии, язык и выбранные настройки сохраняются после выхода и смены карты.</value></data>
-  <data name="SettingsBefore" xml:space="preserve"><value>Если сохранение недоступно, игра продолжается. В</value></data>
-  <data name="SettingsAfter" xml:space="preserve"><value>можно проверить, какие настройки сохранены. Текущая серия начинается заново после выхода или смены карты.</value></data>
-  <data name="Handy" xml:space="preserve"><value>Всегда под рукой</value></data>
-  <data name="ChatCommands" xml:space="preserve"><value>Команды в игровом чате</value></data>
-  <data name="CommandsHint" xml:space="preserve"><value>Введи команду в обычном или командном чате. Меню и личные результаты видишь только ты.</value></data>
-  <data name="MenuCommand" xml:space="preserve"><value>Главное меню: оружие, профиль, статистика, карты и настройки.</value></data>
-  <data name="RulesCommand" xml:space="preserve"><value>Правила сервера, возрождение и защита после появления.</value></data>
-  <data name="GunsCommand" xml:space="preserve"><value>Основное оружие и пистолет для следующего возрождения.</value></data>
-  <data name="ProfileCommand" xml:space="preserve"><value>Твои сохраненные результаты, ранг, место в рейтинге и серии.</value></data>
-  <data name="SettingsCommand" xml:space="preserve"><value>Язык RU/EN, выбор оружия, HUD и статус сохранения настроек.</value></data>
-  <data name="MapsCommand" xml:space="preserve"><value>Меню голосования за карту. Смена зависит от голосов игроков.</value></data>
-  <data name="TimeLeftCommand" xml:space="preserve"><value>Сколько времени осталось до смены карты, если задан лимит.</value></data>
-  <data name="HelpCommand" xml:space="preserve"><value>Краткая справка, включая статистику, рейтинг и время до смены карты.</value></data>
-  <data name="ViewTop" xml:space="preserve"><value>Посмотреть топ-10 игроков</value></data>
-  <data name="StartWith" xml:space="preserve"><value>Начни с</value></data>
-  <data name="PlayFootnote" xml:space="preserve"><value>. Доступность сервера показывается по последней проверке; статус обновляется раз в минуту с JavaScript в видимой вкладке. Без JavaScript используй "Обновить статус".</value></data>
+  <data name="ThreeSteps" xml:space="preserve"><value>Что делать в игре</value></data>
+  <data name="ChooseTeam" xml:space="preserve"><value>Выбери команду</value></data>
+  <data name="ChooseTeamDetail" xml:space="preserve"><value>Выбери T или CT. Чтобы сыграть против друга, зайди за другую команду.</value></data>
+  <data name="ChooseWeapons" xml:space="preserve"><value>Хочешь сменить оружие?</value></data>
+  <data name="Write" xml:space="preserve"><value>Введи /guns в чате и выбери основное оружие и пистолет.</value></data>
+  <data name="WeaponsAfter" xml:space="preserve"><value>Ты получишь их при следующем возрождении.</value></data>
+  <data name="FollowProgress" xml:space="preserve"><value>Твои результаты</value></data>
+  <data name="Open" xml:space="preserve"><value>Введи /profile в чате.</value></data>
+  <data name="ProfileAfter" xml:space="preserve"><value>В профиле видны ранг, место в рейтинге и лучшая серия убийств.</value></data>
+  <data name="NextRank" xml:space="preserve"><value>Ранги и прогресс</value></data>
+  <data name="RankFairness" xml:space="preserve"><value>Ранг не дает преимуществ в бою. В рейтинге остаются и те, кто вышел из игры.</value></data>
+  <data name="ReturnProgress" xml:space="preserve"><value>Что сохраняется</value></data>
+  <data name="SavedIdentity" xml:space="preserve"><value>Если сервер подтвердил твой аккаунт Steam, статистика, лучшая серия, язык и настройки сохраняются после выхода и смены карты.</value></data>
+  <data name="SettingsBefore" xml:space="preserve"><value>Проверь в /settings, какие настройки сохранились. Если сохранение недоступно, можно продолжать играть.</value></data>
+  <data name="SettingsAfter" xml:space="preserve"><value>После выхода или смены карты текущая серия начинается заново.</value></data>
+  <data name="ChatCommands" xml:space="preserve"><value>Команды чата</value></data>
+  <data name="CommandsHint" xml:space="preserve"><value>Вводи команды в общий или командный чат. Меню и личные результаты видишь только ты.</value></data>
+  <data name="MenuCommand" xml:space="preserve"><value>Главное меню.</value></data>
+  <data name="RulesCommand" xml:space="preserve"><value>Правила, возрождение и защита после появления.</value></data>
+  <data name="GunsCommand" xml:space="preserve"><value>Основное оружие и пистолет на следующее возрождение.</value></data>
+  <data name="ProfileCommand" xml:space="preserve"><value>Статистика, ранг, место и серии убийств.</value></data>
+  <data name="SettingsCommand" xml:space="preserve"><value>Язык, оружие, HUD и сохранение настроек.</value></data>
+  <data name="MapsCommand" xml:space="preserve"><value>Голосование за следующую карту.</value></data>
+  <data name="TimeLeftCommand" xml:space="preserve"><value>Время до смены карты, если задан лимит.</value></data>
+  <data name="HelpCommand" xml:space="preserve"><value>Краткая справка по командам.</value></data>
+  <data name="ViewTop" xml:space="preserve"><value>Смотреть топ-10</value></data>
+  <data name="PlayFootnote" xml:space="preserve"><value>Статус обновляется раз в минуту, пока вкладка открыта на экране. Его можно обновить вручную.</value></data>
   <data name="Online" xml:space="preserve"><value>Сервер отвечает</value></data>
   <data name="Offline" xml:space="preserve"><value>Сервер не отвечает</value></data>
-  <data name="Unknown" xml:space="preserve"><value>Свежий статус не подтвержден</value></data>
-  <data name="OnlineDetail" xml:space="preserve"><value>Карта и число игроков показаны по последней проверке.</value></data>
-  <data name="OfflineDetail" xml:space="preserve"><value>Последняя проверка не получила ответ. Сохрани команду и попробуй подключиться позже.</value></data>
-  <data name="UnknownDetail" xml:space="preserve"><value>Свежих данных пока нет. Подключение можно попробовать, но доступность сервера не подтверждена.</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Статус неизвестен</value></data>
+  <data name="OfflineDetail" xml:space="preserve"><value>Сохрани команду и попробуй подключиться позже.</value></data>
+  <data name="UnknownDetail" xml:space="preserve"><value>Обнови статус или попробуй подключиться через Steam.</value></data>
   <data name="NoDataYet" xml:space="preserve"><value>Данных пока нет</value></data>
   <data name="NoFreshData" xml:space="preserve"><value>Нет свежих данных</value></data>
   <data name="LeaderboardTitle" xml:space="preserve"><value>Рейтинг игроков CS 1.6 - топ-10 GoldSrcOps</value></data>
   <data name="LeaderboardDescription" xml:space="preserve"><value>Посмотри топ-10 игроков GoldSrcOps по убийствам, сравни ранги и узнай, как определяется место при равном счете. В игре этот рейтинг открывает /topall.</value></data>
-  <data name="PlayerRanking" xml:space="preserve"><value>Рейтинг игроков</value></data>
-  <data name="TopTen" xml:space="preserve"><value>Топ-10 игроков GoldSrcOps</value></data>
-  <data name="LeaderboardBefore" xml:space="preserve"><value>Здесь те же сохраненные результаты, что и по команде</value></data>
-  <data name="LeaderboardAfter" xml:space="preserve"><value>на сервере. Выше тот, у кого больше убийств. При равенстве выше игрок с меньшим числом смертей.</value></data>
-  <data name="PlayOnServer" xml:space="preserve"><value>Играть на сервере</value></data>
+  <data name="TopTen" xml:space="preserve"><value>Топ-10 игроков</value></data>
+  <data name="LeaderboardBefore" xml:space="preserve"><value>Введи /topall в игровом чате, чтобы открыть этот рейтинг.</value></data>
+  <data name="LeaderboardAfter" xml:space="preserve"><value>Больше убийств - выше место. При равенстве выше игрок с меньшим числом смертей.</value></data>
+  <data name="PlayOnServer" xml:space="preserve"><value>Играть</value></data>
   <data name="Refresh" xml:space="preserve"><value>Обновить</value></data>
-  <data name="RefreshHint" xml:space="preserve"><value>Для нового снимка нажми "Обновить".</value></data>
-  <data name="SavedResults" xml:space="preserve"><value>Сохраненные результаты</value></data>
-  <data name="SnapshotTime" xml:space="preserve"><value>Снимок рейтинга:</value></data>
-  <data name="StaleNotice" xml:space="preserve"><value>Это последний доступный снимок. Свежий рейтинг пока не подтвержден; результаты в игре могли измениться.</value></data>
-  <data name="TableCaption" xml:space="preserve"><value>Десять лучших сохраненных результатов</value></data>
+  <data name="SavedResults" xml:space="preserve"><value>Результаты игроков</value></data>
+  <data name="StaleNotice" xml:space="preserve"><value>Данные устарели. Результаты в игре могли измениться.</value></data>
+  <data name="TableCaption" xml:space="preserve"><value>Лучшие игроки по числу убийств</value></data>
   <data name="Place" xml:space="preserve"><value>Место</value></data>
   <data name="Player" xml:space="preserve"><value>Игрок</value></data>
   <data name="Rank" xml:space="preserve"><value>Ранг</value></data>
   <data name="Kills" xml:space="preserve"><value>Убийства</value></data>
   <data name="Deaths" xml:space="preserve"><value>Смерти</value></data>
-  <data name="KillsShort" xml:space="preserve"><value>Уб.</value></data>
-  <data name="DeathsShort" xml:space="preserve"><value>См.</value></data>
-  <data name="EmptyLeaderboard" xml:space="preserve"><value>В рейтинге пока нет результатов.</value></data>
-  <data name="EmptyLeaderboardDetail" xml:space="preserve"><value>Подключись к серверу и начни игру. Сохраненные убийства и смерти появляются в рейтинге после первых боев.</value></data>
-  <data name="LeaderboardUnavailable" xml:space="preserve"><value>Не удалось получить рейтинг.</value></data>
-  <data name="LeaderboardUnavailableDetail" xml:space="preserve"><value>Попробуй обновить страницу позже. Подключение и команды для начала игры доступны на странице "Играть".</value></data>
-  <data name="LeaderboardFootnoteBefore" xml:space="preserve"><value>Ники берутся из сохраненного профиля при подключении. Результаты обновляются примерно раз в минуту. Автообновление работает с JavaScript в видимой вкладке. Личный прогресс смотри через</value></data>
-  <data name="InGame" xml:space="preserve"><value>в игре.</value></data>
+  <data name="KillsShort" xml:space="preserve"><value>У</value></data>
+  <data name="DeathsShort" xml:space="preserve"><value>С</value></data>
+  <data name="EmptyLeaderboard" xml:space="preserve"><value>В рейтинге пока нет игроков.</value></data>
+  <data name="EmptyLeaderboardDetail" xml:space="preserve"><value>Сыграй первый раунд. Здесь появятся лучшие сохраненные результаты.</value></data>
+  <data name="LeaderboardUnavailable" xml:space="preserve"><value>Рейтинг временно недоступен</value></data>
+  <data name="LeaderboardUnavailableDetail" xml:space="preserve"><value>Попробуй обновить рейтинг позже. К игре можно перейти уже сейчас.</value></data>
+  <data name="LeaderboardFootnoteBefore" xml:space="preserve"><value>Ник берется из профиля при подключении. Результаты обновляются примерно раз в минуту.</value></data>
+  <data name="InGame" xml:space="preserve"><value>Твои результаты в игре доступны по команде /profile.</value></data>
   <data name="Fresh" xml:space="preserve"><value>Свежий снимок</value></data>
-  <data name="Stale" xml:space="preserve"><value>Устаревший снимок</value></data>
+  <data name="Stale" xml:space="preserve"><value>Данные устарели</value></data>
   <data name="Unavailable" xml:space="preserve"><value>Рейтинг временно недоступен</value></data>
   <data name="Recruit" xml:space="preserve"><value>Новичок</value></data>
   <data name="Fighter" xml:space="preserve"><value>Боец</value></data>
@@ -121,144 +104,144 @@
   <data name="Elite" xml:space="preserve"><value>Элита</value></data>
   <data name="Legend" xml:space="preserve"><value>Легенда</value></data>
   <data name="NoData" xml:space="preserve"><value>Данных нет</value></data>
-  <data name="ExpiredCheck" xml:space="preserve"><value>Проверка устарела. Обнови статус перед подключением.</value></data>
+  <data name="ExpiredCheck" xml:space="preserve"><value>Данные устарели. Обнови статус.</value></data>
   <data name="RefreshingStatus" xml:space="preserve"><value>Обновляем статус...</value></data>
-  <data name="StatusDone" xml:space="preserve"><value>Проверка завершена.</value></data>
-  <data name="StatusFailureWarning" xml:space="preserve"><value>Не удалось обновить статус. Последняя проверка больше не подтверждает текущую доступность.</value></data>
-  <data name="StatusFailure" xml:space="preserve"><value>Не удалось обновить статус. Повторим через минуту; можно обновить вручную.</value></data>
-  <data name="RefreshPaused" xml:space="preserve"><value>Автообновление приостановлено, пока вкладка скрыта.</value></data>
-  <data name="RefreshActive" xml:space="preserve"><value>Автообновление раз в минуту, пока вкладка видима.</value></data>
-  <data name="ExpiredLeaderboard" xml:space="preserve"><value>Не удалось получить рейтинг. Попробуй обновить позже.</value></data>
+  <data name="StatusDone" xml:space="preserve"><value>Статус обновлен.</value></data>
+  <data name="StatusFailureWarning" xml:space="preserve"><value>Не удалось обновить статус. Данные могли измениться.</value></data>
+  <data name="StatusFailure" xml:space="preserve"><value>Не удалось обновить статус. Повтори позже или дождись следующего обновления.</value></data>
+  <data name="RefreshPaused" xml:space="preserve"><value>Пока вкладка скрыта, обновления приостановлены.</value></data>
+  <data name="RefreshActive" xml:space="preserve"><value>Обновление раз в минуту, пока вкладка видна.</value></data>
+  <data name="ExpiredLeaderboard" xml:space="preserve"><value>Рейтинг устарел. Попробуй обновить его позже.</value></data>
   <data name="RefreshingLeaderboard" xml:space="preserve"><value>Обновляем рейтинг...</value></data>
-  <data name="LeaderboardDone" xml:space="preserve"><value>Проверка завершена. Свежий снимок получен.</value></data>
-  <data name="LeaderboardDoneStale" xml:space="preserve"><value>Проверка завершена. Свежий снимок пока недоступен.</value></data>
-  <data name="LeaderboardFailure" xml:space="preserve"><value>Не удалось обновить рейтинг. Повторим через минуту; можно обновить вручную.</value></data>
+  <data name="LeaderboardDone" xml:space="preserve"><value>Рейтинг обновлен.</value></data>
+  <data name="LeaderboardDoneStale" xml:space="preserve"><value>Более свежих результатов пока нет.</value></data>
+  <data name="LeaderboardFailure" xml:space="preserve"><value>Не удалось обновить рейтинг. Повтори позже.</value></data>
   <data name="Language" xml:space="preserve"><value>Язык страницы</value></data>
   <data name="PlayNav" xml:space="preserve"><value>Играть</value></data>
   <data name="TopNav" xml:space="preserve"><value>Топ-10</value></data>
   <data name="StatusTitle" xml:space="preserve"><value>Сервер CS 1.6 GoldSrcOps - онлайн, карта и быстрый респавн</value></data>
   <data name="StatusDescription" xml:space="preserve"><value>Проверь, какая карта на GoldSrcOps и сколько игроков на сервере. До 32 игроков, быстрый респавн и ранги. Подключайся к CS 1.6 через Steam.</value></data>
-  <data name="FleetEyebrow" xml:space="preserve"><value>Публичный сервер CS 1.6</value></data>
-  <data name="StatusLede" xml:space="preserve"><value>Играй с друзьями или против них. После гибели ты быстро возвращаешься в бой. Твой ранг сохраняется при смене карты.</value></data>
-  <data name="LoadingStatus" xml:space="preserve"><value>Загружаем текущий статус</value></data>
-  <data name="LoadingStatusDetail" xml:space="preserve"><value>Получаем последние результаты мониторинга.</value></data>
-  <data name="StatusUnavailable" xml:space="preserve"><value>Статус недоступен</value></data>
-  <data name="StatusUnavailableHeading" xml:space="preserve"><value>Не удалось получить данные мониторинга</value></data>
-  <data name="StatusUnavailableDetail" xml:space="preserve"><value>Попробуй позже. Предыдущие результаты не выдаются за текущие данные.</value></data>
-  <data name="LastObservation" xml:space="preserve"><value>Последняя проверка</value></data>
-  <data name="NotAvailable" xml:space="preserve"><value>Нет данных</value></data>
-  <data name="CurrentSnapshot" xml:space="preserve"><value>Текущий снимок</value></data>
-  <data name="MonitoredFleet" xml:space="preserve"><value>Серверы под наблюдением</value></data>
-  <data name="Monitored" xml:space="preserve"><value>Под наблюдением</value></data>
-  <data name="EnabledServers" xml:space="preserve"><value>включенных серверов</value></data>
-  <data name="StatusOnline" xml:space="preserve"><value>Доступен</value></data>
-  <data name="RespondingNormally" xml:space="preserve"><value>отвечают на запросы</value></data>
+  <data name="FleetEyebrow" xml:space="preserve"><value>Сервер Counter-Strike 1.6</value></data>
+  <data name="StatusLede" xml:space="preserve"><value>Командные раунды с быстрым возрождением. Играй с друзьями или против них.</value></data>
+  <data name="StatusUnavailable" xml:space="preserve"><value>Сводка недоступна</value></data>
+  <data name="StatusUnavailableHeading" xml:space="preserve"><value>Не удалось загрузить сводку по серверам.</value></data>
+  <data name="StatusUnavailableDetail" xml:space="preserve"><value>Попробуй обновить страницу позже.</value></data>
+  <data name="Monitored" xml:space="preserve"><value>Всего серверов</value></data>
+  <data name="StatusOnline" xml:space="preserve"><value>Отвечают</value></data>
   <data name="Attention" xml:space="preserve"><value>Требуют внимания</value></data>
-  <data name="OfflineOrUnknown" xml:space="preserve"><value>недоступны или ожидают данных</value></data>
   <data name="OpenIncidents" xml:space="preserve"><value>Открытые инциденты</value></data>
-  <data name="ActiveAvailabilityEvents" xml:space="preserve"><value>события доступности</value></data>
-  <data name="PublicServer" xml:space="preserve"><value>Публичный сервер CS 1.6</value></data>
   <data name="Observed" xml:space="preserve"><value>Проверено</value></data>
-  <data name="ConnectionCommand" xml:space="preserve"><value>Команда подключения</value></data>
-  <data name="ConnectWithSteam" xml:space="preserve"><value>Подключиться через Steam</value></data>
-  <data name="RecordedProbes" xml:space="preserve"><value>Результаты проверок сервера</value></data>
-  <data name="HistoryTitle" xml:space="preserve"><value>История доступности по A2S</value></data>
-  <data name="HistoryWindow" xml:space="preserve"><value>Период истории A2S</value></data>
+  <data name="ConnectionCommand" xml:space="preserve"><value>Команда для консоли</value></data>
+  <data name="HistoryTitle" xml:space="preserve"><value>История доступности</value></data>
+  <data name="HistoryWindow" xml:space="preserve"><value>Период проверки доступности</value></data>
   <data name="Hours24" xml:space="preserve"><value>24 часа</value></data>
   <data name="Days7" xml:space="preserve"><value>7 дней</value></data>
-  <data name="HistoryUnavailable" xml:space="preserve"><value>История A2S недоступна</value></data>
-  <data name="HistoryUnavailableDetail" xml:space="preserve"><value>Текущий статус серверов может быть доступен выше.</value></data>
-  <data name="ObservedReachability" xml:space="preserve"><value>Доступность по проверкам</value></data>
-  <data name="ObservationCoverage" xml:space="preserve"><value>Полнота наблюдений</value></data>
+  <data name="HistoryUnavailable" xml:space="preserve"><value>История временно недоступна</value></data>
+  <data name="HistoryUnavailableDetail" xml:space="preserve"><value>Попробуй открыть историю позже.</value></data>
+  <data name="ObservedReachability" xml:space="preserve"><value>Успешные проверки</value></data>
+  <data name="ObservationCoverage" xml:space="preserve"><value>Интервалы с данными</value></data>
   <data name="ChartLegend" xml:space="preserve"><value>Обозначения графика</value></data>
   <data name="AllProbesReached" xml:space="preserve"><value>Все проверки успешны</value></data>
-  <data name="MixedResults" xml:space="preserve"><value>Смешанные результаты</value></data>
-  <data name="NoProbeReached" xml:space="preserve"><value>Ни одной успешной проверки</value></data>
-  <data name="NoObservations" xml:space="preserve"><value>Нет наблюдений</value></data>
-  <data name="ReportScopeTitle" xml:space="preserve"><value>Что показывает эта страница</value></data>
-  <data name="Operational" xml:space="preserve"><value>Все в порядке</value></data>
-  <data name="Degraded" xml:space="preserve"><value>Есть проблемы</value></data>
+  <data name="MixedResults" xml:space="preserve"><value>Часть проверок успешна</value></data>
+  <data name="NoProbeReached" xml:space="preserve"><value>Нет успешных проверок</value></data>
+  <data name="NoObservations" xml:space="preserve"><value>Нет данных</value></data>
+  <data name="ReportScopeTitle" xml:space="preserve"><value>Как читать график</value></data>
   <data name="StatusUnknown" xml:space="preserve"><value>Статус неизвестен</value></data>
-  <data name="OperationalHeading" xml:space="preserve"><value>Все серверы под наблюдением доступны</value></data>
-  <data name="DegradedHeading" xml:space="preserve"><value>Некоторые серверы требуют внимания</value></data>
-  <data name="UnknownHeading" xml:space="preserve"><value>Мониторинг ожидает результатов проверок</value></data>
-  <data name="OperationalDetail" xml:space="preserve"><value>Последние проверки подтверждают доступность серверов.</value></data>
-  <data name="DegradedDetail" xml:space="preserve"><value>Хотя бы один сервер недоступен, еще не проверен или имеет открытый инцидент.</value></data>
-  <data name="StatusUnknownDetail" xml:space="preserve"><value>Полных результатов проверок включенных серверов пока нет.</value></data>
-  <data name="NoFleetData" xml:space="preserve"><value>Нет данных о серверах.</value></data>
-  <data name="SixHourBuckets" xml:space="preserve"><value>Интервалы по 6 часов</value></data>
-  <data name="HourlyBuckets" xml:space="preserve"><value>Часовые интервалы</value></data>
-  <data name="HistoryChartUnavailable" xml:space="preserve"><value>История доступности по A2S недоступна.</value></data>
-  <data name="StatusOffline" xml:space="preserve"><value>Недоступен</value></data>
-  <data name="PlayGuideLink" xml:space="preserve"><value>Как начать игру: режим и команды</value></data>
-  <data name="Coverage" xml:space="preserve"><value>Интервалов с данными: {0} из {1}</value></data>
-  <data name="FleetSummary" xml:space="preserve"><value>Доступно серверов: {0} из {1}.</value></data>
-  <data name="HistoryChart" xml:space="preserve"><value>Доступность по A2S с {0} по {1}; интервалы с данными: {2} из {3}.</value></data>
-  <data name="BucketPercent" xml:space="preserve"><value>Успешных проверок: {0}%</value></data>
-  <data name="BucketLabel" xml:space="preserve"><value>Интервал с {0}: {1}.</value></data>
-  <data name="ReportScope" xml:space="preserve"><value>Здесь показаны общий статус серверов, результаты проверок A2S и один публичный адрес подключения. Интервалы без наблюдений считаются неизвестными и не входят в расчет доступности. История A2S не отражает время работы API и не подтверждает SLO. Публичный игровой адрес задается отдельно от внутреннего списка серверов. Идентификаторы провайдера, история команд, учетные данные и служебная информация остаются закрытыми.</value></data>
+  <data name="OperationalHeading" xml:space="preserve"><value>Все проверяемые серверы отвечают</value></data>
+  <data name="DegradedHeading" xml:space="preserve"><value>Есть проблемы с доступностью</value></data>
+  <data name="SixHourBuckets" xml:space="preserve"><value>По 6 часов</value></data>
+  <data name="HourlyBuckets" xml:space="preserve"><value>По часам</value></data>
+  <data name="HistoryChartUnavailable" xml:space="preserve"><value>Нет данных для графика доступности.</value></data>
+  <data name="Coverage" xml:space="preserve"><value>{0} из {1}</value></data>
+  <data name="HistoryChart" xml:space="preserve"><value>Доступность с {0} по {1}. Данные есть для {2} из {3} интервалов.</value></data>
+  <data name="BucketPercent" xml:space="preserve"><value>Доля успешных проверок {0}%</value></data>
+  <data name="BucketLabel" xml:space="preserve"><value>С {0}. {1}.</value></data>
+  <data name="ReportScope" xml:space="preserve"><value>График показывает, как часто игровые серверы отвечали на запросы A2S. Промежутки без данных пропускаем. По графику нельзя судить о работе сайта или API.</value></data>
   <data name="HomeLabel" xml:space="preserve"><value>Главная GoldSrcOps</value></data>
   <data name="PrimaryNavigation" xml:space="preserve"><value>Основная навигация</value></data>
-  <data name="StatusNav" xml:space="preserve"><value>Статус</value></data>
+  <data name="StatusNav" xml:space="preserve"><value>Сервер</value></data>
   <data name="SignIn" xml:space="preserve"><value>Вход для персонала</value></data>
   <data name="SignOut" xml:space="preserve"><value>Выйти</value></data>
   <data name="SignedIn" xml:space="preserve"><value>Вход выполнен</value></data>
-  <data name="PublicStatus" xml:space="preserve"><value>Публичный статус</value></data>
-  <data name="FleetFooter" xml:space="preserve"><value>Мониторинг серверов GoldSrc</value></data>
+  <data name="PublicStatus" xml:space="preserve"><value>Статус серверов</value></data>
+  <data name="FleetFooter" xml:space="preserve"><value>Сервер CS 1.6</value></data>
   <data name="UtcFooter" xml:space="preserve"><value>Время указано в UTC</value></data>
-  <data name="LastSnapshot" xml:space="preserve"><value>Последний снимок</value></data>
-  <data name="SnapshotUnconfirmed" xml:space="preserve"><value>Свежий статус не подтвержден</value></data>
-  <data name="SnapshotUnconfirmedDetail" xml:space="preserve"><value>Последний снимок не подтверждает текущую доступность. Обновите страницу или повторите проверку.</value></data>
-  <data name="SnapshotWarning" xml:space="preserve"><value>Данные устарели или не подтверждены. Показан последний известный снимок.</value></data>
+  <data name="SnapshotUnconfirmed" xml:space="preserve"><value>Статус неизвестен</value></data>
+  <data name="SnapshotUnconfirmedDetail" xml:space="preserve"><value>Обнови статус, чтобы проверить доступность.</value></data>
+  <data name="SnapshotWarning" xml:space="preserve"><value>Данные устарели. Показаны последние известные результаты.</value></data>
   <data name="SkipToContent" xml:space="preserve"><value>Перейти к содержимому</value></data>
   <data name="ConnectionHelpTitle" xml:space="preserve"><value>Не получается подключиться?</value></data>
-  <data name="ConnectionHelpIntro" xml:space="preserve"><value>Выбери подходящую ситуацию. Инструкции доступны и без автоматического копирования.</value></data>
-  <data name="SteamHelpTitle" xml:space="preserve"><value>Steam не открыл игру</value></data>
-  <data name="SteamHelpDetail" xml:space="preserve"><value>Скопируй всю строку с connect и запусти CS 1.6 вручную. В игре нажми клавишу ~ под Esc или свою клавишу консоли. Вставь команду и нажми Enter. Если команды нет, проверь статус позже.</value></data>
+  <data name="SteamHelpTitle" xml:space="preserve"><value>Steam не запускает игру</value></data>
+  <data name="SteamHelpDetail" xml:space="preserve"><value>Скопируй всю команду connect. Запусти CS 1.6 и открой консоль клавишей ~ под Esc или назначенной клавишей. Вставь команду и нажми Enter.</value></data>
   <data name="BackToConnection" xml:space="preserve"><value>К команде подключения</value></data>
-  <data name="CopyHelpTitle" xml:space="preserve"><value>Команда не скопировалась</value></data>
-  <data name="CopyHelpDetail" xml:space="preserve"><value>Выдели всю строку команды подключения, включая connect и адрес. Скопируй ее через меню браузера или Ctrl+C, затем вставь в консоль CS 1.6. На телефоне используй долгое нажатие и выделение текста.</value></data>
-  <data name="StatusHelpTitle" xml:space="preserve"><value>Статус сервера неясен</value></data>
-  <data name="OfflineHelpDetail" xml:space="preserve"><value>"Сервер не отвечает" означает, что последняя проверка не получила ответ. Попробуй обновить проверку или подключиться позже.</value></data>
-  <data name="UnknownHelpDetail" xml:space="preserve"><value>"Свежий статус не подтвержден" означает, что данных нет или они устарели. Это не доказывает, что сервер выключен. Если команда подключения доступна, можно попробовать войти.</value></data>
-  <data name="MissingHelpDetail" xml:space="preserve"><value>Если блок подключения недоступен и команды нет, сайт пока не может показать данные подключения. Вернись к кнопке проверки и попробуй обновить их позже.</value></data>
-  <data name="BackToCheck" xml:space="preserve"><value>К кнопке проверки статуса</value></data>
-  <data name="JoinedHelpTitle" xml:space="preserve"><value>Подключился. Что дальше?</value></data>
-  <data name="JoinedHelpBefore" xml:space="preserve"><value>Напиши в игровом чате</value></data>
-  <data name="JoinedHelpAfter" xml:space="preserve"><value> - откроется главное меню. Первые шаги помогут выбрать команду, оружие и посмотреть профиль.</value></data>
-  <data name="RankThresholds" xml:space="preserve"><value>Пороги рангов</value></data>
-  <data name="SavedEnemyKills" xml:space="preserve"><value>Убийств противников, от</value></data>
-  <data name="RankThresholdsDetail" xml:space="preserve"><value>Учитываются сохраненные убийства противников за все подключения, а не только текущая карта. Смерти не уменьшают ранг. Легенда - высший ранг.</value></data>
-  <data name="RankVsPosition" xml:space="preserve"><value>Почему ранг одинаковый, а места разные? Ранг растет по мере накопления убийств. Место зависит еще и от результатов соперников. Смерти могут повлиять на место при равенстве убийств, но не снижают ранг.</value></data>
-  <data name="RankGuideLink" xml:space="preserve"><value>Все ранги и условия перехода</value></data>
-  <data name="KillsToFighter" xml:space="preserve"><value>До Бойца: {0}</value></data>
-  <data name="KillsToVeteran" xml:space="preserve"><value>До Ветерана: {0}</value></data>
-  <data name="KillsToElite" xml:space="preserve"><value>До Элиты: {0}</value></data>
-  <data name="KillsToLegend" xml:space="preserve"><value>До Легенды: {0}</value></data>
+  <data name="CopyHelpTitle" xml:space="preserve"><value>Не получается скопировать команду</value></data>
+  <data name="CopyHelpDetail" xml:space="preserve"><value>Выдели всю строку от connect до конца адреса. Нажми Ctrl+C или выбери "Копировать" в меню. На телефоне нажми на строку и удерживай.</value></data>
+  <data name="StatusHelpTitle" xml:space="preserve"><value>Сервер недоступен или статус неизвестен</value></data>
+  <data name="OfflineHelpDetail" xml:space="preserve"><value>Если сервер не ответил на проверку, попробуй подключиться позже.</value></data>
+  <data name="UnknownHelpDetail" xml:space="preserve"><value>Если статус неизвестен, свежих данных нет. Когда адрес виден, можно попробовать подключиться.</value></data>
+  <data name="MissingHelpDetail" xml:space="preserve"><value>Если команды нет, обнови статус позже.</value></data>
+  <data name="BackToCheck" xml:space="preserve"><value>К проверке статуса</value></data>
+  <data name="RankThresholds" xml:space="preserve"><value>Как получить ранг</value></data>
+  <data name="SavedEnemyKills" xml:space="preserve"><value>Минимум убийств противников</value></data>
+  <data name="RankThresholdsDetail" xml:space="preserve"><value>Учитываются сохраненные убийства противников на всех картах. Смерти не снижают ранг. Высший ранг - Легенда.</value></data>
+  <data name="RankGuideLink" xml:space="preserve"><value>Как получить следующий ранг</value></data>
+  <data name="KillsToFighter" xml:space="preserve"><value>До Бойца осталось {0}</value></data>
+  <data name="KillsToVeteran" xml:space="preserve"><value>До Ветерана осталось {0}</value></data>
+  <data name="KillsToElite" xml:space="preserve"><value>До Элиты осталось {0}</value></data>
+  <data name="KillsToLegend" xml:space="preserve"><value>До Легенды осталось {0}</value></data>
   <data name="HighestRank" xml:space="preserve"><value>Высший ранг</value></data>
-  <data name="RankProgressHint" xml:space="preserve"><value>Под рангом указано, сколько убийств осталось до следующего, по данным этого снимка.</value></data>
+  <data name="RankProgressHint" xml:space="preserve"><value>Под рангом видно, сколько убийств осталось до следующего.</value></data>
   <data name="SearchTitle" xml:space="preserve"><value>Найти игрока</value></data>
-  <data name="SearchHint" xml:space="preserve"><value>Точный поиск учитывает регистр полного ника. Поиск по части ника: от 3 символов, без учета регистра латинских A-Z и русских букв. Остальные символы сравниваются буквально.</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Введи ник целиком, с учетом регистра.</value></data>
   <data name="SearchName" xml:space="preserve"><value>Ник игрока</value></data>
   <data name="SearchSubmit" xml:space="preserve"><value>Найти</value></data>
-  <data name="SearchPrivacy" xml:space="preserve"><value>Поиск выполняется только после отправки формы. Ник не добавляется в адрес страницы.</value></data>
-  <data name="SearchEmpty" xml:space="preserve"><value>Совпадений нет. Проверьте регистр и последний сохраненный ник. Игроки без убийств и смертей не включены.</value></data>
-  <data name="SearchFound" xml:space="preserve"><value>Найдено записей: {0}.</value></data>
-  <data name="SearchBusy" xml:space="preserve"><value>Поиск занят. Повторите вручную через {0} сек.</value></data>
-  <data name="SearchReady" xml:space="preserve"><value>Можно повторить поиск. Нажмите "Найти" или Enter.</value></data>
-  <data name="SearchInvalid" xml:space="preserve"><value>Введите ник длиной от 1 до 31 байта UTF-8 без управляющих символов и SteamID. Для кириллицы предел короче 31 символа.</value></data>
-  <data name="SearchUnavailable" xml:space="preserve"><value>Поиск временно недоступен. Повторите позже.</value></data>
-  <data name="SearchSnapshot" xml:space="preserve"><value>Снимок результатов:</value></data>
+  <data name="SearchPrivacy" xml:space="preserve"><value>Поиск начнется после отправки формы. Ник не попадет в адрес страницы.</value></data>
+  <data name="SearchEmpty" xml:space="preserve"><value>Ник не найден. Проверь написание и регистр последнего сохраненного ника.</value></data>
+  <data name="SearchFound" xml:space="preserve"><value>Показано {0} совпадений.</value></data>
+  <data name="SearchBusy" xml:space="preserve"><value>Поиск занят. Повтори через {0} сек.</value></data>
+  <data name="SearchReady" xml:space="preserve"><value>Можно искать снова. Нажми "Найти" или Enter.</value></data>
+  <data name="SearchInvalid" xml:space="preserve"><value>Введи ник без управляющих символов и SteamID. Допустимая длина - от 1 до 31 байта UTF-8. Русская буква занимает 2 байта.</value></data>
+  <data name="SearchUnavailable" xml:space="preserve"><value>Поиск недоступен. Попробуй позже.</value></data>
+  <data name="SearchSnapshot" xml:space="preserve"><value>Данные на</value></data>
   <data name="SearchResults" xml:space="preserve"><value>Результаты поиска</value></data>
-  <data name="SearchMore" xml:space="preserve"><value>Показаны первые 10 записей. Совпадений больше.</value></data>
-  <data name="SearchDuplicates" xml:space="preserve"><value>Ники не уникальны: одинаковые записи могут принадлежать разным игрокам. Порядок результатов не является местом в общем рейтинге.</value></data>
-  <data name="SearchMode" xml:space="preserve"><value>Режим поиска</value></data>
+  <data name="SearchMore" xml:space="preserve"><value>Есть и другие совпадения. Показаны первые 10.</value></data>
+  <data name="SearchDuplicates" xml:space="preserve"><value>Один ник могут использовать разные игроки. Номер в списке не показывает место в рейтинге.</value></data>
+  <data name="SearchMode" xml:space="preserve"><value>Как искать</value></data>
   <data name="SearchExact" xml:space="preserve"><value>Точный ник</value></data>
   <data name="SearchContains" xml:space="preserve"><value>Часть ника</value></data>
-  <data name="SearchEmptyContains" xml:space="preserve"><value>Совпадений нет. Проверьте часть последнего сохраненного ника. Игроки без убийств и смертей не включены.</value></data>
-  <data name="SearchInvalidContains" xml:space="preserve"><value>Введите часть ника от 3 символов и не более 31 байта UTF-8 без управляющих символов и SteamID. Для короткого ника выберите точный поиск.</value></data>
-  <data name="SearchMoreContains" xml:space="preserve"><value>Показаны первые 10 записей. Совпадений больше: уточните часть ника.</value></data>
+  <data name="SearchEmptyContains" xml:space="preserve"><value>Совпадений нет. Попробуй другую часть последнего сохраненного ника.</value></data>
+  <data name="SearchInvalidContains" xml:space="preserve"><value>Введи минимум 3 символа, до 31 байта UTF-8, без управляющих символов и SteamID. Для короткого ника выбери "Точный ник".</value></data>
+  <data name="SearchMoreContains" xml:space="preserve"><value>Показаны первые 10 совпадений. Введи больше символов, чтобы сузить поиск.</value></data>
   <data name="SearchTryContains" xml:space="preserve"><value>Искать по части ника</value></data>
-  <data name="DemoLabel" xml:space="preserve"><value>Кадр из тестовой игры</value></data>
-  <data name="DemoAlt" xml:space="preserve"><value>Вид из арки на de_dust2. В углу экрана видны ранг и счет игрока.</value></data>
+  <data name="DemoLabel" xml:space="preserve"><value>Пример игры</value></data>
+  <data name="DemoAlt" xml:space="preserve"><value>Вид от первого лица из арки на de_dust2.</value></data>
+  <data name="HomeIdentity" xml:space="preserve"><value>GoldSrcOps</value></data>
+  <data name="ViewStatusDetails" xml:space="preserve"><value>Проверки и история доступности</value></data>
+  <data name="HistoryScope" xml:space="preserve"><value>Сводка охватывает все проверяемые серверы. Состояние игрового сервера показано отдельно.</value></data>
+  <data name="AvailabilityTable" xml:space="preserve"><value>Данные графика по интервалам</value></data>
+  <data name="ServerRespondingUnknownCount" xml:space="preserve"><value>Число свободных мест неизвестно.</value></data>
+  <data name="PeopleUnknown" xml:space="preserve"><value>Состав игроков неизвестен</value></data>
+  <data name="ServerJustChecked" xml:space="preserve"><value>Проверено только что</value></data>
+  <data name="ServerMinutes" xml:space="preserve"><value>Проверено {0} мин назад</value></data>
+  <data name="OnlyOneSlot" xml:space="preserve"><value>Осталось одно место.</value></data>
+  <data name="PlayObjective" xml:space="preserve"><value>Выполни задачу карты</value></data>
+  <data name="ObjectiveDetail" xml:space="preserve"><value>За T установи бомбу и защити ее до взрыва. За CT помешай установке или обезвредь бомбу.</value></data>
+  <data name="OfficeObjective" xml:space="preserve"><value>На Office за CT выведи заложников в зону спасения. За T помешай соперникам их спасти.</value></data>
+  <data name="AllMapsObjective" xml:space="preserve"><value>На картах с бомбой T должны взорвать точку A или B, а CT - предотвратить взрыв. На Office CT спасают заложников, а T пытаются им помешать.</value></data>
+  <data name="ModeHint" xml:space="preserve"><value>Если раунд еще идет, после гибели ты быстро вернешься в бой.</value></data>
+  <data name="RankingJustUpdated" xml:space="preserve"><value>Обновлено только что</value></data>
+  <data name="RankingSeconds" xml:space="preserve"><value>Обновлено {0} сек. назад</value></data>
+  <data name="RankingMinutes" xml:space="preserve"><value>Обновлено {0} мин назад</value></data>
+  <data name="CompactKey" xml:space="preserve"><value>У - убийства, С - смерти</value></data>
+  <data name="RankShort" xml:space="preserve"><value>За убийства растет ранг. Смерти могут изменить место при равенстве убийств, но ранг не снижают.</value></data>
+  <data name="PartialHint" xml:space="preserve"><value>Введи от 3 символов. Регистр букв A-Z и русского алфавита не важен. Остальные символы должны совпадать.</value></data>
+  <data name="SearchEligibility" xml:space="preserve"><value>В поиске видны игроки хотя бы с одним сохраненным убийством или смертью.</value></data>
+  <data name="SearchFoundOne" xml:space="preserve"><value>Показано {0} совпадение.</value></data>
+  <data name="SearchFoundFew" xml:space="preserve"><value>Показано {0} совпадения.</value></data>
+  <data name="ShortPartial" xml:space="preserve"><value>Для поиска по части ника нужно хотя бы 3 символа. Для короткого ника выбери "Точный ник".</value></data>
+  <data name="LongNickname" xml:space="preserve"><value>Ник длиннее 31 байта UTF-8. Попробуй поиск по части ника.</value></data>
+  <data name="LongPartial" xml:space="preserve"><value>Сократи запрос до 31 байта UTF-8.</value></data>
+  <data name="SearchRules" xml:space="preserve"><value>Ограничения поиска</value></data>
+  <data name="SearchRulesDetail" xml:space="preserve"><value>От 1 до 31 байта UTF-8, без управляющих символов и STEAM_. Для поиска по части ника нужны хотя бы 3 символа.</value></data>
+  <data name="CloseSearch" xml:space="preserve"><value>Закрыть поиск</value></data>
 </root>

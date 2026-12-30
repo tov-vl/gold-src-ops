@@ -12,6 +12,8 @@ API = 'https://api.goldsrcops.com/api/public/server'
 PAGES = {'home-ru': '/', 'home-en': '/?lang=en', 'play-ru': '/play', 'play-en': '/play?lang=en'}
 LABELS = {'ru': ('Карта', 'Занято мест', 'Люди', 'Боты', 'Свободно'),
           'en': ('Map', 'Slots used', 'Humans', 'Bots', 'Free slots')}
+COMPACT_LABELS = {'ru': ('Карта', 'Занято', 'Свободно', 'Игроки', 'Боты'),
+                  'en': ('Map', 'Slots used', 'Free slots', 'Players', 'Bots')}
 MAPS = ('de_train', 'de_dust2')
 # Expected humans and bots. A baseline can include ordinary visitors.
 PHASES = {'baseline': (None, 0), 'idle': (0, 0), 'drill': (1, 1), 'handoff': (2, 0), 'stopped': (1, 0)}
@@ -51,6 +53,9 @@ class ServerPanel(HTMLParser):
         self.times = []
         self.fields = []
         self.population = []
+        self.compact = False
+        self.breakdown = []
+        self.in_breakdown = False
         self.hidden_depth = None
 
     def handle_starttag(self, tag, attrs):
@@ -60,29 +65,41 @@ class ServerPanel(HTMLParser):
         if self.marker in attributes:
             require(self.root is None and tag == 'div', 'ambiguous-panel')
             self.root = unique(attrs)
+            self.compact = 'data-occupancy' in self.root and 'data-failed' in self.root
+            if self.compact:
+                require(('data-status-server' in self.root) == (self.marker == 'data-status-server'),
+                        'unexpected-panel')
         elif not self.stack:
             return
         void = tag in ('br', 'img', 'input', 'hr', 'wbr', 'source')
         if not void and ('hidden' in attributes or attributes.get('aria-hidden') == 'true'):
             self.hidden_depth = self.hidden_depth or len(self.stack) + 1
-        if tag in ('dt', 'dd', 'time') or 'data-population' in attributes or 'dd' in self.stack:
+        if tag in ('dt', 'dd', 'time') or 'data-population' in attributes or 'dd' in self.stack or self.in_breakdown:
             require(self.hidden_depth is None, 'hidden-field')
         if tag == 'time':
             self.times.append(attributes.get('datetime'))
         if tag in ('dt', 'dd'):
             self.fields.append([tag, []])
         if 'data-population' in attributes:
-            require(tag == 'span' and self.stack[-1:] == ['dd'], 'misplaced-breakdown')
+            if self.compact:
+                require(tag == 'p' and self.stack == ['div'], 'misplaced-breakdown')
+                self.in_breakdown = True
+            else:
+                require(tag == 'span' and self.stack[-1:] == ['dd'], 'misplaced-breakdown')
             self.population.append(len(self.fields) - 1)
         if not void:
             self.stack.append(tag)
 
     def handle_data(self, data):
-        if self.stack and ('dd' in self.stack or 'dt' in self.stack):
+        if self.in_breakdown:
+            self.breakdown.extend(data.split())
+        elif self.stack and ('dd' in self.stack or 'dt' in self.stack):
             self.fields[-1][1].extend(data.split())
 
     def handle_endtag(self, tag):
         if self.stack:
+            if self.in_breakdown and tag == 'p':
+                self.in_breakdown = False
             if len(self.stack) == self.hidden_depth:
                 self.hidden_depth = None
             require(self.stack.pop() == tag, 'invalid-panel')
@@ -98,17 +115,34 @@ class ServerPanel(HTMLParser):
         require(len(self.times) == 1, 'ambiguous-observation')
         return utc(self.times[0])
 
+    def check_breakdown(self):
+        if self.compact:
+            # Zero bots is explicit in the panel. A missing breakdown alone proves nothing.
+            require(self.root.get('data-bots') in {str(n) for n in range(33)}, 'unknown-or-invalid-counts')
+            require(self.population == ([] if self.root['data-bots'] == '0' else [5]),
+                    'missing-or-duplicate-breakdown')
+        else:
+            require(self.population == [3], 'missing-or-duplicate-breakdown')
+
     def matches(self, sample):
-        map_label, occupied, humans, bots, free = LABELS[self.lang]
         used = sample['players']
         capacity = sample['maxPlayers']
-        expected = [map_label, sample['map'], occupied,
-                    f"{used} / {capacity} {humans} {sample['humanPlayers']} "
-                    f"{bots} {sample['bots']} {free} {sample['freeSlots']}"]
-        if self.marker == 'data-play-status':
+        if self.compact or self.marker == 'data-play-status':
             occupancy = 'empty' if not used else 'full' if used == capacity else 'partial'
             if self.root.get('data-occupancy') != occupancy:
                 return False
+        if self.compact:
+            map_label, occupied, free, humans, bots = COMPACT_LABELS[self.lang]
+            expected = [map_label, sample['map'], occupied, f"{used} / {capacity}", free, str(sample['freeSlots'])]
+            detail = [humans, str(sample['humanPlayers']), bots, str(sample['bots'])] if sample['bots'] else []
+            return (self.root['data-bots'] == str(sample['bots']) and self.breakdown == detail
+                    and [tag for tag, _ in self.fields] == ['dt', 'dd'] * 3
+                    and [' '.join(parts) for _, parts in self.fields] == expected)
+
+        map_label, occupied, humans, bots, free = LABELS[self.lang]
+        expected = [map_label, sample['map'], occupied,
+                    f"{used} / {capacity} {humans} {sample['humanPlayers']} "
+                    f"{bots} {sample['bots']} {free} {sample['freeSlots']}"]
         return (len(self.fields) == (4 if self.marker == 'data-play-status' else 6)
                 and [tag for tag, _ in self.fields[:4]] == ['dt', 'dd', 'dt', 'dd']
                 and [' '.join(parts) for _, parts in self.fields[:4]] == expected)
@@ -155,7 +189,7 @@ def review(read, phase, level=None, start=None, end=None, *, clock=lambda: datet
                     result['counts'] = sample
                 else:
                     times[key] = panels[key].check(data)
-                    require(panels[key].population == [3], 'missing-or-duplicate-breakdown')
+                    panels[key].check_breakdown()
             except Refused as exc:
                 issues[key] = str(exc)
             except (OSError, http.client.HTTPException):

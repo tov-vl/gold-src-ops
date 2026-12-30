@@ -13,18 +13,20 @@ public sealed partial class BrowserTokenBoundaryTests
         await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, BrowserTokenBoundaryWebApplicationFactory.SignInPath).AbsoluteUri);
         (await Context.CookiesAsync()).Should().Contain(cookie => cookie.Name == BrowserTokenBoundaryWebApplicationFactory.AuthenticationCookieName);
         await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/leaderboard").AbsoluteUri);
-        var body = await Page.ContentAsync();
+        var refreshed = (await Page.ContentAsync())
+            .Replace("Другой игрок", "Обновленный игрок", StringComparison.Ordinal)
+            .Replace("До Ветерана осталось 75", "До Ветерана осталось 74", StringComparison.Ordinal);
         var requests = new List<IRequest>();
-        await Page.RouteAsync("**/leaderboard", async route =>
+        await Page.RouteAsync("**/leaderboard", route =>
         {
             requests.Add(route.Request);
-            await route.FulfillAsync(new() { ContentType = "text/html", Body = body.Replace("Другой игрок", "Обновленный игрок", StringComparison.Ordinal).Replace("До Ветерана: 75", "До Ветерана: 74", StringComparison.Ordinal) });
+            return route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html", Body = refreshed });
         });
         await Page.EvaluateAsync("window.__documentMarker = 42");
         await Page.Locator("[data-leaderboard-refresh]").ClickAsync();
-        await Expect(Page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync("Проверка завершена. Свежий снимок получен.");
+        await Expect(Page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync("Рейтинг обновлен.");
         await Expect(Page.Locator(".leaderboard-table tbody th").Last).ToHaveTextAsync("Обновленный игрок");
-        await Expect(Page.Locator(".leaderboard-rank-progress").Last).ToHaveTextAsync("До Ветерана: 74");
+        await Expect(Page.Locator(".leaderboard-rank-progress").Last).ToHaveTextAsync("До Ветерана осталось 74");
         await Expect(Page.Locator("[data-leaderboard-refresh]")).ToBeFocusedAsync();
         (await Page.EvaluateAsync<int>("window.__documentMarker")).Should().Be(42);
         await Expect(Page.Locator(".leaderboard-table tbody th").First).ToHaveTextAsync("Игрок <script>alert(1)</script>");
@@ -49,7 +51,7 @@ public sealed partial class BrowserTokenBoundaryTests
                 : new() { ContentType = "text/html", Body = body });
         });
         await Page.Clock.FastForwardAsync(60_000);
-        await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Устаревший снимок");
+        await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Данные устарели");
         await Expect(Page.Locator(".leaderboard-table tbody tr")).ToHaveCountAsync(2);
         await Expect(Page.Locator("[data-leaderboard-notice]")).ToBeVisibleAsync();
         await Page.Clock.FastForwardAsync(60_000);
@@ -80,7 +82,7 @@ public sealed partial class BrowserTokenBoundaryTests
         requests.Should().Be(0);
         await SetLeaderboardHiddenAsync(false);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Устаревший снимок");
+        await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Данные устарели");
         release.SetResult();
         await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Свежий снимок");
         requests.Should().Be(1);
@@ -106,7 +108,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await Page.Locator("[data-leaderboard-refresh]").DispatchEventAsync("click");
         await Page.Clock.RunForAsync(9_000);
-        await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Устаревший снимок");
+        await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Данные устарели");
         requests.Should().Be(1);
         release.SetResult();
         await SetLeaderboardHiddenAsync(true);
@@ -135,7 +137,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.Clock.RunForAsync(5_000);
             await Page.Locator("[data-leaderboard-refresh]").ClickAsync();
             await Expect(Page.Locator("#leaderboard-refresh-status")).ToContainTextAsync("Не удалось обновить");
-            await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Устаревший снимок");
+            await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Данные устарели");
         }
         // Fetch an actual SSR unavailable projection rather than fabricating its rows.
         await using var unavailable = new BrowserTokenBoundaryWebApplicationFactory(leaderboard: new("unavailable", null, []));
@@ -155,7 +157,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await Page.Clock.RunForAsync(5_000);
         await Page.Locator("[data-leaderboard-refresh]").ClickAsync();
         await Expect(Page.Locator(".leaderboard-state")).ToHaveTextAsync("Свежий снимок");
-        await Expect(Page.Locator(".leaderboard-empty")).ToHaveTextAsync("В рейтинге пока нет результатов.");
+        await Expect(Page.Locator(".leaderboard-empty h3")).ToHaveTextAsync("В рейтинге пока нет игроков.");
     }
 
     [BrowserFact]

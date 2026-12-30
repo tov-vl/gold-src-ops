@@ -2,15 +2,14 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using GoldSrcOps.Contracts.Monitoring;
 
 namespace GoldSrcOps.WebTests.Pages;
 
 public sealed class PublicPlayerSearchIntegrationTests
 {
     [Theory]
-    [InlineData("/leaderboard", "Найти игрока", "Найдено записей: 2.")]
-    [InlineData("/leaderboard?lang=en", "Find a player", "Records found: 2.")]
+    [InlineData("/leaderboard", "Найти игрока", "Показано 2 совпадения.")]
+    [InlineData("/leaderboard?lang=en", "Find a player", "Showing 2 matches.")]
     public async Task Post_renders_escaped_duplicates_with_progress_without_redirect_or_query(string path, string title, string found)
     {
         await using var factory = new PublicDashboardWebApplicationFactory(searchEnabled: true);
@@ -35,10 +34,10 @@ public sealed class PublicPlayerSearchIntegrationTests
     }
 
     [Theory]
-    [InlineData("fresh", 200, "No matches")]
-    [InlineData("busy", 429, "Try again manually in 7 seconds")]
-    [InlineData("unavailable", 503, "temporarily unavailable")]
-    [InlineData("unavailable", 404, "temporarily unavailable")]
+    [InlineData("fresh", 200, "No match.")]
+    [InlineData("busy", 429, "Try again in 7s")]
+    [InlineData("unavailable", 503, "Search is unavailable")]
+    [InlineData("unavailable", 404, "Search is unavailable")]
     public async Task Empty_busy_and_missing_backend_have_explicit_states_without_rows(string state, int status, string message)
     {
         await using var factory = new PublicDashboardWebApplicationFactory(searchEnabled: true);
@@ -107,7 +106,7 @@ public sealed class PublicPlayerSearchIntegrationTests
 
     [Theory]
     [InlineData("ru", "Часть ника")]
-    [InlineData("en", "Part of nickname")]
+    [InlineData("en", "Part of a nickname")]
     public async Task Contains_form_preserves_mode_and_escaped_actual_names_then_allows_short_exact_name(string language, string label)
     {
         await using var factory = new PublicDashboardWebApplicationFactory(searchEnabled: true);
@@ -120,7 +119,7 @@ public sealed class PublicPlayerSearchIntegrationTests
         using var response = await SubmitAsync(client, path, form, " abc ", "contains");
         var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("&lt;script&gt;AbC").And.Contain("ABCtail").And.NotContain("<script>AbC");
-        html.Should().MatchRegex("<option value=\"contains\"[^>]* selected>");
+        html.Should().MatchRegex("<input type=\"radio\" name=\"Model\\.Match\" value=\"contains\"[^>]* checked");
         factory.SearchHandler.LastMatch.Should().Be("contains");
         factory.SearchHandler.LastName.Should().Be("abc");
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
@@ -128,12 +127,12 @@ public sealed class PublicPlayerSearchIntegrationTests
         using var invalid = await SubmitAsync(client, path, html, "ab", "contains");
         var invalidHtml = WebUtility.HtmlDecode(await invalid.Content.ReadAsStringAsync());
         invalidHtml.Should().Contain("value=\"ab\"");
-        invalidHtml.Should().MatchRegex("<option value=\"contains\"[^>]* selected>");
+        invalidHtml.Should().MatchRegex("<input type=\"radio\" name=\"Model\\.Match\" value=\"contains\"[^>]* checked");
         invalidHtml.Should().Contain("data-search-state=\"invalid\"").And.NotContain("class=\"player-search-result\"");
         factory.SearchHandler.RequestCount.Should().Be(1);
         factory.SearchHandler.Result = null;
         using var exact = await SubmitAsync(client, path, invalidHtml, "ab", "exact");
-        (await exact.Content.ReadAsStringAsync()).Should().MatchRegex("<option value=\"exact\"[^>]* selected>").And.Contain("data-search-state=\"fresh\"");
+        (await exact.Content.ReadAsStringAsync()).Should().MatchRegex("<input type=\"radio\" name=\"Model\\.Match\" value=\"exact\"[^>]* checked").And.Contain("data-search-state=\"fresh\"");
         factory.SearchHandler.LastMatch.Should().Be("exact");
         factory.SearchHandler.LastName.Should().Be("ab");
         factory.SearchHandler.RequestCount.Should().Be(2);
@@ -154,7 +153,7 @@ public sealed class PublicPlayerSearchIntegrationTests
 
     [Theory]
     [InlineData("ru", "Искать по части ника")]
-    [InlineData("en", "Search by part of nickname")]
+    [InlineData("en", "Search for part of the nickname")]
     public async Task Empty_exact_result_offers_explicit_contains_action_and_preserves_busy_retry(string language, string label)
     {
         await using var factory = new PublicDashboardWebApplicationFactory(searchEnabled: true);
@@ -176,7 +175,7 @@ public sealed class PublicPlayerSearchIntegrationTests
         var busyHtml = await busy.Content.ReadAsStringAsync();
         busyHtml.Should().Contain("data-search-state=\"busy\"").And.Contain("data-search-retry-seconds=\"7\"")
             .And.NotContain("id=\"player-search-contains\"");
-        busyHtml.Should().MatchRegex("<option value=\"contains\"[^>]* selected>");
+        busyHtml.Should().MatchRegex("<input type=\"radio\" name=\"Model\\.Match\" value=\"contains\"[^>]* checked");
         factory.SearchHandler.LastMatch.Should().Be("contains");
         factory.SearchHandler.LastName.Should().Be("Пример");
         factory.SearchHandler.RequestCount.Should().Be(2);

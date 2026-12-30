@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
@@ -16,8 +17,8 @@ namespace GoldSrcOps.WebTests.Pages;
 public sealed class PublicDashboardIntegrationTests
 {
     [Theory]
-    [InlineData("/?lang=en", PublicStatusClient.Last24HoursWindow, 24, 23, "Hourly buckets")]
-    [InlineData("/?range=7d&lang=en", PublicStatusClient.Last7DaysWindow, 28, 27, "Six-hour buckets")]
+    [InlineData("/?lang=en", PublicStatusClient.Last24HoursWindow, 24, 23, "Hourly intervals")]
+    [InlineData("/?range=7d&lang=en", PublicStatusClient.Last7DaysWindow, 28, 27, "6-hour intervals")]
     public async Task Public_dashboard_renders_sanitized_A2s_history_for_the_selected_window(
         string requestPath,
         string expectedWindow,
@@ -29,20 +30,20 @@ public sealed class PublicDashboardIntegrationTests
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(requestPath);
-        var body = await response.Content.ReadAsStringAsync();
+        var body = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         factory.Handler.LastHistoryWindow.Should().Be(expectedWindow);
-        body.Should().Contain("A2S reachability history");
+        body.Should().Contain("Availability history");
         body.Should().Contain("99.5%");
-        body.Should().Contain($"{expectedObservedBuckets} of {expectedBuckets} buckets");
+        body.Should().Contain(string.Create(CultureInfo.InvariantCulture, $"{expectedObservedBuckets} of {expectedBuckets} intervals"));
         body.Should().Contain(expectedBucketLabel);
-        body.Should().Contain("not API uptime");
+        body.Should().Contain("A2S queries").And.Contain("doesn't measure website or API uptime");
         body.Should().Contain("GoldSrcOps Public Classic");
         body.Should().Contain("connect play.example.test:27015");
         body.Should().Contain("steam://connect/play.example.test:27015");
         body.Should().NotContain(PublicDashboardWebApplicationFactory.PrivateDataSentinel);
-        (body.Split("history-bar history-bar--", StringSplitOptions.None).Length - 1)
+        (body.Split("history-bar history-bar--").Length - 1)
             .Should().Be(expectedBuckets);
     }
 
@@ -53,11 +54,11 @@ public sealed class PublicDashboardIntegrationTests
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/?lang=en&range=https%3A%2F%2Fprivate.example%2Fsecret");
-        var body = await response.Content.ReadAsStringAsync();
+        var body = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         factory.Handler.LastHistoryWindow.Should().Be(PublicStatusClient.Last24HoursWindow);
-        body.Should().Contain("Hourly buckets");
+        body.Should().Contain("Hourly intervals");
         body.Should().NotContain("private.example");
     }
 
@@ -68,11 +69,11 @@ public sealed class PublicDashboardIntegrationTests
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/?lang=en");
-        var body = await response.Content.ReadAsStringAsync();
+        var body = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        body.Should().Contain("Monitoring data could not be reached");
-        body.Should().Contain("A2S reachability history");
+        body.Should().Contain("Couldn't load the server overview");
+        body.Should().Contain("Availability history");
         body.Should().Contain("99.5%");
     }
 
@@ -83,12 +84,12 @@ public sealed class PublicDashboardIntegrationTests
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/?lang=en");
-        var body = await response.Content.ReadAsStringAsync();
+        var body = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         body.Should().NotContain("GoldSrcOps Public Classic");
         body.Should().NotContain("data-copy-connect");
-        body.Should().Contain("A2S reachability history");
+        body.Should().Contain("Availability history");
     }
 }
 

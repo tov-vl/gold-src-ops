@@ -8,209 +8,61 @@
      data-refresh-active="@Text["RefreshActive"]" data-refresh-paused="@Text["RefreshPaused"]"
      data-refreshing-status="@Text["RefreshingStatus"]" data-status-done="@Text["StatusDone"]"
      data-status-failure="@Text["StatusFailure"]" data-age="@Text["Age"]"
+     data-minutes="@Text["ServerMinutes"]" data-recent="@Text["ServerJustChecked"]"
+     data-unknown="@Text["Unknown"]" data-try-join="@Text["TryJoin"]" data-expired-check="@Text["ExpiredCheck"]"
+     data-status-failure-warning="@Text["StatusFailureWarning"]"
      data-snapshot-warning="@Text["SnapshotWarning"]" data-status-unknown="@Text["StatusUnknown"]"
      data-unconfirmed="@Text["SnapshotUnconfirmed"]" data-unconfirmed-detail="@Text["SnapshotUnconfirmedDetail"]"
      data-no-fresh-data="@Text["NoFreshData"]">
-    <PublicLanguageSwitch Path="@HistoryPath" Language="@Text.Code" />
-    <section class="intro" aria-labelledby="page-title">
-        <div>
+    <section class="server-hero" aria-labelledby="page-title">
+        <div class="intro">
             <p class="eyebrow">@Text["FleetEyebrow"]</p>
-            <h1 id="page-title">GoldSrcOps</h1>
+            <h1 id="page-title">@Text["HomeIdentity"]</h1>
             <p class="lede">@Text["StatusLede"]</p>
-            <a class="intro__play" href="@Text.Link("/play")" data-play-guide>@Text["HomePlay"] <span aria-hidden="true">→</span></a>
         </div>
+        <PublicServerCard Text="Text" Server="_publicServer" Loading="_isLoading" Failed="_serverLoadFailed" Path="@HistoryPath" />
         <GamePreview Text="Text" />
     </section>
 
-    <div class="status-refresh">
-        <a href="@Text.Link(HistoryPath)" data-status-refresh>@Text["Refresh"]</a>
-        <p id="status-refresh-message">@Text["RefreshHint"]</p>
-        <p class="visually-hidden" role="status" aria-atomic="true" data-refresh-announcement></p>
-    </div>
-
-    @if (_isLoading)
-    {
-        <section class="status-loading" aria-busy="true" aria-live="polite">
-            <div class="loading-signal" aria-hidden="true"></div>
-            <div>
-                <p class="loading-title">@Text["LoadingStatus"]</p>
-                <p class="loading-copy">@Text["LoadingStatusDetail"]</p>
-            </div>
-        </section>
-    }
-    else
-    {
+    <details class="server-checks" open="@(Range is "24h" or "7d")">
+        <summary>@Text["ViewStatusDetails"]</summary>
         <div data-status-fleet data-age-seconds="@AgeAttribute(_status?.LastObservedAtUtc)"
              data-state="@FleetState" data-stale="@(!IsFresh(_status?.LastObservedAtUtc) ? "true" : "false")">
-            <p class="snapshot-warning" data-status-warning hidden="@IsFresh(_status?.LastObservedAtUtc)">@Text["SnapshotWarning"]</p>
-            <p class="snapshot-age" data-status-age>@AgeLabel(_status?.LastObservedAtUtc)</p>
             @if (_status is null)
             {
-                <section class="status-summary status-summary--unavailable" role="status">
-                    <div class="summary-copy">
-                        <span class="status-signal" aria-hidden="true"></span>
-                        <div>
-                            <p class="status-kicker">@Text["StatusUnavailable"]</p>
-                            <h2>@Text["StatusUnavailableHeading"]</h2>
-                            <p>@Text["StatusUnavailableDetail"]</p>
-                        </div>
-                    </div>
-                </section>
+                <div class="status-summary status-summary--unavailable">
+                    <h2>@Text["StatusUnavailable"]</h2>
+                    <p>@Text["StatusUnavailableHeading"] @Text["StatusUnavailableDetail"]</p>
+                </div>
             }
             else
             {
-                <section class="status-summary @SummaryClass" role="status">
-                    <div class="summary-copy">
-                        <span class="status-signal" aria-hidden="true"></span>
-                        <div>
-                            <p class="status-kicker">@StatusLabel</p>
-                            <h2>@StatusHeading</h2>
-                            <p>@StatusDescription</p>
-                        </div>
-                    </div>
-
-                    <div class="observation-time">
-                        <span>@Text["LastObservation"]</span>
-                        @if (_status.LastObservedAtUtc is { } observedAtUtc)
-                        {
-                            <time datetime="@observedAtUtc.ToString("O")">
-                                @observedAtUtc.ToUniversalTime().ToString("dd MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture)
-                            </time>
-                        }
-                        else
-                        {
-                            <strong>@Text["NotAvailable"]</strong>
-                        }
-                    </div>
-                </section>
-
-                <section class="fleet" aria-labelledby="fleet-title">
-                    <div class="section-heading">
-                        <div>
-                            <p class="eyebrow">@Text["LastSnapshot"]</p>
-                            <h2 id="fleet-title">@Text["MonitoredFleet"]</h2>
-                        </div>
-                        <p>@FleetSummary</p>
-                    </div>
-
-                    <div class="fleet-meter" role="img" aria-label="@FleetSummary">
-                        @if (_status.MonitoredServers > 0)
-                        {
-                            <span class="fleet-meter__online" style="flex-grow: @_status.OnlineServers"></span>
-                            <span class="fleet-meter__attention" style="flex-grow: @_status.ServersRequiringAttention"></span>
-                        }
-                        else
-                        {
-                            <span class="fleet-meter__empty"></span>
-                        }
-                    </div>
-
-                    <div class="metrics">
-                        <article class="metric">
-                            <span class="metric-label">@Text["Monitored"]</span>
-                            <strong>@_status.MonitoredServers</strong>
-                            <span>@Text["EnabledServers"]</span>
-                        </article>
-                        <article class="metric metric--online">
-                            <span class="metric-label">@Text["StatusOnline"]</span>
-                            <strong>@_status.OnlineServers</strong>
-                            <span>@Text["RespondingNormally"]</span>
-                        </article>
-                        <article class="metric metric--attention">
-                            <span class="metric-label">@Text["Attention"]</span>
-                            <strong>@_status.ServersRequiringAttention</strong>
-                            <span>@Text["OfflineOrUnknown"]</span>
-                        </article>
-                        <article class="metric metric--incidents">
-                            <span class="metric-label">@Text["OpenIncidents"]</span>
-                            <strong>@_status.OpenIncidents</strong>
-                            <span>@Text["ActiveAvailabilityEvents"]</span>
-                        </article>
-                    </div>
-                </section>
+                <div class="status-summary status-summary--@FleetState">
+                    <h2>@StatusHeading</h2>
+                    <p class="snapshot-age" data-status-age>@AgeLabel(_status.LastObservedAtUtc)</p>
+                </div>
+                <p class="snapshot-warning" data-status-warning hidden="@IsFresh(_status.LastObservedAtUtc)">@Text["SnapshotWarning"]</p>
+                <p>@Text["HistoryScope"]</p>
+                <dl class="metrics">
+                    <div class="metric"><dt>@Text["Monitored"]</dt><dd>@_status.MonitoredServers</dd></div>
+                    <div class="metric"><dt>@Text["StatusOnline"]</dt><dd>@_status.OnlineServers</dd></div>
+                    <div class="metric"><dt>@Text["Attention"]</dt><dd>@_status.ServersRequiringAttention</dd></div>
+                    <div class="metric"><dt>@Text["OpenIncidents"]</dt><dd>@_status.OpenIncidents</dd></div>
+                </dl>
             }
-
         </div>
 
-        <div data-status-server data-age-seconds="@AgeAttribute(_publicServer?.LastObservedAtUtc)"
-             data-state="@ServerState" data-failed="@(_serverLoadFailed ? "true" : "false")">
-            @if (_publicServer is not null)
-            {
-                <section class="public-server public-server--@ServerState"
-                         aria-labelledby="public-server-title">
-                    <div class="public-server__heading">
-                        <div>
-                            <p class="eyebrow">@Text["PublicServer"]</p>
-                            <h2 id="public-server-title">@PublicServerDisplay.Name(_publicServer.Name)</h2>
-                        </div>
-                        <p class="public-server__state">
-                            <span class="public-server__signal" aria-hidden="true"></span>
-                            @PublicServerStateLabel
-                        </p>
-                    </div>
-
-                    <p class="snapshot-warning" data-status-warning hidden="@IsFresh(_publicServer.LastObservedAtUtc)">@Text["SnapshotWarning"]</p>
-                    <p class="snapshot-age" data-status-age>@AgeLabel(_publicServer.LastObservedAtUtc)</p>
-                    <div class="public-server__body">
-                        <dl class="public-server__facts">
-                            <div>
-                                <dt>@Text["Map"]</dt>
-                                <dd>@(ServerState == "online" ? _publicServer.Map ?? Text["NotAvailable"] : Text["NoFreshData"])</dd>
-                            </div>
-                            <div>
-                                <dt>@Text["OccupiedSlots"]</dt>
-                                <dd><ServerPopulation Server="_publicServer" Online="@(ServerState == "online")" Text="Text" /></dd>
-                            </div>
-                            <div>
-                                <dt>@Text["Observed"]</dt>
-                                <dd>
-                                    @if (_publicServer.LastObservedAtUtc is { } serverObservedAtUtc)
-                                    {
-                                        <time datetime="@serverObservedAtUtc.ToString("O")">
-                                            @serverObservedAtUtc.ToUniversalTime().ToString("dd MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture)
-                                        </time>
-                                    }
-                                    else
-                                    {
-                                        <span>@Text["NotAvailable"]</span>
-                                    }
-                                </dd>
-                            </div>
-                        </dl>
-
-                        <div class="public-server__connect">
-                            <span class="public-server__connect-label">@Text["ConnectionCommand"]</span>
-                            <code>@ConnectCommand</code>
-                            <div class="public-server__actions">
-                                <a class="public-server__steam" href="@SteamConnectUri" data-play-steam>@Text["ConnectWithSteam"]</a>
-                                <button class="public-server__copy"
-                                        type="button"
-                                        data-copy-connect="@ConnectCommand"
-                                        data-copy-success="@Text["CopySuccess"]"
-                                        data-copy-failure="@Text["CopyFailure"]"
-                                        aria-describedby="public-server-copy-status">@Text["CopyCommand"]</button>
-                            </div>
-                            <p id="public-server-copy-status" class="public-server__copy-status" aria-live="polite"></p>
-                            <a href="@Text.Link("/play")" data-play-guide>@Text["PlayGuideLink"]</a>
-                        </div>
-                    </div>
-                </section>
-            }
-
-        </div>
-
-        <section class="history" aria-labelledby="history-title">
+        <section id="history" class="history" aria-labelledby="history-title">
             <div class="history-heading">
                 <div>
-                    <p class="eyebrow">@Text["RecordedProbes"]</p>
                     <h2 id="history-title">@Text["HistoryTitle"]</h2>
                 </div>
                 <nav class="range-switch" aria-label="@Text["HistoryWindow"]">
                     <a class="@GetRangeClass(PublicStatusClient.Last24HoursWindow)"
-                       href="@Text.Link("/")"
+                       href="@(Text.Link("/") + "#history")"
                        aria-current="@GetRangeAriaCurrent(PublicStatusClient.Last24HoursWindow)">@Text["Hours24"]</a>
                     <a class="@GetRangeClass(PublicStatusClient.Last7DaysWindow)"
-                       href="@Text.Link(WeekPath)"
+                       href="@(Text.Link(WeekPath) + "#history")"
                        aria-current="@GetRangeAriaCurrent(PublicStatusClient.Last7DaysWindow)">@Text["Days7"]</a>
                 </nav>
             </div>
@@ -218,7 +70,7 @@
             <div data-status-history data-available="@(_history is not null ? "true" : "false")">
                 @if (_history is null)
                 {
-                    <div class="history-unavailable" role="status">
+                    <div class="history-unavailable">
                         <strong>@Text["HistoryUnavailable"]</strong>
                         <span>@Text["HistoryUnavailableDetail"]</span>
                     </div>
@@ -262,17 +114,25 @@
                         <span><i class="legend-signal legend-signal--unreachable" aria-hidden="true"></i>@Text["NoProbeReached"]</span>
                         <span><i class="legend-signal legend-signal--unknown" aria-hidden="true"></i>@Text["NoObservations"]</span>
                     </div>
+
+                    <details class="history-buckets">
+                        <summary>@Text["AvailabilityTable"]</summary>
+                        <ol>
+                            @foreach (var bucket in _history.Buckets)
+                            {
+                                <li>@GetBucketLabel(bucket)</li>
+                            }
+                        </ol>
+                    </details>
                 }
             </div>
         </section>
 
-        <section class="scope-note" aria-labelledby="scope-title">
-            <h2 id="scope-title">@Text["ReportScopeTitle"]</h2>
-            <p>
-                @Text["ReportScope"]
-            </p>
-        </section>
-    }
+        <details class="scope-note">
+            <summary>@Text["ReportScopeTitle"]</summary>
+            <p>@Text["ReportScope"] @Text["PlayFootnote"]</p>
+        </details>
+    </details>
 </div>
 
 @code {
@@ -306,13 +166,10 @@
         ObservationAge(observed)?.ToString("F3", CultureInfo.InvariantCulture) ?? string.Empty;
 
     private string AgeLabel(DateTimeOffset? observed) => ObservationAge(observed) is { } age
-        ? Text.Format("Age", Math.Ceiling(age)) : Text["NoObservations"];
+        ? Text.Age(age) : Text["NoObservation"];
 
     private string FleetState => _status is null ? "unavailable" :
         IsFresh(_status.LastObservedAtUtc) ? _status.State : "unknown";
-
-    private string ServerState => _publicServer is null ? "unavailable" :
-        IsFresh(_publicServer.LastObservedAtUtc) ? NormalizeServerState(_publicServer.State) : "unknown";
 
     private string SelectedWindow => string.Equals(
         Range,
@@ -321,37 +178,12 @@
         ? PublicStatusClient.Last7DaysWindow
         : PublicStatusClient.Last24HoursWindow;
 
-    private string SummaryClass => FleetState switch
-    {
-        "operational" => "status-summary--operational",
-        "degraded" => "status-summary--degraded",
-        _ => "status-summary--unknown"
-    };
-
-    private string StatusLabel => FleetState switch
-    {
-        "operational" => Text["Operational"],
-        "degraded" => Text["Degraded"],
-        _ => Text["StatusUnknown"]
-    };
-
     private string StatusHeading => FleetState switch
     {
         "operational" => Text["OperationalHeading"],
         "degraded" => Text["DegradedHeading"],
         _ => Text["SnapshotUnconfirmed"]
     };
-
-    private string StatusDescription => FleetState switch
-    {
-        "operational" => Text["OperationalDetail"],
-        "degraded" => Text["DegradedDetail"],
-        _ => Text["SnapshotUnconfirmedDetail"]
-    };
-
-    private string FleetSummary => _status is null
-        ? Text["NoFleetData"]
-        : Text.Format("FleetSummary", _status.OnlineServers, _status.MonitoredServers);
 
     private string HistoryPercentage => _history?.ObservedReachabilityPercent is { } percentage
         ? $"{percentage.ToString("0.0", CultureInfo.InvariantCulture)}%"
@@ -367,21 +199,6 @@
     private string HistoryChartLabel => _history is null
         ? Text["HistoryChartUnavailable"]
         : Text.Format("HistoryChart", FormatAxisTime(_history.FromUtc), FormatAxisTime(_history.ToUtc), _history.ObservedBuckets, _history.TotalBuckets);
-
-    private string PublicServerStateLabel => ServerState switch
-    {
-        "online" => Text["StatusOnline"],
-        "offline" => Text["StatusOffline"],
-        _ => Text["StatusUnknown"]
-    };
-
-    private string ConnectAddress => _publicServer is null
-        ? string.Empty
-        : $"{_publicServer.Host}:{_publicServer.Port.ToString(CultureInfo.InvariantCulture)}";
-
-    private string ConnectCommand => $"connect {ConnectAddress}";
-
-    private string SteamConnectUri => $"steam://connect/{ConnectAddress}";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -404,9 +221,9 @@
         {
             _status = await StatusClient.GetStatusAsync();
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or System.Text.Json.JsonException)
         {
-            Logger.LogWarning(exception, "Unable to load the public fleet status.");
+            Logger.LogWarning("Unable to load the public fleet status.");
         }
     }
 
@@ -416,9 +233,9 @@
         {
             _history = await StatusClient.GetA2sHistoryAsync(window);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or System.Text.Json.JsonException)
         {
-            Logger.LogWarning(exception, "Unable to load the public A2S history for window {Window}.", window);
+            Logger.LogWarning("Unable to load the public A2S history for window {Window}.", window);
         }
     }
 
@@ -428,10 +245,10 @@
         {
             _publicServer = await StatusClient.GetServerJoinAsync();
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or System.Text.Json.JsonException)
         {
             _serverLoadFailed = true;
-            Logger.LogWarning(exception, "Unable to load the public server join projection.");
+            Logger.LogWarning("Unable to load the public server join projection.");
         }
     }
 
@@ -447,13 +264,6 @@
         "operational" => "operational",
         "degraded" => "degraded",
         "unreachable" => "unreachable",
-        _ => "unknown"
-    };
-
-    private static string NormalizeServerState(string state) => state switch
-    {
-        "online" => "online",
-        "offline" => "offline",
         _ => "unknown"
     };
 

@@ -27,6 +27,8 @@ public sealed partial class BrowserTokenBoundaryTests
                 factory.SearchHandler.Result = new("fresh", DateTimeOffset.UtcNow, false, [], null);
                 var calls = factory.SearchHandler.RequestCount;
                 await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/leaderboard?lang=" + language).AbsoluteUri);
+                if (scripts && await page.Locator(".search-toggle").IsVisibleAsync())
+                    await page.Locator(".search-toggle").ClickAsync();
                 var input = page.Locator("#player-search-name");
                 var submit = page.Locator("#player-search-submit");
                 var fallback = page.Locator("#player-search-contains");
@@ -35,8 +37,8 @@ public sealed partial class BrowserTokenBoundaryTests
                 factory.SearchHandler.RequestCount.Should().Be(calls);
                 await input.PressAsync("Enter");
                 await Expect(fallback).ToHaveTextAsync(string.Equals(language, "en", StringComparison.Ordinal)
-                    ? "Search by part of nickname" : "Искать по части ника");
-                await Expect(page.Locator("#player-search-match")).ToHaveValueAsync("exact");
+                    ? "Search for part of the nickname" : "Искать по части ника");
+                await Expect(page.Locator("#player-search-match input:checked")).ToHaveValueAsync("exact");
                 factory.SearchHandler.LastMatch.Should().Be("exact");
                 factory.SearchHandler.RequestCount.Should().Be(calls + 1);
 
@@ -75,7 +77,7 @@ public sealed partial class BrowserTokenBoundaryTests
                 await Expect(page.Locator("#player-search-message")).ToHaveAttributeAsync("data-search-state", "busy");
                 await Expect(fallback).ToHaveCountAsync(0);
                 await Expect(input).ToHaveValueAsync("NoMatch");
-                await Expect(page.Locator("#player-search-match")).ToHaveValueAsync("contains");
+                await Expect(page.Locator("#player-search-match input:checked")).ToHaveValueAsync("contains");
                 factory.SearchHandler.LastName.Should().Be("NoMatch");
                 factory.SearchHandler.LastMatch.Should().Be("contains");
                 factory.SearchHandler.RequestCount.Should().Be(calls + 2);
@@ -94,7 +96,7 @@ public sealed partial class BrowserTokenBoundaryTests
                 await input.PressAsync("Enter");
                 await Expect(page.Locator(".player-search-result h3")).ToHaveTextAsync("prefixNoMatchtail");
                 await Expect(input).ToHaveValueAsync("NoMatch");
-                await Expect(page.Locator("#player-search-match")).ToHaveValueAsync("contains");
+                await Expect(page.Locator("#player-search-match input:checked")).ToHaveValueAsync("contains");
                 await Expect(fallback).ToHaveCountAsync(0);
                 factory.SearchHandler.RequestCount.Should().Be(calls + 3);
                 page.Url.Should().NotContain("NoMatch");

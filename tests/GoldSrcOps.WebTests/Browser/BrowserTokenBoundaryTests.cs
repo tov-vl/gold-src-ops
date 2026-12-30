@@ -1007,17 +1007,19 @@ public sealed partial class BrowserTokenBoundaryTests : PageTest
                 new Uri(baseAddress, "/?lang=en").AbsoluteUri);
 
             response.Should().NotBeNull();
-            response!.Ok.Should().BeTrue();
-            (await Page.Locator("section.public-server").IsVisibleAsync()).Should().BeTrue();
+            response.Ok.Should().BeTrue();
+            (await Page.Locator("section.join-panel").IsVisibleAsync()).Should().BeTrue();
             (await Page.Locator(".public-server__steam").GetAttributeAsync("href"))
                 .Should().Be("steam://connect/play.example.test:27015");
             await Page.EvaluateAsync(
                 "navigator.clipboard.writeText = async value => { window.__copiedCommand = value; };");
+            await Expect(Page.Locator(".public-server__copy")).ToBeHiddenAsync();
+            await Page.Locator(".console-details summary").ClickAsync();
             await Page.Locator(".public-server__copy").ClickAsync();
             (await Page.EvaluateAsync<string>("window.__copiedCommand"))
                 .Should().Be("connect play.example.test:27015");
             (await Page.Locator("#public-server-copy-status").TextContentAsync())
-                .Should().Be("Connection command copied.");
+                .Should().Be("Command copied.");
             var hasHorizontalOverflow = await Page.EvaluateAsync<bool>(
                 "document.documentElement.scrollWidth > document.documentElement.clientWidth");
             hasHorizontalOverflow.Should().BeFalse();

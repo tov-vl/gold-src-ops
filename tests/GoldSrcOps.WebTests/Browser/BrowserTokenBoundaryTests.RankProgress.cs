@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using GoldSrcOps.Contracts.Monitoring;
-using Microsoft.Playwright;
 
 namespace GoldSrcOps.WebTests.Browser;
 
@@ -24,9 +23,10 @@ public sealed partial class BrowserTokenBoundaryTests
                 await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/leaderboard" + suffix).AbsoluteUri);
                 await Expect(page.Locator(".leaderboard-rank-progress")).ToHaveTextAsync(
                     string.Equals(language, "en", StringComparison.Ordinal)
-                        ? ["Highest rank", "To Legend: 250", "To Elite: 150", "To Veteran: 63", "To Fighter: 1"]
-                        : ["Высший ранг", "До Легенды: 250", "До Элиты: 150", "До Ветерана: 63", "До Бойца: 1"]);
+                        ? ["Highest rank", "250 to Legend", "150 to Elite", "63 to Veteran", "1 to Fighter"]
+                        : ["Высший ранг", "До Легенды осталось 250", "До Элиты осталось 150", "До Ветерана осталось 63", "До Бойца осталось 1"]);
                 await Expect(page.Locator("[data-leaderboard-notice]")).ToBeVisibleAsync();
+                await page.Locator(".rank-help summary").PressAsync("Enter");
                 await Expect(page.Locator(".leaderboard-progress-hint")).ToBeVisibleAsync();
                 foreach (var width in new[] { 320, 390, 1440 })
                 {

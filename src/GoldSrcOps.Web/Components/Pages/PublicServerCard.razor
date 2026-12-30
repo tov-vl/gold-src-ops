@@ -1,0 +1,152 @@
+<section id="connection" tabindex="-1" class="join-panel join-panel--@State" aria-labelledby="@TitleId">
+    <div class="join-panel__tools">
+        <h2 id="@TitleId">@(Server is null ? "GoldSrcOps" : PublicServerDisplay.Name(Server.Name))</h2>
+        <a id="check-connection" class="join-panel__refresh" href="@Text.Link(Path)"
+           data-status-refresh="@Home" data-play-refresh="@(!Home)"
+           title="@Text["RefreshStatus"]" aria-label="@Text["RefreshStatus"]">
+            <span aria-hidden="true"></span><span>@Text["Refresh"]</span>
+        </a>
+    </div>
+    <div data-play-status data-status-server="@Home" data-state="@State" data-age-seconds="@AgeAttribute"
+         data-failed="@(Failed ? "true" : "false")" data-occupancy="@Occupancy"
+         data-bots="@(Occupancy == "unknown" ? null : Server?.Bots)">
+        @if (Loading)
+        {
+            <p class="join-panel__notice" aria-busy="true">@Text["CheckingServer"]</p>
+        }
+        else if (Server is null)
+        {
+            <p class="join-panel__notice">@Text["JoinUnavailable"]</p>
+            <p class="join-panel__detail">@Text["JoinUnavailableDetail"]</p>
+        }
+        else
+        {
+            <div class="join-panel__status">
+                <p class="join-panel__state public-server__state">
+                    <span class="join-panel__signal" aria-hidden="true"></span>@Text[StateLabel]
+                </p>
+                @if (Age is { } age && Server.LastObservedAtUtc is { } observed)
+                {
+                    <time datetime="@observed.ToString("O")" title="@observed.ToUniversalTime().ToString("dd.MM.yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture)"
+                          data-play-age data-status-age>@Text.Age(age)</time>
+                }
+                else
+                {
+                    <span>@Text["NoObservation"]</span>
+                }
+            </div>
+            <ServerPopulation Server="Server" Online="@(State == "online")" Text="Text" />
+            @if (Occupancy == "full")
+            {
+                <p class="join-panel__full">@Text["FullServer"]</p>
+            }
+            else if (State == "online" && Server.FreeSlots == 1)
+            {
+                <p class="join-panel__full">@Text["OnlyOneSlot"]</p>
+            }
+            <p class="join-panel__detail" data-play-warning data-status-warning hidden="@(Detail is null)">@Detail</p>
+        }
+    </div>
+    @if (Server is not null)
+    {
+        <div data-play-connection class="@(Home ? "public-server__connect" : null)">
+            <a class="join-panel__steam public-server__steam" href="@($"steam://connect/{Address}")" data-play-steam>
+                @(CanInvite ? Text["JoinSteam"] : Text["TryJoin"])
+            </a>
+            @if (Home)
+            {
+                <a class="intro__play" href="@Text.Link("/play")" data-play-guide>@Text["HomePlay"] <span aria-hidden="true">→</span></a>
+                <details class="console-details">
+                    <summary>@Text["ConnectionCommand"]</summary>
+                    @Command
+                </details>
+            }
+            else
+            {
+                <section class="play-share" aria-labelledby="invite-title" hidden="@(!CanInvite)">
+                    <h3 id="invite-title" class="play-share__invite">@Text["InviteFriend"]</h3>
+                    <div class="play-share__actions">
+                        <button type="button" hidden data-copy-invite
+                                data-copy-success="@Text["InviteCopied"]"
+                                data-copy-failure="@Text["InviteFallback"]"
+                                aria-describedby="play-share-status">@Text["CopyLink"]</button>
+                        <button type="button" hidden data-share-invite data-share-failure="@Text["ShareUnavailable"]"
+                                aria-describedby="play-share-status">@Text["ShareLink"]</button>
+                    </div>
+                    <p id="play-share-status" aria-live="polite"></p>
+                    <a href="@Text.Link("/play")" data-share-url>@Text["InviteManual"]</a>
+                    <p class="play-share__pc">@Text["OpenOnPc"]</p>
+                </section>
+                <div id="console" tabindex="-1">
+                    <p class="join-panel__command-label">@Text["ConsoleHint"]</p>
+                    @Command
+                </div>
+            }
+        </div>
+    }
+    <p class="join-panel__help" hidden="@(Home && Server is not null)">
+        @if (Home)
+        {
+            <a href="@Text.Link("/play")" data-play-guide>@Text["HomePlay"]</a>
+        }
+        else
+        {
+            <a href="@(Text.Link("/play") + "#connection-help")">@Text["ConnectionHelpTitle"]</a>
+        }
+    </p>
+    <p id="@(Home ? "status-refresh-message" : "play-refresh-status")" class="visually-hidden" data-refresh-feedback></p>
+    <p class="visually-hidden" role="status" aria-atomic="true" data-refresh-announcement></p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PublicPageText Text { get; set; } = null!;
+    [Parameter, EditorRequired] public PublicServerJoinResponse? Server { get; set; }
+    [Parameter, EditorRequired] public string Path { get; set; } = string.Empty;
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Failed { get; set; }
+
+    private bool Home => Path != "/play";
+    private string TitleId => Home ? "public-server-title" : "join-title";
+    private string CopyStatusId => Home ? "public-server-copy-status" : "play-copy-status";
+    private string Address => $"{Server?.Host}:{Server?.Port.ToString(CultureInfo.InvariantCulture)}";
+    private string ConnectCommand => $"connect {Address}";
+    private double? Age { get; set; }
+    private string AgeAttribute => Age?.ToString("F3", CultureInfo.InvariantCulture) ?? string.Empty;
+    private string State => Server is null ? "unavailable" :
+        Age is >= 0 and <= 180 && Server.State is "online" or "offline" ? Server.State : "unknown";
+    private string StateLabel => State switch
+    {
+        "online" => "Online",
+        "offline" => "Offline",
+        _ => "Unknown"
+    };
+    private string Occupancy => State != "online" || Server?.FreeSlots is null ? "unknown" :
+        Server.FreeSlots == 0 ? "full" : Server.Players == 0 ? "empty" : "partial";
+    private bool CanInvite => Occupancy is "empty" or "partial";
+    private string? Detail => State switch
+    {
+        "offline" => Text["OfflineDetail"],
+        "unknown" => Text[Age > 180 ? "ExpiredCheck" : "UnknownDetail"],
+        "online" when Occupancy == "unknown" => Text["ServerRespondingUnknownCount"],
+        _ => null
+    };
+
+    protected override void OnParametersSet()
+    {
+        var age = (DateTimeOffset.UtcNow - Server?.LastObservedAtUtc)?.TotalSeconds;
+        Age = age >= 0 ? age : null;
+    }
+
+    private RenderFragment Command => @<div class="command-block">
+        <div class="console-line">
+            <code class="join-panel__command" tabindex="0">@ConnectCommand</code>
+            <button type="button" class="join-panel__copy public-server__copy" hidden
+                    title="@Text["CopyCommand"]" aria-label="@Text["CopyCommand"]"
+                    data-copy-connect="@ConnectCommand" data-copy-success="@Text["CopySuccess"]"
+                    data-copy-failure="@Text["CopyFailure"]" aria-describedby="@CopyStatusId">
+                <span aria-hidden="true"></span>
+            </button>
+        </div>
+        <p id="@CopyStatusId" class="join-panel__copy-status" aria-live="polite"></p>
+    </div>;
+}

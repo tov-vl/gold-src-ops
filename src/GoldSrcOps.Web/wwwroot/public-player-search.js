@@ -4,6 +4,49 @@
     const button = form?.querySelector('button[type="submit"]');
     const message = search?.querySelector("#player-search-message");
     const announcement = search?.querySelector("[data-search-announcement]");
+    const toggle = search?.querySelector(".search-toggle");
+    const body = search?.querySelector("#player-search-body");
+    const input = form?.querySelector("#player-search-name");
+
+    if (toggle && body && input && message) {
+        const mobile = window.matchMedia("(max-width: 52rem)");
+        let expanded = message.dataset.searchState !== "idle" || location.hash === "#player-search";
+
+        function layout() {
+            if (mobile.matches && body.contains(document.activeElement)) expanded = true;
+            const moveFocus = !mobile.matches && document.activeElement === toggle;
+            toggle.hidden = !mobile.matches;
+            body.hidden = mobile.matches && !expanded;
+            toggle.setAttribute("aria-expanded", String(!body.hidden));
+            if (moveFocus) input.focus();
+        }
+
+        function open() {
+            expanded = true;
+            layout();
+            input.focus();
+        }
+
+        function close() {
+            toggle.focus();
+            expanded = false;
+            layout();
+        }
+
+        toggle.addEventListener("click", () => body.hidden ? open() : close());
+        search.addEventListener("keydown", event => {
+            if (event.key === "Escape" && mobile.matches && !body.hidden && !event.defaultPrevented) {
+                event.preventDefault();
+                close();
+            }
+        });
+        mobile.addEventListener("change", layout);
+        window.addEventListener("hashchange", () => {
+            if (location.hash === "#player-search" && body.hidden) open();
+        });
+        layout();
+    }
+
     const seconds = Number(search?.dataset.searchRetrySeconds);
     if (!form || !button || !message || !announcement || message.dataset.searchState !== "busy" ||
         !Number.isInteger(seconds) || seconds < 1 || seconds > 10 ||

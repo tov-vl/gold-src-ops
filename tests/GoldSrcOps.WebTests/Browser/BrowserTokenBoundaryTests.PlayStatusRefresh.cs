@@ -9,6 +9,28 @@ namespace GoldSrcOps.WebTests.Browser;
 public sealed partial class BrowserTokenBoundaryTests
 {
     [BrowserFact]
+    public async Task Player_guide_follows_the_current_map_and_drops_specific_advice_when_the_status_expires()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory(
+            serverJoinResponse: PlayServer("online") with { Map = "cs_office" });
+        factory.StartServer();
+        await InstallPlayClockAsync(factory);
+        var objective = Page.Locator("[data-map-objective]");
+        await Expect(objective).ToContainTextAsync("выведи заложников");
+        var body = await PlayBodyAsync(PlayServer("online") with { Map = "de_train" });
+        await Page.RouteAsync("**/play", route => route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html", Body = body }));
+        await Page.Locator("[data-play-refresh]").ClickAsync();
+        await Expect(objective).ToContainTextAsync("установи бомбу");
+        await Expect(Page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("de_train");
+        await Page.RouteAsync("**/play", route => route.AbortAsync());
+        await SetLeaderboardHiddenAsync(hidden: true);
+        await Page.Clock.FastForwardAsync(240_000);
+        await SetLeaderboardHiddenAsync(hidden: false);
+        await Expect(objective).ToContainTextAsync("На картах с бомбой");
+        await Expect(objective).ToContainTextAsync("На Office");
+    }
+
+    [BrowserFact]
     public async Task Player_status_manual_refresh_preserves_document_focus_and_copies_updated_address()
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
@@ -25,13 +47,13 @@ public sealed partial class BrowserTokenBoundaryTests
         });
         await Page.EvaluateAsync("window.__documentMarker = 42");
         await Page.Locator("[data-play-refresh]").ClickAsync();
-        await Expect(Page.Locator("#play-refresh-status")).ToHaveTextAsync("Проверка завершена.");
+        await Expect(Page.Locator("#play-refresh-status")).ToHaveTextAsync("Статус обновлен.");
         await Expect(Page.Locator("[data-play-refresh]")).ToBeFocusedAsync();
         await Expect(Page.Locator("#join-title")).ToHaveTextAsync("Игрок <script>alert(1)</script>");
         (await Page.EvaluateAsync<int>("window.__documentMarker")).Should().Be(42);
         await Page.EvaluateAsync("navigator.clipboard.writeText = async value => { window.__copiedCommand = value; }");
         await Page.Locator(".join-panel__copy").ClickAsync();
-        await Expect(Page.Locator("#play-copy-status")).ToHaveTextAsync("Команда подключения скопирована.");
+        await Expect(Page.Locator("#play-copy-status")).ToHaveTextAsync("Команда скопирована.");
         (await Page.EvaluateAsync<string>("window.__copiedCommand")).Should().Be("connect new.example.test:27015");
         await AssertAnonymousRefreshAsync(requests.Should().ContainSingle().Which);
         AssertTokenFree(await Page.ContentAsync());
@@ -64,10 +86,10 @@ public sealed partial class BrowserTokenBoundaryTests
         await Expect(Page.Locator(".join-panel__copy")).ToBeFocusedAsync();
         await Expect(Page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("Нет свежих данных");
         await Page.Clock.FastForwardAsync(60_000);
-        await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Свежий статус не подтвержден");
-        await Expect(Page.Locator("#play-refresh-status")).ToHaveTextAsync("Проверка завершена.");
+        await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Статус неизвестен");
+        await Expect(Page.Locator("#play-refresh-status")).ToHaveTextAsync("Статус обновлен.");
         await Page.Clock.FastForwardAsync(60_000);
-        await Expect(Page.Locator(".join-panel__notice")).ToHaveTextAsync("Подключение пока недоступно");
+        await Expect(Page.Locator(".join-panel__notice")).ToHaveTextAsync("Адрес сервера недоступен");
         await Expect(Page.Locator(".join-panel__copy")).ToHaveCountAsync(0);
         await Expect(Page.Locator("[data-play-refresh]")).ToBeFocusedAsync();
         await Page.Clock.FastForwardAsync(60_000);
@@ -81,7 +103,8 @@ public sealed partial class BrowserTokenBoundaryTests
     [BrowserFact]
     public async Task Player_status_network_failure_clears_current_facts_but_keeps_connection_and_recovers()
     {
-        await using var factory = new BrowserTokenBoundaryWebApplicationFactory();
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory(
+            serverJoinResponse: PlayServer("online") with { Players = 2, Bots = 1 });
         factory.StartServer();
         var navigation = await InstallPlayClockAsync(factory);
         var playUrl = new Uri(factory.ClientOptions.BaseAddress, "/play");
@@ -96,8 +119,8 @@ public sealed partial class BrowserTokenBoundaryTests
                 ? new RouteFulfillOptions { Status = 503, ContentType = "text/plain", Body = "fixture error" }
                 : new RouteFulfillOptions { ContentType = "text/html", Body = body }).ConfigureAwait(false);
         });
-        await Expect(Page.Locator("[data-population]")).ToBeVisibleAsync();
-        await AssertPlayRefreshAsync(playUrl, "play-failed-refresh", status: 503, label: "Свежий статус не подтвержден");
+        await Expect(Page.Locator("[data-population]")).ToContainTextAsync("Игроки 1");
+        await AssertPlayRefreshAsync(playUrl, "play-failed-refresh", status: 503, label: "Статус неизвестен");
         await Expect(Page.Locator("[data-population]")).ToHaveCountAsync(0);
         await Expect(Page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("Нет свежих данных");
         await Expect(Page.Locator("[data-play-warning]")).ToBeVisibleAsync();
@@ -130,7 +153,7 @@ public sealed partial class BrowserTokenBoundaryTests
         requests.Should().Be(0);
         await SetLeaderboardHiddenAsync(false);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Свежий статус не подтвержден");
+        await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Статус неизвестен");
         await Expect(Page.Locator(".join-panel__facts dd").First).ToHaveTextAsync("Нет свежих данных");
         await Expect(Page.Locator("[data-copy-invite]")).ToBeHiddenAsync();
         release.SetResult();
@@ -158,7 +181,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await Page.Locator("[data-play-refresh]").DispatchEventAsync("click");
         await Page.Clock.RunForAsync(9_000);
-        await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Свежий статус не подтвержден");
+        await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Статус неизвестен");
         requests.Should().Be(1);
         release.SetResult();
         await Page.EvaluateAsync("window.dispatchEvent(new Event('pagehide'))");
@@ -190,7 +213,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.Clock.RunForAsync(5_000);
             await Page.Locator("[data-play-refresh]").ClickAsync();
             await Expect(Page.Locator("#play-refresh-status")).ToContainTextAsync("Не удалось обновить");
-            await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Свежий статус не подтвержден");
+            await Expect(Page.Locator(".join-panel__state")).ToHaveTextAsync("Статус неизвестен");
         }
         (await Page.EvaluateAsync<bool>("window.injected === true")).Should().BeFalse();
     }

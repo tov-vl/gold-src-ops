@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 216" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path id="copy" transform="translate(0 0)" d="M9 8h10a1 1 0 0 1 1 1v11H9zM5 16H4V4h12v1"/>
+  <path id="share" transform="translate(0 24)" d="M8.5 10.5 15 7m-6.5 6.5L15 17M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm0 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+  <path id="trophy" transform="translate(0 48)" d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5m-4 1h8"/>
+  <path id="search" transform="translate(0 72)" d="M17 17l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Z"/>
+  <path id="close" transform="translate(0 96)" d="M6 6l12 12M6 18 18 6"/>
+  <path id="terminal" transform="translate(0 120)" d="M4 5l7 7-7 7m10 0h6"/>
+  <path id="map" transform="translate(0 144)" d="M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>
+  <path id="refresh" transform="translate(0 168)" d="M20 5v5h-5M4 19v-5h5m-5-4A8 8 0 0 1 19.8 9M4.2 15A8 8 0 0 0 20 14"/>
+  <path id="history" transform="translate(0 192)" d="M5 20v-8m7 8V4m7 16V9"/>
+</svg>

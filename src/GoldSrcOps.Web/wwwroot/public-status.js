@@ -1,62 +1,135 @@
 (() => {
-    const page = document.querySelector(".status-page");
-    const button = page?.querySelector("[data-status-refresh]");
-    const status = page?.querySelector("#status-refresh-message");
-    const selectors = ["[data-status-fleet]", "[data-status-server]", "[data-status-history]"];
-    if (!button || !status || selectors.some(selector => !page.querySelector(selector))) return;
+    const page = document.querySelector(".play-page, .status-page");
+    const card = page?.querySelector(".join-panel");
+    const button = card?.querySelector(".join-panel__refresh");
+    const status = card?.querySelector("[data-refresh-feedback]");
+    let panel = card?.querySelector("[data-play-status]");
+    if (!button || !status || !panel) return;
 
-    const interval = 60_000;
-    const timeoutMs = 8_000;
+    const home = page.classList.contains("status-page");
+    const playPath = page.lang === "en" ? "/play?lang=en" : "/play";
+    const url = home ? `/?range=${page.dataset.window === "7d" ? "7d" : "24h"}${page.lang === "en" ? "&lang=en" : ""}` : playPath;
+    const title = home ? "#public-server-title" : "#join-title";
+    const objective = page.querySelector("[data-map-objective]");
+    const help = page.querySelector("[data-console-help]");
+    let fleet = page.querySelector("[data-status-fleet]");
+    let history = page.querySelector("[data-status-history]");
+    if (home && (!fleet || !history)) return;
+
+    const refreshInterval = 60_000;
+    const requestTimeout = 8_000;
     const maximumBytes = 131_072;
-    const url = `/?range=${page.dataset.window === "7d" ? "7d" : "24h"}${page.lang === "en" ? "&lang=en" : ""}`;
+    let observedAt = performance.now();
+    let serverObservedAt = observedAt;
+    let lastRequest = -Infinity;
+    let nextRefresh = observedAt + refreshInterval;
     let controller = null;
     let stopped = false;
-    let lastRequest = -Infinity;
-    let nextRefresh = performance.now() + interval;
-    let ageBase = performance.now();
-    let timer;
+    let tickId;
 
-    function unconfirm(panel) {
+    function prepareConnection(connection) {
+        if (!connection) return;
+        connection.querySelector("[data-copy-connect]").hidden = false;
+        const share = connection.querySelector(".play-share");
+        if (!share) return;
+        share.querySelector("[data-share-url]").hidden = true;
+        share.querySelector("[data-copy-invite]").hidden = false;
+        const native = share.querySelector("[data-share-invite]");
+        if (!native || typeof navigator.share !== "function") return;
+        const url = share.querySelector("[data-share-url]").href;
+        try {
+            if (typeof navigator.canShare === "function" && !navigator.canShare({ url })) return;
+        } catch {
+            return;
+        }
+        native.hidden = false;
+        native.addEventListener("click", async () => {
+            if (share.hidden || native.disabled) return;
+            const feedback = share.querySelector("#play-share-status");
+            feedback.textContent = "";
+            native.disabled = true;
+            try {
+                await navigator.share({ url });
+            } catch (error) {
+                if (error?.name !== "AbortError" && !share.hidden && !feedback.textContent) {
+                    feedback.textContent = native.dataset.shareFailure;
+                }
+            } finally {
+                native.disabled = false;
+            }
+        });
+    }
+
+    function updateShare() {
+        const share = card.querySelector(".play-share");
+        if (!share) return;
+        const enabled = panel.dataset.state === "online" &&
+            ["empty", "partial"].includes(panel.dataset.occupancy);
+        if (!enabled) {
+            if (share.contains(document.activeElement)) button.focus({ preventScroll: true });
+            share.querySelector("#play-share-status").textContent = "";
+            share.querySelector("[data-share-url]").hidden = true;
+        }
+        share.hidden = !enabled;
+    }
+
+    function markUnconfirmed(message) {
         if (panel.dataset.state === "unavailable") return;
         panel.dataset.state = "unknown";
-        panel.dataset.stale = "true";
-        const warning = panel.querySelector("[data-status-warning]");
-        if (warning) { warning.hidden = false; warning.textContent = page.dataset.snapshotWarning; }
-        const summary = panel.querySelector(".status-summary");
-        if (summary) {
-            summary.className = "status-summary status-summary--unknown";
-            summary.querySelector(".status-kicker").textContent = page.dataset.statusUnknown;
-            summary.querySelector("h2").textContent = page.dataset.unconfirmed;
-            summary.querySelector(".summary-copy div > p:last-child").textContent = page.dataset.unconfirmedDetail;
+        panel.dataset.occupancy = "unknown";
+        delete panel.dataset.bots;
+        panel.querySelector(".join-panel__full")?.remove();
+        panel.querySelector("[data-population]")?.remove();
+        updateShare();
+        card.className = "join-panel join-panel--unknown";
+        const label = panel.querySelector(".join-panel__state");
+        label.replaceChildren(label.querySelector("span"), page.dataset.unknown);
+        panel.querySelectorAll(".join-panel__facts dd").forEach((fact, i) => {
+            fact.textContent = i === 0 ? page.dataset.noFreshData : "-";
+        });
+        const warning = panel.querySelector("[data-play-warning]");
+        warning.hidden = false;
+        warning.textContent = message;
+        card.querySelector(".join-panel__steam").textContent = page.dataset.tryJoin;
+        if (objective) objective.textContent = page.dataset.allMaps;
+    }
+
+    function unconfirmFleet() {
+        if (!fleet || fleet.dataset.state === "unavailable") return;
+        fleet.dataset.state = "unknown";
+        fleet.dataset.stale = "true";
+        const summary = fleet.querySelector(".status-summary");
+        summary.className = "status-summary status-summary--unknown";
+        summary.querySelector("h2").textContent = page.dataset.unconfirmed;
+        fleet.querySelector("[data-status-warning]").hidden = false;
+    }
+
+    function updateAge(element, base) {
+        if (!element || element.dataset.ageSeconds === "") return;
+        const age = Number(element.dataset.ageSeconds) + Math.max(0, performance.now() - base) / 1000;
+        const display = element.querySelector("[data-status-age]");
+        if (display) {
+            const text = age < 5 ? page.dataset.recent : age < 60
+                ? page.dataset.age.replace("{0}", Math.floor(age))
+                : page.dataset.minutes.replace("{0}", Math.floor(age / 60));
+            if (display.textContent !== text) display.textContent = text;
         }
-        const server = panel.querySelector(".public-server");
-        if (server) {
-            server.className = "public-server public-server--unknown";
-            const label = server.querySelector(".public-server__state");
-            const signal = label.querySelector("span");
-            label.replaceChildren(signal, page.dataset.statusUnknown);
-            const facts = server.querySelectorAll(".public-server__facts dd");
-            facts[0].textContent = page.dataset.noFreshData;
-            facts[1].textContent = page.dataset.noFreshData;
-        }
+        if (age <= 180) return;
+        if (element === fleet && fleet.dataset.stale !== "true") unconfirmFleet();
+        if (element === panel && ["online", "offline"].includes(panel.dataset.state)) markUnconfirmed(page.dataset.expiredCheck);
     }
 
     function updateAges() {
-        for (const selector of selectors.slice(0, 2)) {
-            const panel = page.querySelector(selector);
-            if (panel.dataset.ageSeconds === "") continue;
-            const age = Number(panel.dataset.ageSeconds) + Math.max(0, performance.now() - ageBase) / 1000;
-            const label = panel.querySelector("[data-status-age]");
-            if (label) label.textContent = page.dataset.age.replace("{0}", Math.ceil(age));
-            if (age > 180) unconfirm(panel);
-        }
+        updateAge(panel, serverObservedAt);
+        updateAge(fleet, observedAt);
     }
 
     async function readPage(response) {
         if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) throw new Error();
         const reader = response.body.getReader();
         const decoder = new TextDecoder("utf-8", { fatal: true });
-        let bytes = 0, html = "";
+        let bytes = 0;
+        let html = "";
         try {
             while (true) {
                 const { done, value } = await reader.read();
@@ -72,91 +145,158 @@
         }
     }
 
-    function validate(nextPage) {
-        if (nextPage?.lang !== page.lang || nextPage.dataset.window !== page.dataset.window) throw new Error();
-        const panels = selectors.map(selector => {
-            if (nextPage.querySelectorAll(selector).length !== 1) throw new Error();
-            return nextPage.querySelector(selector);
-        });
-        const allowedTags = new Set(["DIV", "SECTION", "P", "SPAN", "STRONG", "H2", "TIME", "ARTICLE", "DL", "DT", "DD", "CODE", "BUTTON", "A", "I"]);
-        for (const panel of panels) {
-            for (const element of [panel, ...panel.querySelectorAll("*")]) {
-                if (!allowedTags.has(element.tagName)) throw new Error();
-                for (const attribute of element.attributes) {
-                    if (!/^(class|id|role|style|hidden|datetime|title|type|href|aria-[a-z-]+|data-[a-z-]+|b-[a-z0-9]+)$/.test(attribute.name)) throw new Error();
-                    if (attribute.name === "style" && !/^(flex-grow: \d+|height: \d+(\.\d+)?%;|--history-columns: \d+)$/.test(attribute.value)) throw new Error();
-                }
+    const allowedTags = new Set(["DIV", "SECTION", "P", "SPAN", "STRONG", "H2", "H3", "TIME", "DL", "DT", "DD",
+        "CODE", "BUTTON", "A", "I", "DETAILS", "SUMMARY", "OL", "LI"]);
+    function validateFragment(fragment, hasControls = false) {
+        if (!fragment || (!hasControls && fragment.querySelector("a, button"))) throw new Error();
+        for (const element of [fragment, ...fragment.querySelectorAll("*")]) {
+            if (!allowedTags.has(element.tagName)) throw new Error();
+            for (const attribute of element.attributes) {
+                if (!/^(class|id|role|style|hidden|datetime|title|type|href|tabindex|aria-[a-z-]+|data-[a-z-]+|b-[a-z0-9]+)$/.test(attribute.name)) throw new Error();
+                if (attribute.name === "href" && element.tagName !== "A") throw new Error();
+                if (attribute.name === "style" && !/^(height: \d+(\.\d+)?%;|--history-columns: \d+)$/.test(attribute.value)) throw new Error();
             }
         }
-        for (const panel of panels.slice(0, 2)) {
-            const age = panel.dataset.ageSeconds === "" ? null : Number(panel.dataset.ageSeconds);
-            if (!Object.hasOwn(panel.dataset, "ageSeconds") || (age !== null && (!Number.isFinite(age) || age < 0))) throw new Error();
-            if (["operational", "degraded", "online", "offline"].includes(panel.dataset.state) && age === null) throw new Error();
-            if (panel.dataset.state !== "unavailable" && (!panel.querySelector("[data-status-warning]") || !panel.querySelector("[data-status-age]"))) throw new Error();
-        }
-        const [fleet, server, history] = panels;
-        if (!["operational", "degraded", "unknown", "unavailable"].includes(fleet.dataset.state) || !fleet.querySelector(".status-summary")) throw new Error();
-        if (fleet.dataset.state !== "unavailable" && (!fleet.querySelector(".status-kicker") || !fleet.querySelector("h2") || !fleet.querySelector(".summary-copy div > p:last-child") || fleet.querySelectorAll(".metric").length !== 4)) throw new Error();
-        if (!["online", "offline", "unknown", "unavailable"].includes(server.dataset.state) || !["true", "false"].includes(server.dataset.failed)) throw new Error();
-        if (fleet.querySelector("a, button") || history.querySelector("a, button")) throw new Error();
-        if (server.dataset.state === "unavailable") {
-            if (server.querySelector(".public-server")) throw new Error();
-        } else {
-            const command = server.querySelector(".public-server__connect code")?.textContent;
-            if (!server.querySelector(".public-server") || !server.querySelector("#public-server-copy-status") || !server.querySelector("#public-server-title") || !server.querySelector(".public-server__state span") ||
-                server.querySelectorAll(".public-server__facts dd").length !== 3 ||
-                !command?.startsWith("connect ") || command.length > 300 ||
-                server.querySelector("[data-copy-connect]")?.dataset.copyConnect !== command ||
-                server.querySelector(".public-server__steam")?.getAttribute("href") !== `steam://${command.replace("connect ", "connect/")}` ||
-                server.querySelector(".public-server__connect > a")?.getAttribute("href") !== (page.lang === "en" ? "/play?lang=en" : "/play") ||
-                server.querySelectorAll("a").length !== 2 || server.querySelectorAll("button").length !== 1) throw new Error();
-        }
-        if (!["true", "false"].includes(history.dataset.available) ||
-            (history.dataset.available === "true" ? history.querySelectorAll(".history-bar").length !== (page.dataset.window === "7d" ? 28 : 24) : !history.querySelector(".history-unavailable"))) throw new Error();
-        return panels;
     }
 
-    function apply(panels, startedAt) {
-        const scrollX = window.scrollX, scrollY = window.scrollY;
-        const focused = document.activeElement;
-        const oldServer = page.querySelector(selectors[1]);
-        const connection = oldServer.querySelector(".public-server__connect");
-        const nextConnection = panels[1].querySelector(".public-server__connect");
-        const partialFailure = panels[0].dataset.state === "unavailable" || panels[1].dataset.failed === "true" || panels[2].dataset.available === "false";
-        // Keep connection controls as the same nodes, including clipboard feedback and focus.
-        const imported = panels.map(panel => document.importNode(panel, true));
-        if (connection && nextConnection) {
-            const command = nextConnection.querySelector("code").textContent;
-            const copy = connection.querySelector("[data-copy-connect]");
-            if (copy.dataset.copyConnect !== command) connection.querySelector("#public-server-copy-status").textContent = "";
-            connection.querySelector("code").textContent = command;
-            copy.dataset.copyConnect = command;
-            connection.querySelector(".public-server__steam").setAttribute("href", nextConnection.querySelector(".public-server__steam").getAttribute("href"));
-            imported[1].querySelector(".public-server__connect").replaceWith(connection);
+    function validateAge(fragment) {
+        const age = fragment.dataset.ageSeconds === "" ? null : Number(fragment.dataset.ageSeconds);
+        if ((age !== null && (!Number.isFinite(age) || age < 0)) ||
+            (["online", "offline", "operational", "degraded"].includes(fragment.dataset.state) &&
+                (age === null || !fragment.querySelector("[data-status-age]")))) throw new Error();
+    }
+
+    function validateConnection(connection) {
+        validateFragment(connection, true);
+        const command = connection.querySelector(".join-panel__command")?.textContent;
+        const steam = connection.querySelector(".join-panel__steam");
+        const guide = connection.querySelector(home ? ".intro__play" : "[data-share-url]");
+        if (!command?.startsWith("connect ") || command.length > 300 ||
+            connection.querySelector("[data-copy-connect]")?.dataset.copyConnect !== command ||
+            !connection.querySelector(".join-panel__copy-status") ||
+            guide?.getAttribute("href") !== playPath ||
+            steam?.getAttribute("href") !== "steam://" + command.replace("connect ", "connect/") ||
+            connection.querySelectorAll("a").length !== 2 ||
+            connection.querySelectorAll("button").length !== (home ? 1 : 3) ||
+            (!home && (!connection.querySelector(".play-share [data-copy-invite]") ||
+                !connection.querySelector(".play-share #play-share-status")))) throw new Error();
+    }
+
+    function validate(nextPage) {
+        if (nextPage?.lang !== page.lang) throw new Error();
+        const nextCard = nextPage.querySelector(".join-panel");
+        const next = nextCard?.querySelector("[data-play-status]");
+        const connection = nextCard?.querySelector("[data-play-connection]");
+        const name = nextCard?.querySelector(title)?.textContent;
+        validateFragment(nextCard, true);
+        validateFragment(next);
+        validateAge(next);
+        if (!name || !["online", "offline", "unknown", "unavailable"].includes(next.dataset.state) ||
+            !["true", "false"].includes(next.dataset.failed) ||
+            !["empty", "partial", "full", "unknown"].includes(next.dataset.occupancy)) throw new Error();
+        if (next.dataset.state === "unavailable") {
+            if (connection || !next.querySelector(".join-panel__notice")) throw new Error();
+        } else {
+            if (!next.querySelector(".join-panel__state span") || !next.querySelector("[data-play-warning]") ||
+                next.querySelectorAll(".join-panel__facts dd").length !== 3) throw new Error();
+            validateConnection(connection);
         }
-        selectors.forEach((selector, index) => {
-            const current = page.querySelector(selector);
-            if (index === 1 && panels[1].dataset.failed === "true") {
-                // Carry the old observation age forward when only this projection failed.
-                if (current.dataset.ageSeconds !== "") current.dataset.ageSeconds = String(Number(current.dataset.ageSeconds) + Math.max(0, startedAt - ageBase) / 1000);
-                unconfirm(current);
-            } else current.replaceWith(imported[index]);
-        });
-        ageBase = startedAt;
-        if (focused !== document.body && document.activeElement !== focused) {
-            (focused.isConnected ? focused : button).focus({ preventScroll: true });
+
+        const summary = nextPage.querySelector("[data-status-fleet]");
+        const chart = nextPage.querySelector("[data-status-history]");
+        if (home) {
+            validateFragment(summary);
+            validateFragment(chart);
+            validateAge(summary);
+            if (nextPage.dataset.window !== page.dataset.window ||
+                !["operational", "degraded", "unknown", "unavailable"].includes(summary.dataset.state) ||
+                !summary.querySelector(".status-summary h2") ||
+                (summary.dataset.state !== "unavailable" && (!summary.querySelector("[data-status-warning]") ||
+                    !summary.querySelector("[data-status-age]") || summary.querySelectorAll(".metric").length !== 4)) ||
+                !["true", "false"].includes(chart.dataset.available) ||
+                (chart.dataset.available === "true" ? chart.querySelectorAll(".history-bar").length !==
+                    (page.dataset.window === "7d" ? 28 : 24) : !chart.querySelector(".history-unavailable"))) throw new Error();
+        }
+
+        const mapObjective = nextPage.querySelector("[data-map-objective]")?.textContent;
+        if (objective && !mapObjective) throw new Error();
+        return { next, connection, name, summary, chart, mapObjective };
+    }
+
+    function updateConnection(next) {
+        const current = card.querySelector("[data-play-connection]");
+        if (current && next) {
+            const steam = current.querySelector(".join-panel__steam");
+            const newSteam = next.querySelector(".join-panel__steam");
+            steam.setAttribute("href", newSteam.getAttribute("href"));
+            steam.textContent = newSteam.textContent;
+            const command = next.querySelector(".join-panel__command").textContent;
+            current.querySelector(".join-panel__command").textContent = command;
+            const copy = current.querySelector("[data-copy-connect]");
+            if (copy.dataset.copyConnect !== command) current.querySelector(".join-panel__copy-status").textContent = "";
+            copy.dataset.copyConnect = command;
+        } else if (current) {
+            if (current.contains(document.activeElement)) button.focus({ preventScroll: true });
+            current.remove();
+        } else if (next) {
+            const restored = document.importNode(next, true);
+            card.querySelector(".join-panel__help").before(restored);
+            prepareConnection(restored);
+        }
+    }
+
+    function apply({ next, connection, name, summary, chart, mapObjective }) {
+        const { scrollX, scrollY } = window;
+        let focus = document.activeElement;
+        if (next.dataset.failed === "true") {
+            markUnconfirmed(page.dataset.statusFailureWarning);
+        } else {
+            updateConnection(connection);
+            card.querySelector(title).textContent = name;
+            card.className = "join-panel join-panel--" + next.dataset.state;
+            panel.replaceWith(document.importNode(next, true));
+            panel = card.querySelector("[data-play-status]");
+            serverObservedAt = lastRequest;
+            if (home) card.querySelector(".join-panel__help").hidden = !!connection;
+            if (help) help.hidden = !connection;
+            if (objective) objective.textContent = mapObjective;
+            updateShare();
+        }
+        if (home) {
+            const buckets = history.querySelector(".history-buckets");
+            const focusedBuckets = buckets?.contains(focus);
+            fleet.replaceWith(document.importNode(summary, true));
+            history.replaceWith(document.importNode(chart, true));
+            fleet = page.querySelector("[data-status-fleet]");
+            history = page.querySelector("[data-status-history]");
+            const updated = history.querySelector(".history-buckets");
+            if (updated && buckets?.open) updated.open = true;
+            if (focusedBuckets) focus = updated?.querySelector("summary") ?? button;
+            observedAt = lastRequest;
+        }
+        updateAges();
+        if (focus !== document.body && document.activeElement !== focus) {
+            (focus.isConnected && !focus.closest("[hidden]") ? focus : button).focus({ preventScroll: true });
         }
         window.scrollTo(scrollX, scrollY);
-        updateAges();
-        status.textContent = partialFailure ? page.dataset.statusFailure : page.dataset.statusDone;
+        const failed = next.dataset.failed === "true" ||
+            (home && (fleet.dataset.state === "unavailable" || history.dataset.available === "false"));
+        setFeedback(failed ? page.dataset.statusFailure : page.dataset.statusDone, failed);
+    }
+
+    function setFeedback(message, visible = false) {
+        status.textContent = message;
+        status.classList.toggle("visually-hidden", !visible);
     }
 
     const announcement = page.querySelector("[data-refresh-announcement]");
     let announcedState;
     function announceState(manual = false) {
-        const state = JSON.stringify(selectors.map(selector => { const p = page.querySelector(selector); return [p.dataset.state, p.dataset.failed, p.dataset.available]; }));
+        const state = JSON.stringify([panel.dataset.state, panel.dataset.occupancy, fleet?.dataset.state, history?.dataset.available]);
         if (announcement && (manual || (announcedState !== undefined && state !== announcedState))) {
-            const description = [".status-summary h2", ".public-server__state", ".history-unavailable"].map(selector => page.querySelector(selector)?.textContent.trim()).filter(Boolean).join(". ");
+            const description = [panel.querySelector(".join-panel__state, .join-panel__notice"), panel.querySelector(".join-panel__full"),
+                fleet?.querySelector("h2"), history?.querySelector(".history-unavailable")]
+                .map(item => item?.textContent.trim()).filter(Boolean).join(". ");
             announcement.textContent = manual ? `${status.textContent} ${description}` : description;
         }
         announcedState = state;
@@ -166,22 +306,26 @@
         if (stopped || document.hidden || controller || performance.now() - lastRequest < 5_000) return;
         if (manual && announcement) announcement.textContent = "";
         lastRequest = performance.now();
-        nextRefresh = lastRequest + interval;
+        nextRefresh = lastRequest + refreshInterval;
         const active = new AbortController();
         controller = active;
-        const timeout = setTimeout(() => active.abort(), timeoutMs);
+        const timeout = setTimeout(() => active.abort(), requestTimeout);
         button.setAttribute("aria-disabled", "true");
-        status.textContent = page.dataset.refreshingStatus;
+        panel.setAttribute("aria-busy", "true");
+        setFeedback(page.dataset.refreshingStatus);
         try {
-            const response = await fetch(url, { method: "GET", credentials: "omit", cache: "no-store", redirect: "error", signal: active.signal });
+            const response = await fetch(url, {
+                method: "GET", credentials: "omit", cache: "no-store", redirect: "error", signal: active.signal
+            });
             const html = await readPage(response);
             if (stopped || document.hidden || active.signal.aborted) return;
-            const next = new DOMParser().parseFromString(html, "text/html").querySelector(".status-page");
-            apply(validate(next), lastRequest);
+            const nextPage = new DOMParser().parseFromString(html, "text/html").querySelector(home ? ".status-page" : ".play-page");
+            apply(validate(nextPage));
         } catch {
             if (!stopped && !document.hidden && active.signal.reason !== "hidden") {
-                selectors.slice(0, 2).forEach(selector => unconfirm(page.querySelector(selector)));
-                status.textContent = page.dataset.statusFailure;
+                markUnconfirmed(page.dataset.statusFailureWarning);
+                unconfirmFleet();
+                setFeedback(page.dataset.statusFailure, true);
                 updateAges();
             }
         } finally {
@@ -189,6 +333,7 @@
             clearTimeout(timeout);
             if (controller === active) controller = null;
             button.removeAttribute("aria-disabled");
+            panel.removeAttribute("aria-busy");
         }
     }
 
@@ -198,20 +343,28 @@
         announceState();
         if (performance.now() >= nextRefresh) void refresh();
     }
+
     button.addEventListener("click", event => { event.preventDefault(); void refresh(true); });
     document.addEventListener("visibilitychange", () => {
-        if (document.hidden) { controller?.abort("hidden"); status.textContent = page.dataset.refreshPaused; }
-        else { status.textContent = page.dataset.refreshActive; tick(); }
+        if (document.hidden) {
+            controller?.abort("hidden");
+            setFeedback(page.dataset.refreshPaused);
+        } else {
+            setFeedback(page.dataset.refreshActive);
+            tick();
+        }
     });
-    window.addEventListener("pagehide", () => { stopped = true; controller?.abort(); clearInterval(timer); });
+    window.addEventListener("pagehide", () => { stopped = true; controller?.abort(); clearInterval(tickId); });
     window.addEventListener("pageshow", () => {
         if (!stopped) return;
         stopped = false;
-        timer = setInterval(tick, 1000);
+        tickId = setInterval(tick, 1000);
         tick();
     });
-    status.textContent = page.dataset.refreshActive;
+    setFeedback(page.dataset.refreshActive);
+    prepareConnection(card.querySelector("[data-play-connection]"));
+    updateShare();
     updateAges();
     announceState();
-    timer = setInterval(tick, 1000);
+    tickId = setInterval(tick, 1000);
 })();
