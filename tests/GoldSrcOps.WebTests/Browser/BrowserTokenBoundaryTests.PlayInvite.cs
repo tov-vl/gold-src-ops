@@ -68,8 +68,8 @@ public sealed partial class BrowserTokenBoundaryTests
             await copy.ClickAsync();
             (await Page.EvaluateAsync<string>("window.copied")).Should().Be(target);
             (await Page.EvaluateAsync<string>("window.actions.join()")).Should().Be("4");
-            await Page.Locator("#connection-help summary").First.ClickAsync();
-            await Expect(Page.Locator("#connection-help details[open]")).ToContainTextAsync(english ? "~ key below Esc" : "~ под Esc");
+            await Page.Locator("details.connection-help summary").ClickAsync();
+            await Expect(Page.Locator("details.connection-help[open]")).ToContainTextAsync(english ? "~ key below Esc" : "~ под Esc");
         }
 
         foreach (var path in new[] { "/play?ref=ignored#unsupported", "/play?lang=en#error" })
@@ -95,15 +95,15 @@ public sealed partial class BrowserTokenBoundaryTests
             var target = new Uri(origin, english ? "/play?lang=en" : "/play").AbsoluteUri;
             await NavigateFixtureAsync(Page, factory, $"/play?lang={language}&ref=ignored#unused", "play-share").ConfigureAwait(false);
             await Expect(Page.Locator("#join-title")).ToHaveTextAsync("GoldSrcOps Fast Re-entry").ConfigureAwait(false);
-            await Expect(Page.Locator(".play-intro .eyebrow")).ToHaveTextAsync("Counter-Strike 1.6").ConfigureAwait(false);
+            await Expect(Page.Locator("#play-title")).ToHaveTextAsync(english ? "CS 1.6 with friends" : "CS 1.6 с друзьями").ConfigureAwait(false);
             await Expect(Page.Locator(".join-panel__facts")).ToContainTextAsync(string.Create(CultureInfo.InvariantCulture, $"{players} / 32")).ConfigureAwait(false);
             var copy = Page.Locator("[data-copy-invite]");
             foreach (var (width, height) in viewports)
             {
                 await Page.SetViewportSizeAsync(width, height).ConfigureAwait(false);
                 await AssertSettledLayoutFitsViewportAsync(Page).ConfigureAwait(false);
-                await Expect(Page.Locator(".play-share__invite")).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Visible = players == 0 }).ConfigureAwait(false);
-                await Expect(Page.Locator(".play-share__pc")).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Visible = players > 0 && width <= 920 }).ConfigureAwait(false);
+                await Expect(Page.Locator(".play-share__invite")).ToHaveTextAsync(english ? "Invite friends" : "Пригласить друзей").ConfigureAwait(false);
+                await Expect(Page.Locator(".play-share__pc")).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Visible = width <= 920 }).ConfigureAwait(false);
                 await CaptureScreenshotIfRequestedAsync($"play-{scenario}-{language}", new ViewportSize { Width = width, Height = height }).ConfigureAwait(false);
                 await Expect(Page.Locator(".public-language")).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 }).ConfigureAwait(false);
                 await Expect(copy).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 }).ConfigureAwait(false);
@@ -114,12 +114,12 @@ public sealed partial class BrowserTokenBoundaryTests
             await copy.ClickAsync().ConfigureAwait(false);
             (await Page.EvaluateAsync<string>("window.copied").ConfigureAwait(false)).Should().Be(target);
             var status = Page.Locator("#play-share-status");
-            await Expect(status).ToHaveTextAsync(english ? "Play page link copied." : "Ссылка на страницу игры скопирована.").ConfigureAwait(false);
+            await Expect(status).ToHaveTextAsync(english ? "Link copied." : "Ссылка скопирована.").ConfigureAwait(false);
             await Page.Locator("[data-copy-connect]").ClickAsync().ConfigureAwait(false);
             (await Page.EvaluateAsync<string>("window.copied").ConfigureAwait(false)).Should().Be("connect play.example.test:27015");
             await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async () => { throw new Error(); }; }").ConfigureAwait(false);
             await copy.ClickAsync().ConfigureAwait(false);
-            await Expect(status).ToHaveTextAsync(english ? "Copy the link manually." : "Скопируй ссылку вручную.").ConfigureAwait(false);
+            await Expect(status).ToHaveTextAsync(english ? "Select the link and copy it manually." : "Выдели ссылку и скопируй ее вручную.").ConfigureAwait(false);
             await Expect(Page.Locator("[data-share-url]")).ToHaveTextAsync(target).ConfigureAwait(false);
             await Expect(Page.Locator("[data-share-url]")).ToBeVisibleAsync().ConfigureAwait(false);
             await Expect(Page.Locator("#play-copy-status")).Not.ToBeEmptyAsync().ConfigureAwait(false);
@@ -159,12 +159,12 @@ public sealed partial class BrowserTokenBoundaryTests
             await button.FocusAsync();
             await Page.Clock.FastForwardAsync(60_000);
             await Expect(Page.Locator("#play-refresh-status")).ToHaveTextAsync(
-                string.Equals(path, "/play", StringComparison.Ordinal) ? "Проверка завершена." : "Check complete.");
+                string.Equals(path, "/play", StringComparison.Ordinal) ? "Статус обновлен." : "Status refreshed.");
             await Expect(button).ToBeFocusedAsync();
             await Page.Clock.FastForwardAsync(60_000);
             await Expect(Page.Locator(".join-panel__facts")).ToContainTextAsync("1 / 32");
             await Expect(button).ToBeFocusedAsync();
-            await Expect(invite).ToBeHiddenAsync();
+            await Expect(invite).ToBeVisibleAsync();
             await Expect(button).ToBeVisibleAsync();
 
             await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async value => { window.copied = value; }; }");
@@ -173,20 +173,21 @@ public sealed partial class BrowserTokenBoundaryTests
             (await Page.EvaluateAsync<string>("window.copied")).Should().Be(target.AbsoluteUri);
             await Page.Clock.FastForwardAsync(60_000);
             await Expect(Page.Locator(".join-panel__facts")).ToContainTextAsync("31 / 32");
+            await Expect(Page.Locator(".join-panel__full")).ToContainTextAsync(string.Equals(path, "/play", StringComparison.Ordinal) ? "одно место" : "One spot");
             await Expect(button).ToBeFocusedAsync();
             await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async () => { throw new Error(); }; }");
             await button.ClickAsync();
             await Expect(Page.Locator("[data-share-url]")).ToHaveTextAsync(target.AbsoluteUri);
             await Expect(Page.Locator("[data-share-url]")).ToBeVisibleAsync();
             await Page.Clock.FastForwardAsync(60_000);
-            await Expect(Page.Locator(".join-panel__full")).ToBeVisibleAsync();
+            await Expect(Page.Locator(".join-panel__full")).ToContainTextAsync(string.Equals(path, "/play", StringComparison.Ordinal) ? "Все места заняты" : "Server full");
             await Expect(button).ToBeHiddenAsync();
             await Expect(native).ToBeHiddenAsync();
             await Expect(refresh).ToBeFocusedAsync();
             await Page.Clock.FastForwardAsync(60_000);
             await Expect(button).ToBeVisibleAsync();
             await Expect(Page.Locator("[data-share-url]")).ToBeHiddenAsync();
-            await Expect(invite).ToBeHiddenAsync();
+            await Expect(invite).ToBeVisibleAsync();
             await button.ClickAsync();
             var manualLink = Page.Locator("[data-share-url]");
             await Expect(manualLink).ToBeVisibleAsync();

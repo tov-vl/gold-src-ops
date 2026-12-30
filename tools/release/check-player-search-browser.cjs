@@ -117,6 +117,31 @@ function retrySeconds(value) {
     return Number(value);
 }
 
+function searchMode(page) {
+    return page.locator('select#player-search-match, #player-search-match input:checked');
+}
+
+async function chooseMode(page, value) {
+    const select = page.locator('select#player-search-match');
+    if (await select.count()) await select.selectOption(value);
+    else await page.locator(`#player-search-match input[value="${value}"]`).check();
+}
+
+async function openMobileSearch(page, scripts) {
+    const input = page.locator('#player-search-name');
+    const compact = await page.locator('#player-search-body').count() === 1;
+    if (compact && scripts) {
+        const toggle = page.locator('#player-search .search-toggle');
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+        assert.ok(!await input.isVisible());
+        await toggle.press('Enter');
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+        assert.ok(await input.evaluate(field => field === document.activeElement));
+    }
+    assert.ok(await input.isVisible());
+    return compact;
+}
+
 async function submit(page, name, url, diagnostic) {
     await page.locator('#player-search-name').fill(name);
     const [response] = await Promise.all([page.waitForNavigation({waitUntil: 'load'}),
@@ -147,7 +172,7 @@ async function countdown(page, url, guard, completed, diagnostic, partial) {
     const timerStarted = Date.now();
     diagnostic.stage = 'countdown-mode-change';
     if (partial) {
-        await page.locator('#player-search-match').selectOption('exact');
+        await chooseMode(page, 'exact');
         diagnostic.mode = 'exact';
     }
     if (!await button.isDisabled()) throw new Error('Mode changed shared cooldown');
@@ -156,7 +181,7 @@ async function countdown(page, url, guard, completed, diagnostic, partial) {
     if (guard.posts !== waitingPosts) throw new Error('Early Enter submitted');
     diagnostic.stage = 'countdown-refresh';
     completed.add(await refresh(page));
-    if (await page.locator('#player-search-name').inputValue() !== name || (partial && await page.locator('#player-search-match').inputValue() !== 'exact')) throw new Error('Countdown input or mode changed');
+    if (await page.locator('#player-search-name').inputValue() !== name || (partial && await searchMode(page).inputValue() !== 'exact')) throw new Error('Countdown input or mode changed');
     diagnostic.stage = 'countdown-completion';
     await page.waitForFunction(() => document.querySelector('#player-search button[type=submit]')?.disabled === false,
         {}, {timeout: (seconds + 2) * 1000});
@@ -207,6 +232,8 @@ async function check(baseUrl, playwright, channel, partial = false) {
             const response = await page.goto(url, {waitUntil: 'load'});
             if (response.status() !== 200 || !hasNoStore((await response.allHeaders())['cache-control']) ||
                 await page.locator('html').getAttribute('lang') !== language) throw new Error('Page contract failed');
+            diagnostic.stage = 'mobile-search';
+            await openMobileSearch(page, scripts);
             diagnostic.stage = 'saved-row';
             const rows = page.locator('.leaderboard-table tbody tr');
             if (!await rows.count()) throw new Error('Saved row required');
@@ -219,7 +246,7 @@ async function check(baseUrl, playwright, channel, partial = false) {
                 if (modeIndex) await page.waitForTimeout(11000);
                 const query = mode === 'exact' ? name : Array.from(name).slice(0, 3).join('');
                 diagnostic.stage = 'search-submit';
-                if (partial) await page.locator('#player-search-match').selectOption(mode);
+                if (partial) await chooseMode(page, mode);
                 if (await submit(page, query, url, diagnostic) !== 'fresh') throw new Error('Search contract failed');
                 diagnostic.stage = 'search-correlation';
                 const names = await page.locator('.player-search-result h3').allTextContents();
@@ -235,7 +262,7 @@ async function check(baseUrl, playwright, channel, partial = false) {
                 diagnostic.stage = 'search-refresh';
                 if (scripts) completed.add(await refresh(page));
                 diagnostic.stage = 'search-preservation';
-                if (guard.posts !== before + modeIndex + 1 || await page.locator('#player-search-name').inputValue() !== query || (partial && await page.locator('#player-search-match').inputValue() !== mode) ||
+                if (guard.posts !== before + modeIndex + 1 || await page.locator('#player-search-name').inputValue() !== query || (partial && await searchMode(page).inputValue() !== mode) ||
                     await page.locator('#player-search-message').getAttribute('data-search-state') !== 'fresh' ||
                     await page.locator('.player-search-result').count() !== names.length) throw new Error('Refresh changed search');
             }
@@ -321,7 +348,9 @@ async function checkEmptyFallback(baseUrl, playwright, channel) {
             assert.equal(initial.status(), 200);
             assert.ok(hasNoStore((await initial.allHeaders())['cache-control']));
             assert.equal(await page.locator('html').getAttribute('lang'), language);
-            const input = page.locator('#player-search-name'), mode = page.locator('#player-search-match');
+            diagnostic.stage = 'mobile-search';
+            const compact = await openMobileSearch(page, scripts);
+            const input = page.locator('#player-search-name'), mode = searchMode(page);
             const button = page.locator('#player-search-submit'), fallback = page.locator('#player-search-contains');
             assert.equal(await fallback.count(), 0);
             assert.equal(await mode.inputValue(), 'exact');
@@ -343,7 +372,8 @@ async function checkEmptyFallback(baseUrl, playwright, channel) {
             assert.equal(guard.posts, before);
             assert.equal(await post(null, 'exact', () => input.press('Enter')), 'fresh');
             assert.equal(await page.locator('.player-search-result').count(), 0);
-            assert.equal(await fallback.textContent(), language === 'en' ? 'Search by part of nickname' : 'Искать по части ника');
+            const englishFallback = compact ? 'Search for part of the nickname' : 'Search by part of nickname';
+            assert.equal(await fallback.textContent(), language === 'en' ? englishFallback : 'Искать по части ника');
             assert.equal(guard.posts, before + 1);
             if (!scripts) {
                 // Keep geometry work outside the short natural busy window.
@@ -422,7 +452,7 @@ async function checkEmptyFallback(baseUrl, playwright, channel) {
     return result;
 }
 
-module.exports = {hasNoStore, unexpectedFailures, refresh, retrySeconds, createRequestGuard, failureCategory, closeContext, matchesSearchSubmission, checkEmptyFallback, check};
+module.exports = {openMobileSearch, hasNoStore, unexpectedFailures, refresh, retrySeconds, createRequestGuard, failureCategory, closeContext, matchesSearchSubmission, checkEmptyFallback, check};
 if (require.main === module) (async () => {
     const {values} = parseArgs({options: {'base-url': {type: 'string', default: 'https://goldsrcops.com'},
         'playwright-package': {type: 'string'}, 'browser-channel': {type: 'string'}, partial: {type: 'boolean', default: false},

@@ -1,4 +1,28 @@
-.public-language { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 24px; }
-.public-language a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; font-weight: 700; text-decoration: none; }
-.public-language a[aria-current="true"] { color: var(--signal-green); border-color: currentColor; }
-.public-language a:focus-visible { outline: 2px solid var(--signal-green); outline-offset: 3px; }
+.public-language {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .15rem;
+    padding: 3px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.public-language a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 40px;
+    border-radius: 8px;
+    color: var(--ink-muted);
+    font-size: .92rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.public-language a[aria-current="true"] {
+    color: var(--signal-green);
+    background: var(--signal-green-soft);
+}

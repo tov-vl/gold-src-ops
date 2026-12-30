@@ -19,7 +19,6 @@
     function changeState(state) {
         panel.dataset.state = state;
         const label = panel.querySelector(".leaderboard-state");
-        label.className = `leaderboard-state leaderboard-state--${state}`;
         label.textContent = state === "stale" ? page.dataset.stale : page.dataset.unavailable;
         panel.querySelector("[data-leaderboard-notice]").hidden = state !== "stale";
     }
@@ -27,11 +26,17 @@
     function updateAge() {
         const age = initialAge + Math.max(0, performance.now() - observedAt) / 1000;
         const display = panel.querySelector("[data-leaderboard-age]");
-        if (display) display.textContent = page.dataset.age.replace("{0}", Math.ceil(age));
+        if (display) {
+            const text = age < 5 ? page.dataset.recent : age < 60
+                ? page.dataset.age.replace("{0}", Math.floor(age))
+                : page.dataset.minutes.replace("{0}", Math.floor(age / 60));
+            if (display.textContent !== text) display.textContent = text;
+        }
         if (panel.dataset.state === "fresh" && age > 180) changeState("stale");
         if (age > 86_400 && panel.dataset.state !== "unavailable") {
             changeState("unavailable");
             panel.querySelector(".leaderboard-table")?.remove();
+            panel.querySelector(".compact-key")?.remove();
             panel.querySelector(".leaderboard-updated")?.remove();
             panel.querySelector(".leaderboard-empty")?.remove();
             const notice = document.createElement("p");
@@ -83,6 +88,7 @@
         const timeout = setTimeout(() => active.abort(), requestTimeout);
         button.setAttribute("aria-disabled", "true");
         panel.setAttribute("aria-busy", "true");
+        status.classList.add("visually-hidden");
         status.textContent = page.dataset.refreshingLeaderboard;
         try {
             const response = await fetch(page.lang === "en" ? "/leaderboard?lang=en" : "/leaderboard", {
@@ -98,7 +104,9 @@
                 !["fresh", "stale", "unavailable"].includes(next.dataset.state) ||
                 !next.querySelector(".leaderboard-state") || !next.querySelector("[data-leaderboard-notice]") ||
                 next.querySelectorAll(".leaderboard-table tbody tr").length > 10 ||
-                next.querySelector("script, iframe, object, embed")) throw new Error();
+                next.querySelector("script, iframe, object, embed, a, form, input, button, img, link, style, svg, math") ||
+                [next, ...next.querySelectorAll("*")].some(element => [...element.attributes].some(
+                    attribute => !/^(?:id|scope|class|datetime|title|hidden|role|aria-[a-z-]+|data-[a-z-]+|b-[a-z0-9]+)$/.test(attribute.name)))) throw new Error();
             panel.replaceWith(document.importNode(next, true));
             panel = page.querySelector("[data-leaderboard-panel]");
             observedAt = performance.now();
@@ -110,6 +118,7 @@
         } catch {
             if (!stopped && !document.hidden && active.signal.reason !== "hidden") {
                 if (panel.dataset.state === "fresh") changeState("stale");
+                status.classList.remove("visually-hidden");
                 status.textContent = page.dataset.leaderboardFailure;
                 updateAge();
             }
@@ -133,6 +142,7 @@
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
             controller?.abort("hidden");
+            status.classList.add("visually-hidden");
             status.textContent = page.dataset.refreshPaused;
         } else {
             status.textContent = page.dataset.refreshActive;

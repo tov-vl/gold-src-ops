@@ -21,7 +21,6 @@
     <script src="@Assets["public-join.js"]" defer data-play-actions="@(IsPublicPage && PlayMetrics.Enabled)"></script>
     <script src="@Assets["public-leaderboard.js"]" defer></script>
     <script src="@Assets["public-player-search.js"]" defer></script>
-    <script src="@Assets["public-play-status.js"]" defer></script>
     <script src="@Assets["public-status.js"]" defer></script>
 </body>
 
@@ -29,7 +28,7 @@
 
 @code {
     [CascadingParameter]
-    private HttpContext Context { get; set; } = default!;
+    private HttpContext Context { get; set; } = null!;
 
     private bool IsPublicPage => Context.Request.Path.Value is "/" or "/play" or "/leaderboard";
 

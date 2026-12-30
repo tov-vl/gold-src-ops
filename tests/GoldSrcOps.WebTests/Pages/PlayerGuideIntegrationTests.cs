@@ -30,8 +30,8 @@ public sealed class PlayerGuideIntegrationTests
     }
 
     [Theory]
-    [InlineData("ru", "Правила сервера", "Сколько времени осталось")]
-    [InlineData("en", "Server rules", "Time remaining")]
+    [InlineData("ru", "Правила, возрождение", "Время до смены карты")]
+    [InlineData("en", "Rules, respawns", "Time left on the map")]
     public async Task Player_guide_explains_rules_and_map_time_even_when_server_is_unavailable(
         string language,
         string rulesHint,
@@ -49,8 +49,8 @@ public sealed class PlayerGuideIntegrationTests
 
     [Theory]
     [InlineData("offline", "Сервер не отвечает")]
-    [InlineData("unknown", "Свежий статус не подтвержден")]
-    [InlineData("unexpected", "Свежий статус не подтвержден")]
+    [InlineData("unknown", "Статус неизвестен")]
+    [InlineData("unexpected", "Статус неизвестен")]
     public async Task Player_guide_does_not_present_old_map_and_population_as_current(
         string state,
         string expectedLabel)
@@ -85,8 +85,8 @@ public sealed class PlayerGuideIntegrationTests
         var body = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        body.Should().Contain("Подключение пока недоступно");
-        body.Should().Contain("Три шага до первого боя");
+        body.Should().Contain("Адрес сервера недоступен");
+        body.Should().Contain("Что делать в игре");
         body.Should().Contain("/profile");
         body.Should().NotContain("steam://connect/");
         body.Should().NotContain("data-copy-connect");
@@ -121,10 +121,10 @@ public sealed class PlayerGuideIntegrationTests
 
         var body = WebUtility.HtmlDecode(await client.GetStringAsync("/play"));
 
-        body.Should().Contain("Свежий статус не подтвержден");
+        body.Should().Contain("Статус неизвестен");
         body.Should().NotContain("stale-map-must-not-render");
         body.Should().NotContain("17 / 31");
-        body.Should().Contain("Возраст:");
+        body.Should().Contain("Проверено 4 мин назад").And.NotContain("Возраст:");
         body.Should().Contain("data-play-age");
         body.Should().Contain("data-play-refresh");
         body.Should().Contain("connect play.example.test:27015");
@@ -139,8 +139,8 @@ public sealed class PlayerGuideIntegrationTests
 
         var body = WebUtility.HtmlDecode(await client.GetStringAsync("/play"));
 
-        body.Should().Contain("Свежий статус не подтвержден");
-        body.Should().Contain("данных пока нет");
+        body.Should().Contain("Статус неизвестен");
+        body.Should().Contain("Время проверки неизвестно");
         body.Should().NotContain("data-play-age");
         body.Should().NotContain("17 / 31");
     }
@@ -168,12 +168,13 @@ public sealed class PlayerGuideIntegrationTests
         var body = await client.GetStringAsync("/play");
 
         body.Should().Contain($"data-occupancy=\"{occupancy}\"");
-        body.Contains("class=\"play-share\" hidden", StringComparison.Ordinal).Should().Be(occupancy is "unknown" or "full");
+        body.Contains("class=\"play-share\" aria-labelledby=\"invite-title\" hidden", StringComparison.Ordinal)
+            .Should().Be(occupancy is "unknown" or "full");
     }
 
     [Theory]
-    [InlineData("ru", "Занято мест", "Люди", "Боты", "Свободно")]
-    [InlineData("en", "Slots used", "Humans", "Bots", "Free slots")]
+    [InlineData("ru", "Занято", "Игроки", "Боты", "Свободно")]
+    [InlineData("en", "Slots used", "Players", "Bots", "Free slots")]
     public async Task Public_pages_distinguish_occupied_slots_from_humans(
         string language, string occupied, string humans, string bots, string free)
     {
@@ -187,7 +188,7 @@ public sealed class PlayerGuideIntegrationTests
             body.Should().Contain(occupied).And.Contain("2 / 32");
             body.Should().Contain($"{humans} 1");
             body.Should().Contain($"{bots} 1");
-            body.Should().Contain($"{free} 30");
+            body.Should().MatchRegex($"<dt[^>]*>{free}</dt>\\s*<dd[^>]*>30</dd>");
         }
     }
 
@@ -218,13 +219,25 @@ public sealed class PlayerGuideIntegrationTests
             var body = WebUtility.HtmlDecode(await client.GetStringAsync($"{path}?lang=en"));
             if (humanLabel is null)
             {
-                body.Should().NotContain("data-population").And.NotContain("2 / 32");
+                body.Should().NotContain("data-population").And.NotContain("data-bots=").And.NotContain("2 / 32");
                 continue;
             }
 
-            body.Should().Contain($"Humans {humanLabel}");
-            body.Should().Contain($"Bots {botLabel}");
-            body.Should().Contain("Free slots 30");
+            body.Should().Contain("2 / 32").And.MatchRegex("<dt[^>]*>Free slots</dt>\\s*<dd[^>]*>30</dd>");
+            switch (bots)
+            {
+                case null:
+                    body.Should().Contain("Player breakdown unavailable").And.NotContain("data-bots=")
+                        .And.NotContain("Players 2").And.NotContain("Bots 0");
+                    break;
+                case 0:
+                    body.Should().Contain("data-bots=\"0\"").And.NotContain("data-population")
+                        .And.NotContain("Bots 0").And.NotContain("Players 2");
+                    break;
+                default:
+                    body.Should().Contain($"data-bots=\"{botLabel}\"").And.Contain($"Players {humanLabel}").And.Contain($"Bots {botLabel}");
+                    break;
+            }
         }
     }
 

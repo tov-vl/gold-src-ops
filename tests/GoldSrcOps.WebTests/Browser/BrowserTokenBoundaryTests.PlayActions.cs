@@ -34,7 +34,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await ReportAsync(() => Page.Locator("[data-copy-invite]").ClickAsync(), 4);
             await Page.EvaluateAsync("""
                 async () => {
-                    const details = document.querySelectorAll("#connection-help details")[1];
+                    const details = document.querySelector("details.connection-help");
                     await new Promise(resolve => {
                         details.addEventListener("toggle", resolve, { once: true });
                         details.open = true;
@@ -42,10 +42,10 @@ public sealed partial class BrowserTokenBoundaryTests
                     details.open = false;
                 }
                 """);
-            var help = Page.Locator("#connection-help summary").First;
+            var help = Page.Locator("details.connection-help summary");
             await ReportAsync(() => help.PressAsync("Enter"), 5);
             await help.PressAsync("Enter");
-            await Expect(Page.Locator("#connection-help details[open]")).ToHaveCountAsync(0);
+            await Expect(Page.Locator("details.connection-help[open]")).ToHaveCountAsync(0);
             await Page.RunAndWaitForResponseAsync(
                 () => Page.Locator("[data-play-refresh]").ClickAsync(),
                 response => string.Equals(response.Request.Method, "GET", StringComparison.Ordinal) &&
@@ -95,23 +95,27 @@ public sealed partial class BrowserTokenBoundaryTests
             """);
 
         await Page.GotoAsync(new Uri(origin, "/leaderboard?lang=en").AbsoluteUri);
+        await Page.Locator(".rank-help summary").ClickAsync();
         await Page.Locator(".leaderboard-rank-guide").ClickAsync();
         await Page.EvaluateAsync("document.querySelector('.leaderboard-join').click()");
         await Page.RunAndWaitForResponseAsync(() => Page.Locator(".leaderboard-join").ClickAsync(), endpoint);
         await Page.RunAndWaitForResponseAsync(() => Page.Locator(".primary-nav a[href^='/play']").ClickAsync(), endpoint);
         await Page.GotoAsync(new Uri(origin, "/play").AbsoluteUri);
         await Page.Locator(".primary-nav a[href='/play']").ClickAsync();
-        await Page.Locator(".join-panel__help a").ClickAsync();
+        await Page.RunAndWaitForResponseAsync(() => Page.Locator(".join-panel__help a").ClickAsync(), endpoint);
+        await Expect(Page.Locator("#connection-help")).ToBeFocusedAsync();
         await Page.GotoAsync(origin.AbsoluteUri);
-        await Page.RunAndWaitForResponseAsync(() => Page.Locator(".public-server__connect > a").ClickAsync(), endpoint);
+        await Page.RunAndWaitForResponseAsync(() => Page.Locator(".public-server__connect .intro__play").ClickAsync(), endpoint);
         await Page.RunAndWaitForResponseAsync(() => Page.Locator(".public-server__steam").ClickAsync(), endpoint);
+        await Page.Locator(".console-details summary").ClickAsync();
         await Page.RunAndWaitForResponseAsync(() => Page.Locator("[data-copy-connect]").ClickAsync(), endpoint);
 
         var counts = PublicPlayMeasurementCapture.Read(factory.Services);
         counts["guide_click"].Should().Be(3);
         counts["steam_click"].Should().Be(1);
         counts["command_copy"].Should().Be(1);
-        counts.Values.Sum().Should().Be(5);
+        counts["help_open"].Should().Be(1);
+        counts.Values.Sum().Should().Be(6);
     }
 
     [BrowserFact]
@@ -130,11 +134,12 @@ public sealed partial class BrowserTokenBoundaryTests
                     window.fetch = async () => { window.attempts++; throw new Error(); };
                 }
                 """);
+            await Page.Locator(".console-details summary").ClickAsync();
             await Page.Locator("[data-copy-connect]").ClickAsync();
             await Expect(Page.Locator("#public-server-copy-status")).Not.ToBeEmptyAsync();
             (await Page.EvaluateAsync<string>("window.copied")).Should().Be("connect play.example.test:27015");
             (await Page.EvaluateAsync<int>("window.attempts")).Should().Be(enabled ? 1 : 0);
-            await Page.Locator(".public-server__connect > a").ClickAsync();
+            await Page.Locator(".public-server__connect .intro__play").ClickAsync();
             await Expect(Page.Locator(".join-panel__steam")).ToBeVisibleAsync();
             PublicPlayMeasurementCapture.Read(factory.Services).Values.Sum().Should().Be(0);
         }

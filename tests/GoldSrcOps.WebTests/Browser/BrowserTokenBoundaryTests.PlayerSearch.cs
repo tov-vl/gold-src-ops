@@ -8,6 +8,40 @@ namespace GoldSrcOps.WebTests.Browser;
 public sealed partial class BrowserTokenBoundaryTests
 {
     [BrowserFact]
+    public async Task Mobile_search_restores_focus_and_keeps_unsent_text_across_keyboard_and_viewport_changes()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory(searchEnabled: true);
+        factory.StartServer();
+        await Page.SetViewportSizeAsync(390, 844);
+        await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/leaderboard").AbsoluteUri);
+        var button = Page.Locator(".search-toggle");
+        var name = Page.Locator("#player-search-name");
+        var partial = Page.Locator("#player-search-match input[value=contains]");
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(name).ToBeHiddenAsync();
+        await button.PressAsync("Enter");
+        await Expect(name).ToBeFocusedAsync();
+        await Page.Locator("#player-search-match input[value=exact]").PressAsync("ArrowRight");
+        await Expect(partial).ToBeCheckedAsync();
+        await Expect(Page.Locator("#player-search-hint span:visible")).ToContainTextAsync("от 3 символов");
+        await name.FillAsync("Player");
+        await name.PressAsync("Escape");
+        await Expect(button).ToBeFocusedAsync();
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(name).ToBeHiddenAsync();
+        await Page.SetViewportSizeAsync(1280, 900);
+        await Expect(button).ToBeHiddenAsync();
+        await Expect(name).ToBeFocusedAsync();
+        await Page.SetViewportSizeAsync(320, 740);
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(name).ToBeFocusedAsync();
+        await Expect(name).ToHaveValueAsync("Player");
+        await Expect(partial).ToBeCheckedAsync();
+        factory.SearchHandler.RequestCount.Should().Be(0);
+        Page.Url.Should().NotContain("Player");
+    }
+
+    [BrowserFact]
     public async Task Player_search_preserves_duplicates_and_progress_without_query_URL_or_refresh_replay()
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory(searchEnabled: true);
@@ -45,7 +79,8 @@ public sealed partial class BrowserTokenBoundaryTests
                         await Page.SetViewportSizeAsync(width, 900);
                         await Page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/leaderboard?lang=" + language).AbsoluteUri);
                         var calls = factory.SearchHandler.RequestCount;
-                        await Page.Locator("#player-search-match").SelectOptionAsync(match);
+                        if (width <= 390) await Page.Locator(".search-toggle").ClickAsync();
+                        await Page.Locator($"#player-search-match input[value={match}]").CheckAsync();
                         await Page.Locator("#player-search-name").FillAsync(query);
                         factory.SearchHandler.RequestCount.Should().Be(calls);
                         if (width == 320 && !stylesheetDelayArmed)
@@ -60,7 +95,7 @@ public sealed partial class BrowserTokenBoundaryTests
                         await Expect(Page.Locator(".player-search-notice")).ToContainTextAsync("10");
                         Page.Url.Should().NotContain(name).And.NotContain(query);
                         factory.SearchHandler.LastMatch.Should().Be(match);
-                        await Expect(Page.Locator("#player-search-match")).ToHaveValueAsync(match);
+                        await Expect(Page.Locator("#player-search-match input:checked")).ToHaveValueAsync(match);
                         await Page.WaitForLoadStateAsync(LoadState.Load);
                         if (width == 320 && string.Equals(match, "contains", StringComparison.Ordinal))
                             await Page.AddStyleTagAsync(new() { Content = "html { font-size: 200%; }" });
@@ -79,11 +114,11 @@ public sealed partial class BrowserTokenBoundaryTests
                         }
                         await Page.Locator("[data-leaderboard-refresh]").ClickAsync();
                         await Expect(Page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync(string.Equals(language, "en", StringComparison.Ordinal)
-                            ? "Check complete. Fresh snapshot received." : "Проверка завершена. Свежий снимок получен.");
+                            ? "Leaderboard refreshed." : "Рейтинг обновлен.");
                         await Expect(Page.Locator(".player-search-result")).ToHaveCountAsync(10);
                         await Expect(Page.Locator("#player-search-name")).ToHaveValueAsync(query);
                         factory.SearchHandler.RequestCount.Should().Be(calls + 1);
-                        await Expect(Page.Locator("#player-search-match")).ToHaveValueAsync(match);
+                        await Expect(Page.Locator("#player-search-match input:checked")).ToHaveValueAsync(match);
                         await Page.Locator("#player-search-name").FocusAsync();
                         await Page.Locator("#player-search").ScrollIntoViewIfNeededAsync();
                         await CaptureScreenshotIfRequestedAsync("player-search-" + match + "-" + language, new ViewportSize { Width = width, Height = 900 });
@@ -124,7 +159,7 @@ public sealed partial class BrowserTokenBoundaryTests
                 && response.Request.Method.Equals("GET", StringComparison.Ordinal)
                 && IsFixtureResponse(response, leaderboard));
         refresh.Status.Should().Be(200);
-        await Expect(Page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync("Проверка завершена. Свежий снимок получен.");
+        await Expect(Page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync("Рейтинг обновлен.");
         await Expect(Page.Locator(".player-search-result")).ToHaveCountAsync(2);
         factory.SearchHandler.RequestCount.Should().Be(1);
     }
@@ -148,15 +183,16 @@ public sealed partial class BrowserTokenBoundaryTests
             var input = Page.Locator("#player-search-name");
             var button = Page.Locator("#player-search-submit");
             var message = Page.Locator("#player-search-message");
+            await Page.Locator(".search-toggle").ClickAsync();
             await input.FillAsync("Example");
             await input.PressAsync("Enter");
             await Expect(button).ToBeDisabledAsync();
             await Expect(input).ToHaveValueAsync("Example");
             await Expect(message).ToHaveTextAsync(english
-                ? "Search is busy. Try again manually in 10 seconds." : "Поиск занят. Повторите вручную через 10 сек.");
+                ? "Search is busy. Try again in 10s." : "Поиск занят. Повтори через 10 сек.");
             await Expect(message).ToHaveAttributeAsync("aria-live", "off");
             await Expect(Page.Locator("[data-search-announcement]")).ToBeEmptyAsync();
-            await Page.Locator("#player-search-match").SelectOptionAsync("contains");
+            await Page.Locator("#player-search-match input[value=contains]").CheckAsync();
             await Expect(button).ToBeDisabledAsync();
             await input.FillAsync("ChangedName");
             await input.PressAsync("Enter");
@@ -166,10 +202,10 @@ public sealed partial class BrowserTokenBoundaryTests
             factory.SearchHandler.RequestCount.Should().Be(calls + 1);
             await Page.Clock.FastForwardAsync(3_000);
             await Expect(message).ToHaveTextAsync(english
-                ? "Search is busy. Try again manually in 7 seconds." : "Поиск занят. Повторите вручную через 7 сек.");
+                ? "Search is busy. Try again in 7s." : "Поиск занят. Повтори через 7 сек.");
             await Page.Locator("[data-leaderboard-refresh]").ClickAsync();
             await Expect(Page.Locator("#leaderboard-refresh-status")).ToHaveTextAsync(english
-                ? "Check complete. Fresh snapshot received." : "Проверка завершена. Свежий снимок получен.");
+                ? "Leaderboard refreshed." : "Рейтинг обновлен.");
             await Expect(button).ToBeDisabledAsync();
             await Expect(input).ToHaveValueAsync("ChangedName");
             (await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth")).Should().BeFalse();
@@ -178,7 +214,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.Clock.FastForwardAsync(7_000);
             await Expect(button).ToBeEnabledAsync();
             await Expect(message).ToHaveTextAsync(english
-                ? "You can search again. Select \"Search\" or press Enter." : "Можно повторить поиск. Нажмите \"Найти\" или Enter.");
+                ? "Ready to search again. Select Search or press Enter." : "Можно искать снова. Нажми \"Найти\" или Enter.");
             await Expect(Page.Locator("[data-search-announcement]")).ToHaveTextAsync(await message.InnerTextAsync());
             await Expect(input).ToHaveValueAsync("ChangedName");
             factory.SearchHandler.RequestCount.Should().Be(calls + 1);
@@ -191,7 +227,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Expect(Page.Locator(".player-search-result")).ToHaveCountAsync(2);
             factory.SearchHandler.LastName.Should().Be("ChangedName");
             factory.SearchHandler.LastMatch.Should().Be("contains");
-            await Expect(Page.Locator("#player-search-match")).ToHaveValueAsync("contains");
+            await Expect(Page.Locator("#player-search-match input:checked")).ToHaveValueAsync("contains");
             factory.SearchHandler.RequestCount.Should().Be(calls + 2);
             Page.Url.Should().NotContain("ChangedName");
             await AssertBrowserStorageIsEmptyAsync();
@@ -233,11 +269,12 @@ public sealed partial class BrowserTokenBoundaryTests
                 factory.SearchHandler.Status = HttpStatusCode.OK;
                 factory.SearchHandler.Result = null;
                 await page.GotoAsync(new Uri(factory.ClientOptions.BaseAddress, "/leaderboard?lang=" + language).AbsoluteUri);
-                await page.Locator("#player-search-match").SelectOptionAsync(match);
+                await page.Locator($"#player-search-match input[value={match}]").CheckAsync();
                 await page.Locator("#player-search-name").FillAsync("Example");
                 await page.Locator("#player-search-submit").ClickAsync();
+                await Expect(page.Locator("#player-search")).ToBeFocusedAsync();
                 await Expect(page.Locator(".player-search-result")).ToHaveCountAsync(2);
-                await Expect(page.Locator("#player-search-match")).ToHaveValueAsync(match);
+                await Expect(page.Locator("#player-search-match input:checked")).ToHaveValueAsync(match);
                 factory.SearchHandler.LastMatch.Should().Be(match);
                 foreach (var state in new[] { "fresh", "busy", "unavailable" })
                 {
@@ -245,11 +282,12 @@ public sealed partial class BrowserTokenBoundaryTests
                     factory.SearchHandler.Result = new(state, string.Equals(state, "fresh", StringComparison.Ordinal) ? DateTimeOffset.UtcNow : null, false, [], string.Equals(state, "busy", StringComparison.Ordinal) ? 3 : null);
                     await page.Locator("#player-search-name").FillAsync("Nobody");
                     await page.Locator("#player-search-submit").ClickAsync();
+                    await Expect(page.Locator("#player-search")).ToBeFocusedAsync();
                     await Expect(page.Locator("[data-search-state]")).ToHaveAttributeAsync("data-search-state", state);
                     await Expect(page.Locator("#player-search-submit")).ToBeEnabledAsync();
                     await Expect(page.Locator("#player-search-name")).ToHaveValueAsync("Nobody");
                     await Expect(page.Locator(".player-search-result")).ToHaveCountAsync(0);
-                    await Expect(page.Locator("#player-search-match")).ToHaveValueAsync(match);
+                    await Expect(page.Locator("#player-search-match input:checked")).ToHaveValueAsync(match);
                     factory.SearchHandler.LastMatch.Should().Be(match);
                     page.Url.Should().NotContain("Nobody").And.NotContain("Example");
                 }

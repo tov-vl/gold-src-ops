@@ -31,7 +31,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.EvaluateAsync("window.scrollTo(0, 200)");
             var scroll = await Page.EvaluateAsync<double>("window.scrollY");
             await Page.Locator("[data-status-refresh]").DispatchEventAsync("click");
-            await Expect(Page.Locator("#status-refresh-message")).ToHaveTextAsync(string.Equals(language, "en", StringComparison.Ordinal) ? "Check complete." : "Проверка завершена.");
+            await Expect(Page.Locator("#status-refresh-message")).ToHaveTextAsync(string.Equals(language, "en", StringComparison.Ordinal) ? "Status refreshed." : "Статус обновлен.");
             await Expect(Page.Locator("[data-status-refresh]")).ToBeFocusedAsync();
             await Expect(Page.Locator("#public-server-title")).ToHaveTextAsync("<script>window.injected=true</script>");
             (await Page.EvaluateAsync<int>("window.__documentMarker")).Should().Be(42);
@@ -39,8 +39,9 @@ public sealed partial class BrowserTokenBoundaryTests
             (await Page.EvaluateAsync<bool>("window.__copyNode === document.querySelector('.public-server__copy')")).Should().BeTrue();
             (await Page.EvaluateAsync<bool>("window.injected === true")).Should().BeFalse();
             await Page.EvaluateAsync("navigator.clipboard.writeText = async value => { window.__copiedCommand = value; }");
+            await Page.Locator(".console-details summary").ClickAsync();
             await Page.Locator(".public-server__copy").ClickAsync();
-            await Expect(Page.Locator("#public-server-copy-status")).ToHaveTextAsync(string.Equals(language, "en", StringComparison.Ordinal) ? "Connection command copied." : "Команда подключения скопирована.");
+            await Expect(Page.Locator("#public-server-copy-status")).ToHaveTextAsync(string.Equals(language, "en", StringComparison.Ordinal) ? "Command copied." : "Команда скопирована.");
             (await Page.EvaluateAsync<string>("window.__copiedCommand")).Should().Be("connect new.example.test:27015");
             await AssertAnonymousRefreshAsync(requests.Should().ContainSingle().Which);
             AssertTokenFree(await Page.ContentAsync());
@@ -68,6 +69,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await release.Task;
             await route.FulfillAsync(new() { ContentType = "text/html", Body = responses.Dequeue() });
         });
+        await Page.Locator(".console-details summary").ClickAsync();
         await Page.Locator(".public-server__copy").FocusAsync();
         await Page.Clock.FastForwardAsync(60_000);
         release.SetResult();
@@ -88,7 +90,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await Expect(Page.Locator(".history-bar")).ToHaveCountAsync(28);
         await Page.Clock.FastForwardAsync(60_000);
         await Expect(Page.Locator("[data-status-fleet]")).ToHaveAttributeAsync("data-state", "operational");
-        await Expect(Page.Locator("#status-refresh-message")).ToHaveTextAsync("Проверка завершена.");
+        await Expect(Page.Locator("#status-refresh-message")).ToHaveTextAsync("Статус обновлен.");
         responses.Should().BeEmpty();
     }
 
@@ -123,7 +125,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await Page.UnrouteAsync("**/?range=7d");
         await Page.Clock.RunForAsync(5_000);
         await Page.Locator("[data-status-refresh]").ClickAsync();
-        await Expect(Page.Locator("#status-refresh-message")).ToHaveTextAsync("Проверка завершена.");
+        await Expect(Page.Locator("#status-refresh-message")).ToHaveTextAsync("Статус обновлен.");
         await Expect(Page.Locator("[data-status-fleet]")).ToHaveAttributeAsync("data-state", "operational");
         await Expect(Page.Locator(".public-server__facts dd").First).ToHaveTextAsync("de_dust2");
     }
@@ -152,7 +154,7 @@ public sealed partial class BrowserTokenBoundaryTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await Expect(Page.Locator("[data-status-fleet]")).ToHaveAttributeAsync("data-state", "unknown");
         await Expect(Page.Locator("[data-status-server]")).ToHaveAttributeAsync("data-state", "unknown");
-        await Expect(Page.Locator("[data-status-fleet] [data-status-age]")).ToContainTextAsync("сек.");
+        await Expect(Page.Locator("[data-status-fleet] [data-status-age]")).ToContainTextAsync("мин назад");
         await SetLeaderboardHiddenAsync(true);
         release.SetResult();
         await Page.Clock.RunForAsync(10_000);

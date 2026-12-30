@@ -1,28 +1,64 @@
 figure {
-    min-width: 0;
     margin: 0;
-    background: #10251c;
-    color: #e4ede7;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: #193326;
+    position: relative;
 }
 
 img {
-    display: block;
     width: 100%;
+    display: block;
+    object-fit: cover;
+    aspect-ratio: 1.8;
     height: auto;
 }
 
 figcaption {
+    position: absolute;
+    inset: auto 0 0;
+    background: linear-gradient(transparent, rgb(8 19 14 / 90%) 55%);
+    color: white;
+    padding: 3.2rem 1.25rem 1rem;
     display: flex;
-    align-items: center;
+    align-items: end;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    padding: 10px 14px;
-    font-size: 0.8rem;
+    gap: .7rem;
+    font-size: .89rem;
+    line-height: 1.2;
 }
 
-span {
-    font-family: ui-monospace, monospace;
-    font-weight: 700;
-    color: #83e6b1;
+figcaption span {
+    display: inline-flex;
+    gap: .4rem;
+    align-items: center;
+    font-family: Consolas, monospace;
+    font-weight: 650;
+}
+
+figcaption span::before {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    background: currentColor;
+    mask: var(--public-icons) center var(--icon-map) / 100% 900% no-repeat;
+}
+
+@media (max-width: 36rem) {
+    figcaption {
+        font-size: .84rem;
+        padding: 3rem 1rem .85rem;
+    }
+}
+
+@container public-site (max-width: 18rem) {
+    figcaption {
+        position: static;
+        flex-direction: column;
+        align-items: start;
+        gap: .3rem;
+        padding: .75rem;
+        background: #193326;
+    }
 }

@@ -21,13 +21,38 @@
         }
     }
 
+    function openSection() {
+        const id = location.hash.slice(1);
+        if (!["connection-help", "ranks", "commands", "group"].includes(id)) return;
+        const target = document.querySelector(".play-page #" + id);
+        const section = target?.closest("details");
+        if (!section || section.open) return;
+        section.open = true;
+        (target === section ? section.querySelector("summary") : target)?.focus({ preventScroll: true });
+    }
+
+    window.addEventListener("hashchange", openSection);
+    openSection();
+    document.addEventListener("click", event => {
+        if (event.defaultPrevented || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+        const link = event.target.closest(".join-panel__help a");
+        if (link?.hash !== "#connection-help") return;
+        const target = document.querySelector(".play-page #connection-help");
+        const details = target?.closest("details");
+        if (details && !details.open) {
+            details.open = true;
+            if (event.isTrusted) void reportPlayAction(playActions.helpOpen);
+        }
+        target?.focus({ preventScroll: true });
+    });
+
     if (playActionsEnabled) {
         const opening = new WeakSet();
         document.addEventListener("click", event => {
             if (!event.isTrusted || event.defaultPrevented) return;
             if (event.target.closest("a[data-play-guide]")) void reportPlayAction(playActions.guideClick);
             if (event.target.closest("a[data-play-steam]")) void reportPlayAction(playActions.steamClick);
-            const details = event.target.closest("#connection-help summary")?.parentElement;
+            const details = event.target.closest("details.connection-help summary")?.parentElement;
             if (details && !details.open) opening.add(details);
         });
 

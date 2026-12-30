@@ -252,3 +252,242 @@ main:focus { outline: none; }
         grid-row: 1;
     }
 }
+
+.site-shell[data-public] {
+    container: public-site / inline-size;
+    --ink: #17231e;
+    --ink-soft: #32473c;
+    --ink-muted: #51625b;
+    --line: #d2ddd5;
+    --signal-green: #126243;
+    --signal-green-soft: #e6f3eb;
+    --signal-amber: #87430f;
+    --signal-amber-soft: #fff0d9;
+    --focus: #1167c1;
+    --radius: 15px;
+    --card-pad: clamp(1.05rem, 2.2vw, 2rem);
+    --shadow: 0 6px 25px #173a2610;
+    /* Nine decorative 24px glyphs. The adjacent text carries every label. */
+    --public-icons: url("/public-actions.svg");
+    --icon-copy: 0%;
+    --icon-share: 12.5%;
+    --icon-trophy: 25%;
+    --icon-search: 37.5%;
+    --icon-close: 50%;
+    --icon-terminal: 62.5%;
+    --icon-map: 75%;
+    --icon-refresh: 87.5%;
+    --icon-history: 100%;
+    background: #f4f6f1;
+    color: var(--ink);
+    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    line-height: 1.5;
+}
+
+[data-public] .topbar,
+[data-public] main,
+[data-public] footer {
+    width: min(100% - 2.5rem, 74rem);
+    margin-inline: auto;
+}
+
+[data-public] .topbar {
+    gap: 1.6rem;
+}
+
+[data-public] .session-actions:not(:has(.session-name)) {
+    display: none;
+}
+
+[data-public] .session-actions:has(.session-name) {
+    grid-column: 1 / -1;
+    padding-bottom: .5rem;
+}
+
+[data-public] .primary-nav {
+    justify-content: center;
+    column-gap: clamp(.6rem, 3vw, 2rem);
+}
+
+[data-public] .primary-nav ::deep a {
+    min-height: 44px;
+    font-size: .99rem;
+}
+
+[data-public] .staff-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+[data-public] .primary-nav ::deep a.active, [data-public] .staff-link {
+    color: var(--signal-green);
+}
+
+[data-public] .brand {
+    font-size: 1.18rem;
+    letter-spacing: -.035em;
+    min-width: 0;
+}
+
+[data-public] main {
+    margin-block: clamp(1.5rem, 4.5vw, 4rem) 3rem;
+    overflow-wrap: anywhere;
+}
+
+[data-public] footer {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    font-size: .92rem;
+    font-weight: 600;
+}
+
+[data-public] ::deep :is(a, button, summary, select, input, [tabindex]):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+[data-public] main ::deep [hidden] {
+    display: none;
+}
+
+[data-public] main ::deep summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+[data-public] main ::deep summary::-webkit-details-marker {
+    display: none;
+}
+
+[data-public] main ::deep summary::after {
+    content: "";
+    flex: none;
+    margin: 0 .4rem .24rem auto;
+    border: solid var(--signal-green);
+    border-width: 0 2px 2px 0;
+    width: .45rem;
+    height: .45rem;
+    transform: rotate(45deg);
+}
+
+[data-public] main ::deep details[open] > summary::after {
+    transform: rotate(225deg);
+    margin-block: .25rem 0;
+}
+
+[data-public] main ::deep .server-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(25rem, .87fr);
+    gap: clamp(1.3rem, 2vw, 1.8rem) clamp(2rem, 4vw, 4rem);
+    align-items: start;
+    grid-template-rows: auto 1fr;
+}
+
+[data-public] main ::deep .server-hero h1 {
+    font-size: clamp(2.5rem, 5.2vw, 4.65rem);
+    line-height: 1.04;
+    font-weight: 770;
+    letter-spacing: -.055em;
+    margin: 0 0 .85rem;
+    text-wrap: balance;
+}
+
+[data-public] main ::deep :is(.lede, .play-lede) {
+    margin: 0;
+    max-width: 44ch;
+    color: var(--ink-soft);
+    font-size: clamp(1.08rem, 1.65vw, 1.35rem);
+    line-height: 1.45;
+}
+
+[data-public] main ::deep .server-hero > * {
+    min-width: 0;
+}
+
+[data-public] main ::deep .join-panel {
+    grid-column: 2;
+    grid-row: 1 / 3;
+}
+
+@container public-site (max-width: 55rem) {
+    [data-public] main ::deep .server-hero {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        gap: 1.2rem;
+    }
+
+    [data-public] main ::deep .join-panel {
+        grid-column: auto;
+        grid-row: auto;
+    }
+}
+
+@container public-site (max-width: 42rem) {
+    [data-public] .topbar,
+    [data-public] main,
+    [data-public] footer {
+        width: min(100% - 1.75rem, 74rem);
+    }
+
+    [data-public] .topbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .25rem .6rem;
+        padding: .5rem 0 0;
+    }
+
+    [data-public] .brand > span:last-child {
+        display: block;
+    }
+
+    [data-public] .primary-nav {
+        display: grid;
+        width: 100%;
+        grid-row: 2;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .5rem;
+    }
+
+    [data-public] .primary-nav ::deep a {
+        justify-content: center;
+    }
+
+    [data-public] .session-actions:has(.session-name) {
+        grid-row: auto;
+    }
+
+    [data-public] main {
+        margin-top: 1.25rem;
+    }
+
+    [data-public] main ::deep .server-hero h1 {
+        font-size: clamp(2.05rem, 9.1vw, 3rem);
+        margin-bottom: .5rem;
+    }
+
+    [data-public] footer {
+        gap: .4rem;
+        padding-block: .8rem;
+        min-height: 68px;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+}
+
+@container public-site (max-width: 18rem) {
+    [data-public] .topbar { grid-template-columns: minmax(0, 1fr); }
+    [data-public] .primary-nav { display: flex; justify-content: flex-start; }
+    [data-public] .primary-nav ::deep a { white-space: nowrap; }
+    [data-public] main ::deep .server-hero h1 { font-size: 1.65rem; }
+}
+
+@media (max-width: 390px) {
+    [data-public] main { margin-top: .8rem; }
+    [data-public] main ::deep .server-hero { gap: .8rem; }
+    [data-public] main ::deep .server-hero h1 { margin-bottom: .28rem; }
+    [data-public] .topbar { padding-top: .25rem; gap: .1rem; }
+}

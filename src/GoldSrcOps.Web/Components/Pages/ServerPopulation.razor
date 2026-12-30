@@ -1,19 +1,30 @@
-@if (Online && Server is { FreeSlots: { } free })
+<dl class="join-panel__facts public-server__facts">
+    <div><dt>@Text["Map"]</dt><dd>@(Online ? Server.Map ?? Text["NoDataYet"] : Text["NoFreshData"])</dd></div>
+    <div>
+        <dt>@Text["OccupiedSlots"]</dt>
+        <dd>@(Known ? $"{Server.Players} / {Server.MaxPlayers}" : "-")</dd>
+    </div>
+    <div><dt>@Text["FreeSlots"]</dt><dd>@(Known ? Server.FreeSlots.ToString() : "-")</dd></div>
+</dl>
+@if (Known && Server.Bots != 0)
 {
-    @($"{Server.Players} / {Server.MaxPlayers}")
-    <span class="population" data-population>
-        <span>@Text["HumanPlayers"] @(Server.HumanPlayers?.ToString() ?? "?")</span>
-        <span>@Text["Bots"] @(Server.Bots?.ToString() ?? "?")</span>
-        <span>@Text["FreeSlots"] @free</span>
-    </span>
-}
-else
-{
-    @Text["NoFreshData"]
+    <p class="population" data-population>
+        @if (Server.HumanPlayers is { } humans)
+        {
+            <span>@Text["HumanPlayers"] @humans</span>
+            <span>@Text["Bots"] @Server.Bots</span>
+        }
+        else
+        {
+            @Text["PeopleUnknown"]
+        }
+    </p>
 }
 
 @code {
-    [Parameter] public PublicServerJoinResponse? Server { get; set; }
+    [Parameter, EditorRequired] public PublicServerJoinResponse Server { get; set; } = null!;
     [Parameter] public bool Online { get; set; }
     [Parameter, EditorRequired] public PublicPageText Text { get; set; } = null!;
+
+    private bool Known => Online && Server.FreeSlots.HasValue;
 }

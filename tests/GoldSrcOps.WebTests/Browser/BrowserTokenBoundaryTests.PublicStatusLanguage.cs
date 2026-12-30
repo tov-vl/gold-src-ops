@@ -26,31 +26,33 @@ public sealed partial class BrowserTokenBoundaryTests
                 await Expect(page.Locator(".primary-nav a").First).ToHaveAttributeAsync("aria-current", "page");
                 await Expect(page.Locator(".site-shell")).ToHaveAttributeAsync("lang", "en");
                 (await page.Locator(".site-shell").InnerTextAsync()).Should().NotMatchRegex("[А-Яа-я]");
-                (await page.Locator(".history-bar").First.GetAttributeAsync("aria-label")).Should().Contain("Bucket starting");
+                (await page.Locator(".history-bar").First.GetAttributeAsync("aria-label")).Should().StartWith("From ").And.Contain("UTC");
                 if (javascript)
                 {
+                    await page.Locator(".console-details summary").ClickAsync();
                     await page.EvaluateAsync("() => { navigator.clipboard.writeText = async value => { window.__copiedCommand = value; }; }");
                     await page.Locator(".public-server__copy").ClickAsync();
-                    await Expect(page.Locator("#public-server-copy-status")).ToHaveTextAsync("Connection command copied.");
+                    await Expect(page.Locator("#public-server-copy-status")).ToHaveTextAsync("Command copied.");
                     (await page.EvaluateAsync<string>("window.__copiedCommand")).Should().Be("connect play.example.test:27015");
                     await page.EvaluateAsync("() => { navigator.clipboard.writeText = async () => { throw new Error('denied'); }; }");
                     await page.Locator(".public-server__copy").ClickAsync();
-                    await Expect(page.Locator("#public-server-copy-status")).ToHaveTextAsync("Could not copy. Select the command and copy it manually.");
+                    await Expect(page.Locator("#public-server-copy-status")).ToHaveTextAsync("Select the entire command and copy it manually.");
                 }
                 await AssertStatusFitsAsync(page);
                 await page.Locator(".range-switch a").First.ClickAsync();
-                await Expect(page).ToHaveURLAsync(new Uri(factory.ClientOptions.BaseAddress, "/?lang=en").AbsoluteUri);
+                await Expect(page).ToHaveURLAsync(new Uri(factory.ClientOptions.BaseAddress, "/?lang=en#history").AbsoluteUri);
                 await Expect(page.Locator("[data-status-refresh]")).ToHaveAttributeAsync("href", "/?lang=en");
                 await page.Locator(".public-language a[lang='ru']").ClickAsync();
                 await Expect(page).ToHaveURLAsync(factory.ClientOptions.BaseAddress.AbsoluteUri);
                 await Expect(page.Locator("[data-status-refresh]")).ToHaveAttributeAsync("href", "/");
                 await Expect(page.Locator(".range-switch a[aria-current='page']")).ToHaveTextAsync("24 часа");
-                await Expect(page.Locator("footer")).ToContainTextAsync("Время указано в UTC");
+                await Expect(page.Locator(".history-axis time").First).ToContainTextAsync("UTC");
                 if (javascript)
                 {
+                    await page.Locator(".console-details summary").ClickAsync();
                     await page.EvaluateAsync("() => { navigator.clipboard.writeText = async () => {}; }");
                     await page.Locator(".public-server__copy").ClickAsync();
-                    await Expect(page.Locator("#public-server-copy-status")).ToHaveTextAsync("Команда подключения скопирована.");
+                    await Expect(page.Locator("#public-server-copy-status")).ToHaveTextAsync("Команда скопирована.");
                 }
                 await AssertStatusFitsAsync(page);
                 foreach (var language in new[] { "en", "ru" })

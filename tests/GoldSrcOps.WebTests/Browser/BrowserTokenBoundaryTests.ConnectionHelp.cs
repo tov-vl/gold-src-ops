@@ -28,21 +28,15 @@ public sealed partial class BrowserTokenBoundaryTests
                     await page.Keyboard.PressAsync("Enter");
                     await Expect(page).ToHaveURLAsync(url + "#connection-help");
                     await Expect(page.Locator("#connection-help")).ToBeFocusedAsync();
+                    var details = page.Locator("details.connection-help");
+                    await Expect(details).ToHaveAttributeAsync("open", "");
+                    await Expect(details.Locator("[data-console-help]")).ToHaveCountAsync(1);
                     await page.Keyboard.PressAsync("Tab");
-                    await Expect(page.Locator("#connection-help summary").First).ToBeFocusedAsync();
+                    var target = missing ? "#check-connection" : "#console";
+                    await Expect(details.Locator($"a[href$='{target}']")).ToBeFocusedAsync();
                     await page.Keyboard.PressAsync("Enter");
-                    await Expect(page.Locator("#connection-help details").First).ToHaveAttributeAsync("open", "");
-                    await page.Keyboard.PressAsync("Tab");
-                    await page.Keyboard.PressAsync("Enter");
-                    await Expect(page).ToHaveURLAsync(url + "#connection");
-                    await Expect(page.Locator("#connection")).ToBeFocusedAsync();
-
-                    var details = page.Locator("#connection-help details");
-                    for (var i = 1; i < 4; i++)
-                    {
-                        await details.Nth(i).Locator("summary").FocusAsync();
-                        await page.Keyboard.PressAsync("Enter");
-                    }
+                    await Expect(page).ToHaveURLAsync(url + target);
+                    await Expect(page.Locator(target)).ToBeFocusedAsync();
                     await page.EvaluateAsync("document.documentElement.style.fontSize = '200%'");
                     (await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth")).Should().BeFalse();
                     if (string.Equals(language, "en", StringComparison.Ordinal))
@@ -50,7 +44,7 @@ public sealed partial class BrowserTokenBoundaryTests
                     if (missing)
                     {
                         await Expect(page.Locator(".join-panel__command")).ToHaveCountAsync(0);
-                        await Expect(page.Locator("#connection-help details[open]")).ToHaveCountAsync(4);
+                        await Expect(details.Locator("[data-console-help]")).ToBeHiddenAsync();
                     }
                     else if (scripts)
                     {
@@ -60,21 +54,22 @@ public sealed partial class BrowserTokenBoundaryTests
                         await Expect(page.Locator("#play-copy-status")).ToContainTextAsync(string.Equals(language, "en", StringComparison.Ordinal) ? "manually" : "вручную");
                         (await page.Locator(".join-panel__command").InnerTextAsync()).Should().Be("connect play.example.test:27015");
                     }
-                    await details.Nth(2).Locator("a").FocusAsync();
+                    await details.Locator("a[href$='#check-connection']").FocusAsync();
                     await page.Keyboard.PressAsync("Enter");
                     await Expect(page.Locator("#check-connection")).ToBeFocusedAsync();
                     await page.Keyboard.PressAsync("Enter");
                     if (scripts)
                     {
                         await Expect(page.Locator("[data-refresh-announcement]")).Not.ToBeEmptyAsync();
-                        await Expect(page.Locator("#connection-help details[open]")).ToHaveCountAsync(4);
                     }
                     else
                     {
                         await Expect(page).ToHaveURLAsync(url);
-                        await details.Nth(3).Locator("summary").ClickAsync();
+                        await details.Locator("summary").PressAsync("Enter");
                     }
-                    await details.Nth(3).Locator("a").FocusAsync();
+
+                    await Expect(details).ToHaveAttributeAsync("open", "");
+                    await page.Locator(".play-intro__link").FocusAsync();
                     await page.Keyboard.PressAsync("Enter");
                     await Expect(page).ToHaveURLAsync(url + "#first-steps");
                     await Expect(page.Locator("#first-steps")).ToBeFocusedAsync();

@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Microsoft.Playwright;
 
 namespace GoldSrcOps.WebTests.Browser;
 
@@ -52,6 +51,8 @@ public sealed partial class BrowserTokenBoundaryTests
                             for (var i = 0; i < 12; i++)
                             {
                                 if (await page.EvaluateAsync<bool>("document.activeElement.matches('[data-copy-connect]')")) break;
+                                if (await page.EvaluateAsync<bool>("document.activeElement.matches('.console-details:not([open]) summary')"))
+                                    await page.Keyboard.PressAsync("Enter");
                                 await page.Keyboard.PressAsync("Tab");
                             }
                             await Expect(page.Locator("[data-copy-connect]")).ToBeFocusedAsync();
@@ -100,6 +101,22 @@ public sealed partial class BrowserTokenBoundaryTests
                   .map(e => e.textContent.trim())
                 """);
                     clipped.Should().BeEmpty($"{path} {language} at {width}px");
+                    if (path is "/" or "/play")
+                    {
+                        var fits = await Page.Locator("main figure > figcaption").EvaluateAsync<bool>("""
+                            caption => {
+                                const frame = caption.closest('figure').getBoundingClientRect();
+                                const text = document.createRange();
+                                text.selectNodeContents(caption);
+                                const lines = [...text.getClientRects()];
+                                return lines.length > 0 && lines.every(line =>
+                                    line.top >= frame.top - 1 && line.bottom <= frame.bottom + 1 &&
+                                    line.left >= frame.left - 1 && line.right <= frame.right + 1);
+                            }
+                            """).ConfigureAwait(false);
+                        fits.Should().BeTrue("the full caption must fit inside the game preview on {0} in {1} at {2}px", path, language, width);
+                    }
+
                     await Page.Locator("[data-status-refresh], [data-play-refresh], [data-leaderboard-refresh]").FocusAsync();
                     var box = await Page.Locator("[data-status-refresh], [data-play-refresh], [data-leaderboard-refresh]").BoundingBoxAsync();
                     box!.X.Should().BeGreaterThanOrEqualTo(0);
@@ -186,7 +203,8 @@ public sealed partial class BrowserTokenBoundaryTests
             await Expect(button).ToBeFocusedAsync();
             await page.Clock.FastForwardAsync(5_000);
             await page.Keyboard.PressAsync("Enter");
-            await Expect(page.Locator("[data-refresh-announcement]")).ToContainTextAsync("Check complete.");
+            await Expect(page.Locator("[data-refresh-announcement]")).ToContainTextAsync(
+                string.Equals(name, "leaderboard", StringComparison.Ordinal) ? "Leaderboard refreshed." : "Status refreshed.");
             await Expect(button).ToBeFocusedAsync();
             // Stable live region excludes age counters and replaced display panels.
             (await page.Locator("[data-refresh-announcement] time, [data-refresh-announcement] [data-play-age], [data-refresh-announcement] [data-leaderboard-age]").CountAsync()).Should().Be(0);

@@ -339,11 +339,14 @@ try {
     $null = Wait-HttpStatus -Uri $healthUri -TimeoutSeconds $StartupTimeoutSeconds
     Wait-ContainerHealthy -TimeoutSeconds $StartupTimeoutSeconds
     $homeResponse = Wait-HttpStatus -Uri $homeUri -TimeoutSeconds $StartupTimeoutSeconds
+    # Check the fleet state and its English label on both the current and rollback images.
     if (-not $homeResponse.Content.Contains("GoldSrcOps", [StringComparison]::Ordinal) -or
-        -not $homeResponse.Content.Contains("Status unavailable", [StringComparison]::Ordinal)) {
+        $homeResponse.Content -cnotmatch '<div\b[^>]*\bdata-status-fleet\b[^>]*\bdata-state="unavailable"[^>]*\bdata-stale="true"' -or
+        $homeResponse.Content -cnotmatch '>(?:Overview|Status) unavailable</(?:h2|p)>') {
         throw "Web dashboard did not render its safe API-unavailable state."
     }
     if ($homeResponse.Content.Contains("Loading current status", [StringComparison]::Ordinal) -or
+        $homeResponse.Content.Contains('aria-busy="true"', [StringComparison]::Ordinal) -or
         $homeResponse.Content.Contains("_framework/blazor.web.js", [StringComparison]::Ordinal)) {
         throw "Web dashboard did not complete as a self-contained static SSR response."
     }

@@ -28,5 +28,15 @@ public sealed class PublicPageText
 
     public string Format(string key, params object[] arguments) => string.Format(CultureInfo.InvariantCulture, this[key], arguments);
 
-    public string Age(double seconds) => string.Format(CultureInfo.InvariantCulture, this["Age"], Math.Ceiling(seconds));
+    public string Age(double seconds, bool ranking = false)
+    {
+        if (seconds < 5)
+        {
+            return this[ranking ? "RankingJustUpdated" : "ServerJustChecked"];
+        }
+
+        return seconds < 60
+            ? Format(ranking ? "RankingSeconds" : "Age", Math.Floor(seconds))
+            : Format(ranking ? "RankingMinutes" : "ServerMinutes", Math.Floor(seconds / 60));
+    }
 }

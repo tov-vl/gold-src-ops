@@ -25,10 +25,10 @@ public sealed class PublicStatusLanguageIntegrationTests
         response.Headers.Should().NotContain(header => header.Key == "Set-Cookie");
         body.Should().Contain($"<title>{title}</title>")
             .And.Contain($"<html lang=\"{language}\">")
-            .And.Contain($"class=\"site-shell\" lang=\"{language}\"")
+            .And.Contain($"class=\"site-shell\" data-public lang=\"{language}\"")
             .And.Contain($"class=\"status-page\" lang=\"{language}\"")
             .And.NotContain("href=\"/?range=24h")
-            .And.Contain(english ? "href=\"/?range=7d&lang=en\"" : "href=\"/?range=7d\"")
+            .And.Contain(english ? "href=\"/?range=7d&lang=en#history\"" : "href=\"/?range=7d#history\"")
             .And.Contain("connect play.example.test:27015")
             .And.Contain("99.5%").And.Contain("UTC")
             .And.NotContain(PublicDashboardWebApplicationFactory.PrivateDataSentinel)
@@ -38,8 +38,8 @@ public sealed class PublicStatusLanguageIntegrationTests
         {
             body.Should().Contain($"href=\"{path}{suffix}\"");
         }
-        body.Should().Contain(english ? "Bucket starting" : "Интервал с")
-            .And.Contain(english ? "Connection command copied." : "Команда подключения скопирована.");
+        body.Should().MatchRegex(english ? "title=\"From [0-9]{2} [A-Za-z]{3}" : "title=\"С [0-9]{2} [A-Za-z]{3}")
+            .And.Contain(english ? "Command copied." : "Команда скопирована.");
         if (english) body.Should().NotMatchRegex("[А-Яа-я]");
         factory.Handler.LastHistoryWindow.Should().Be(window);
         factory.Handler.RequestedPaths.Should().BeEquivalentTo(
@@ -47,8 +47,8 @@ public sealed class PublicStatusLanguageIntegrationTests
     }
 
     [Theory]
-    [InlineData("ru", "Не удалось получить данные мониторинга", "История доступности по A2S")]
-    [InlineData("en", "Monitoring data could not be reached", "A2S reachability history")]
+    [InlineData("ru", "Не удалось загрузить сводку по серверам", "История доступности")]
+    [InlineData("en", "Couldn't load the server overview", "Availability history")]
     public async Task Unavailable_status_keeps_translated_history_and_navigation(
         string language, string failure, string history)
     {
