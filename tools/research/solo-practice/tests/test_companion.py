@@ -39,10 +39,12 @@ class CompanionTests(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(stock)) as archive:
                 manifest = json.loads(archive.read('manifest.json'))
                 self.assertEqual(manifest['playerStorage'], '0.42.0')
+                self.assertEqual(manifest['teamSpawns'], '0.1.0')
                 self.assertNotIn('requiresPracticeSha256', manifest)
             with zipfile.ZipFile(io.BytesIO(companion)) as archive:
                 manifest = json.loads(archive.read('manifest.json'))
-                self.assertEqual(manifest['playerStorage'], '0.43.0')
+                self.assertEqual(manifest['playerStorage'], '0.44.0')
+                self.assertEqual(manifest['teamSpawns'], '0.1.1')
                 self.assertEqual(manifest['requiresPracticeSha256'], COMPANION['release']['ZIP_SHA256'])
             with patch.object(package, 'PRACTICE_ZIP', '0' * 64):
                 stale = package.build(plugin, practice=True)

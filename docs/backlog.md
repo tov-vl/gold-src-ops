@@ -279,10 +279,18 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   matched the signed checksums, manifests and main builds. The updated
   schema 5 install and removal plans passed offline checks against the
   0.43.0 baseline. No host changes or public activation took place.
-- **Public practice - on hold.** The rc.3 pair cannot be installed on
-  0.44.0. Prepare a compatible pair and repeat installation, rollback
-  and private Steam checks. Record the remaining answers or applicable
-  rules before installation. Silence grants no permission.
+- **BOT-74 - [Local 0.44.0 pair](solo-practice-installer.md#bot-74-local-0440-pair).**
+  The unsigned rc.4 builds passed isolated invitation, first-visit,
+  scoring, schema 5 installation and rollback checks with Team Spawns
+  0.1.1. The rc.3 Steam results cover 0.43.0 only.
+- **BOT-75 - [Private Steam acceptance](solo-practice-installer.md#bot-75-private-steam-acceptance).**
+  Four launches on Train and Dust2 verified the same rc.4 ZIPs with
+  OpenGL, a single admission per invitation and ordinary play on rejoin.
+  Separate client exit from delayed server removal in visit measurements.
+  Independent A2S counts and a two-person handoff remain unverified here.
+- **Public practice - on hold.** Keep rc.3 off the 0.44.0 host.
+  Record the remaining directory answers or applicable rules before
+  installation. Silence grants no permission.
   Repeat preflight immediately before requesting R3 approval for the
   disabled profile. Decide activation separately. Verify guest handoff
   and ordinary scoring with two people. Stop if a bot counts as a human

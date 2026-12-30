@@ -119,7 +119,7 @@ class Visits(base.Capacity):
             for path in overrides.rglob('*'):
                 require(not path.is_symlink() and not path.match('plugins*.ini'), 'Map plugin overrides')
         for path, sha in ((t.plugin, team.PLUGIN_SHA256), (plugins / rounds.PLUGIN, rounds.BINARY),
-                          (weapons, rounds.PRACTICE_BASE_WEAPONS), (vault, rounds.NVAULT), (sockets, package.SOCKETS)):
+                          (weapons, package.BASE_WEAPONS), (vault, rounds.NVAULT), (sockets, package.SOCKETS)):
             require(digest(read(path, 4 << 20)) == sha, 'Unexpected dependency')
         group = self.amx.stat().st_gid
         info = sockets.stat()

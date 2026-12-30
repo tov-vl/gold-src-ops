@@ -8,22 +8,52 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+from typing import NamedTuple
 import zipfile
 
 HERE = Path(__file__).resolve().parent
 ENGINE = runpy.run_path(str(HERE.parents[2] / 'smoke' / 'engine-ci.py'))
 
-# Stable player storage 0.43.0 and its byte-identical rc.2 (docs/player-interface-0.43.0.md).
-STORAGE_SHA256 = '93f099dda73265e8b42f7c88372fae3de3fa2cfa8c7cf9c68a2e3e3a467939c3'
-# Practice uses the signed player revision and the matching signed dictionary.
-PLAYER_SOURCE = dict(name='goldsrcops_weapon_selection.sma',
-                     url='https://raw.githubusercontent.com/tov-vl/gold-src-ops/'
-                         '20282b500a43b0cf5c45f3309600770497b85d36/samples/amxmodx-weapon-selection/'
-                         'goldsrcops_weapon_selection.sma',
-                     sha256='57f5a69f72b988d06e4bc40946e6a5aff9c025c41f2c82849f21dfce24d76983')
+
+class EngineProfile(NamedTuple):
+    """Keep the signed player source, dictionary and Team Spawns release together."""
+    version: str
+    player_rc: int
+    player_sha256: str
+    revision: str
+    source_sha256: str
+    spawns_version: str
+    spawns_sha256: str
+
+    @property
+    def player_source(self):
+        return dict(name='goldsrcops_weapon_selection.sma',
+                    url=f'https://raw.githubusercontent.com/tov-vl/gold-src-ops/{self.revision}/'
+                        'samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma',
+                    sha256=self.source_sha256)
+
+    @property
+    def player_path(self):
+        tag = 'player-storage-v' + self.version
+        return f'{tag}/{tag}-rc.{self.player_rc}.zip'
+
+    @property
+    def spawns_path(self):
+        tag = 'team-spawns-v' + self.spawns_version
+        return f'{tag}/{tag}-rc.1.zip'
 
 
-def stage_engine(cache, steam_client, work, player_storage):
+# Stable player storage 0.44.0 and its byte-identical rc.1 (docs/player-first-visit-0.44.0.md).
+BASELINE = EngineProfile(
+    version='0.44.0', player_rc=1,
+    player_sha256='e6d7bd573420158b091f11c175eb3cbccf490d2d013548d70fc28caeb23abc10',
+    revision='5a90dfc606fffc879b2a986ec20654e2892ac7e3',
+    source_sha256='ffb7453d00ff145fdaa49b66ddc3a2c5237a4a2238fd989ba065d0207b206fac',
+    spawns_version='0.1.1',
+    spawns_sha256='eef88aa18fe8ab996662b6c76ffcc0a1a71b3882dae2fd67e5d615e1e00c25f4')
+
+
+def stage_engine(cache, steam_client, work, player_storage, *, baseline=BASELINE):
     lock = json.loads(ENGINE['LOCK'].read_bytes())
     for asset in lock['assets']:
         if asset['directory'] not in {'rehlds', 'regamedll', 'metamod', 'amxx', 'cstrike', 'reapi'}:
@@ -42,16 +72,16 @@ def stage_engine(cache, steam_client, work, player_storage):
     shutil.copyfile(steam_client, work / 'steamclient.so')
     suites = ['PRACTICE_GUIDANCE', 'PRACTICE_CONTROLLER', 'PRACTICE_FEEDBACK', 'PRACTICE_STOP']
     if player_storage is not None:
-        ENGINE['verify'](player_storage, STORAGE_SHA256)
+        ENGINE['verify'](player_storage, baseline.player_sha256)
         with zipfile.ZipFile(player_storage) as archive:
             for entry in ('modules/nvault_amxx_i386.so', 'data/lang/goldsrcops-player-menu.txt'):
                 (work / Path(entry).name).write_bytes(archive.read('pair/cstrike/addons/amxmodx/' + entry))
         suites.extend(('PRACTICE_HOST_TEST', 'PRACTICE_RETREAT'))
     storage = HERE.parents[3] / 'samples' / 'amxmodx-weapon-selection'
-    player = storage / PLAYER_SOURCE['name']
+    player = storage / baseline.player_source['name']
     if player_storage is not None:
-        player = cache / PLAYER_SOURCE['name']
-        ENGINE['verify'](player, PLAYER_SOURCE['sha256'])
+        player = cache / baseline.player_source['name']
+        ENGINE['verify'](player, baseline.source_sha256)
     for source in (HERE / 'retreat-test.sma', HERE.parent / 'integration' / 'practice-opponent.inc',
                    HERE / 'host-test.sma', player,
                    storage / 'goldsrcops-process-storage.inc', HERE.parent / 'controller' / 'practice-host.inc',
@@ -98,7 +128,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--steam-client', type=Path, required=True)
-    parser.add_argument('--player-storage', type=Path, help='Also run host tests with the verified 0.43.0 ZIP')
+    parser.add_argument('--player-storage', type=Path, help='Also run host tests with the verified 0.44.0 ZIP')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='solo-practice-') as temporary:
         run(args.cache, args.steam_client, Path(temporary).resolve(), args.player_storage)

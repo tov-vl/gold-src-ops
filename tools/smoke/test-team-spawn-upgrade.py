@@ -53,7 +53,7 @@ class Upgrade(unittest.TestCase):
         for mod, key, data in [(app.stock.package, 'SOCKETS', b'sockets'),
                                (app.stock.rounds, 'NVAULT', b'nvault'),
                                (app.stock.rounds, 'BINARY', b'adaptive_rounds'),
-                               (app.stock.rounds, 'PRACTICE_BASE_WEAPONS', b'weapon_selection'),
+                               (app.stock.package, 'BASE_WEAPONS', b'weapon_selection'),
                                (team, 'PLUGIN_SHA256', b'team_spawns'), (team, 'PREVIEW_SHA256', b'new')]:
             self.enterContext(mock.patch.object(mod, key, digest(data)))
         for label, stem in [('', 'game_events'), ('-goldsrcops-weapons', 'weapon_selection'),

@@ -17,6 +17,14 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 LAB = HERE.parents[1]
 PRACTICE = runpy.run_path(str(LAB / 'solo-practice/tests/integration.py'))
+# Rehearse the frozen observer manifest even when the practice target advances.
+BASELINE = PRACTICE['SUITE']['EngineProfile'](
+    version='0.43.0', player_rc=2,
+    player_sha256='93f099dda73265e8b42f7c88372fae3de3fa2cfa8c7cf9c68a2e3e3a467939c3',
+    revision='20282b500a43b0cf5c45f3309600770497b85d36',
+    source_sha256='57f5a69f72b988d06e4bc40946e6a5aff9c025c41f2c82849f21dfce24d76983',
+    spawns_version='0.1.0',
+    spawns_sha256='b59fcb08d7d634867c494f99c282dc0f61ab8262412bfbbde20c13dcd6cabcea')
 require = PRACTICE['require']
 summarize = runpy.run_path(str(HERE.parent / 'report.py'))['summarize']
 native_names = runpy.run_path(str(LAB.parents[1] / 'ops/gameserver/player_storage_pair.py'))['native_names']
@@ -190,7 +198,7 @@ def exercise(work, image, mode, level):
         require(not re.search(r'Run time error|Native error|Host_Error|FATAL ERROR|bad load|load fails|'
                               r': (?:error|warning) \d+', log, re.I), 'Engine error')
         if practice:
-            PRACTICE['check'](log, mode, level, False)
+            PRACTICE['check'](log, mode, level, False, baseline=BASELINE)
             PRACTICE['unique'](log, 'ADAPTIVE_GATE observed=1')
             require(log.count('ADAPTIVE_RESUME ') == 2, 'Missing elimination or defuse')
         else:
@@ -250,7 +258,7 @@ def main():
     results = []
     with tempfile.TemporaryDirectory(prefix='visits-') as name:
         work = Path(name).resolve()
-        image = PRACTICE['inputs'](args, work)
+        image = PRACTICE['inputs'](args, work, baseline=BASELINE)
         if any(case in PILOT for case in modes):
             (work / 'peer').mkdir()
             for path in (HERE.parent / 'pilot.py', HERE.parent / 'report.py', HERE / 'pilot-peer.py'):

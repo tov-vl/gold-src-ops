@@ -20,7 +20,7 @@ if __name__ == '__main__' and sys.argv[1:2] == ['--runtime']:
     if practice and (root / 'blocked-gate').exists():
         gate = 'blocked'
     print(json.dumps(dict(schema=1, phase=phase, state='verified', planSha256=identity,
-                          manifestSha256=manifest, processContract=1, addonVersion='0.43.0',
+                          manifestSha256=manifest, processContract=1, addonVersion='0.44.0',
                           storageHealthy=True, map='de_train', practiceState='disabled' if practice else 'absent',
                           botQuota=quota, botCount=0, maxPlayers=32, roundsHooks=5,
                           roundsProfile='practice' if practice else 'stock', roundsGate=gate)))
@@ -73,7 +73,7 @@ class HostTests(fixture['InstallationFixture']):
 
     def prepare_refresh(self):
         self.previous = dict(directory=str(package / 'pair'), sha256=payload.STABLE)
-        _, self.old = p.package(self.previous, True, version='0.43.0')
+        _, self.old = p.package(self.previous, True, version='0.44.0')
         archive = ref(package / 'host.zip')
         p.require(archive['sha256'] == os.environ['PRACTICE_PIN'])
         with zipfile.ZipFile(package / 'host.zip') as contents:
@@ -178,7 +178,8 @@ class HostTests(fixture['InstallationFixture']):
         self.prepare_removal()
         profile = p.read(self.config / 'adaptive-rounds.sha256').splitlines()
         self.assertEqual(len(profile), 8)
-        self.assertEqual(p.digest(p.read(self.server / p.DICTIONARY)), p.MENU_043)
+        self.assertEqual(p.digest(p.read(self.server / p.DICTIONARY)), p.MENU_044)
+        self.assertEqual(ref(self.server / module['SPAWNS'])['sha256'], p.TEAM_SPAWNS_011)
         self.assertEqual(ref(self.server / p.MODULE)['sha256'], module['rounds'].NVAULT)
         self.assertEqual([i for i, row in enumerate(self.startup.splitlines()) if row != profile[i]], [0, 6])
         self.terminal('accepted', 'candidate')
@@ -259,9 +260,11 @@ class HostTests(fixture['InstallationFixture']):
             self.open_plan()
 
     def test_reject_previous_player_pair_before_stop(self):
-        self.plan['previous'] = dict(self.previous, sha256=p.STABLE_042)
-        with self.assertRaises(ValueError):
-            self.open_plan()
+        for old in (p.STABLE_042, p.STABLE_043):
+            with self.subTest(previous=old):
+                self.plan['previous'] = dict(self.previous, sha256=old)
+                with self.assertRaises(ValueError):
+                    self.open_plan()
         self.assertFalse(self.journal.pending.exists())
         self.assertEqual(self.host.calls, [])
 
@@ -350,6 +353,16 @@ class HostTests(fixture['InstallationFixture']):
         self.plan['stockInputs']['baseline'] = ref(target)
         with self.assertRaisesRegex(ValueError, '32-slot'):
             self.open_plan()
+
+    def test_reject_team_spawns_010_before_stop(self):
+        target = self.root / 'baseline-before'
+        self.assertEqual(self.before.count(p.TEAM_SPAWNS_011.encode()), 1)
+        target.write_bytes(self.before.replace(p.TEAM_SPAWNS_011.encode(), p.TEAM_SPAWNS_010.encode()))
+        self.plan['stockInputs']['baseline'] = ref(target)
+        with self.assertRaisesRegex(ValueError, '32-slot'):
+            self.open_plan()
+        self.assertFalse(self.journal.pending.exists())
+        self.assertEqual(self.host.calls, [])
 
     def test_occupied(self):
         (self.root / 'busy').touch()

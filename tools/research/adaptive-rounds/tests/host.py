@@ -36,17 +36,18 @@ def run(image, work, case):
     return log
 
 
-def prepare(args, work):
+def prepare(args, work, *, baseline=fixture['BASELINE'], expected_weapons=package.PRACTICE_BASE_WEAPONS):
     suite = fixture['SUITE']
-    lock, _ = suite['stage_engine'](args.cache, args.steam_client, work, args.player_storage)
-    suite['ENGINE']['verify'](args.team_spawns, fixture['SPAWNS'])
+    lock, _ = suite['stage_engine'](args.cache, args.steam_client, work, args.player_storage, baseline=baseline)
+    suite['ENGINE']['verify'](args.team_spawns, baseline.spawns_sha256)
     with zipfile.ZipFile(args.player_storage) as pair:
         for name in ('plugins/goldsrcops_weapon_selection.amxx', 'configs/plugins/goldsrcops-weapon-selection.cfg'):
             (work / Path(name).name).write_bytes(pair.read('pair/cstrike/addons/amxmodx/' + name))
-    require(digest((work / 'goldsrcops_weapon_selection.amxx').read_bytes()) == package.PRACTICE_BASE_WEAPONS
+    require(digest((work / 'goldsrcops_weapon_selection.amxx').read_bytes()) == expected_weapons
             and digest((work / 'nvault_amxx_i386.so').read_bytes()) == package.NVAULT,
-            'Expected the 0.43.0 stock pair')
-    spawns, _ = team.verify(args.team_spawns.read_bytes(), fixture['SPAWNS'])
+            f'Expected the {baseline.version} stock pair')
+    spawns, _ = team.verify(args.team_spawns.read_bytes(), baseline.spawns_sha256,
+                            preview=baseline.spawns_version == '0.1.1')
     (work / team.PLUGIN).write_bytes(spawns)
     for path in (LAB / 'stage.sh', LAB / 'console.sh', HERE / 'host.sh',
                  HERE.parent / 'goldsrcops_adaptive_rounds.sma',

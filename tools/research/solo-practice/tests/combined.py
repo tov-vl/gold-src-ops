@@ -59,12 +59,13 @@ def check(args, root, *, downloaded=None):
         log = pkg['run'](image, work, mounts, 'integration.sh', mode, level, 'player', 'combined', timeout=130)
         trial['LAB']['check'](log, mode, level, False)
         trial['LAB']['unique'](log, 'ADAPTIVE_GATE observed=1')
+        trial['LAB']['unique'](log, 'PROBE_VISIT owner_ru=1 guest_en=1 solo_before_bot=1 pending=0')
         require(log.count('ADAPTIVE_READY hooks=5') == log.count('ADAPTIVE_RESUME ') == 2, 'Round handoff')
         require(re.findall(r'^ADAPTIVE_WIN event=(\d+)$', log, re.M)
                 == ['8' if level == 'de_train' else '9', '7'], 'Ordinary event order')
         pause = trial['LAB']['unique'](log, r'ADAPTIVE_SKIP event=7 delay=(\d+\.\d+)')
         require(abs(float(pause) - (0.65 if mode == 'stop' else 0.60)) < 0.001, 'Training restart changed')
-        print('PASS', level, mode, *(s for s in log.splitlines() if s.startswith('ADAPTIVE_')), flush=True)
+        print('PASS', level, mode, *(s for s in log.splitlines() if s.startswith(('ADAPTIVE_', 'PROBE_VISIT '))), flush=True)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(drill, [(level, mode) for mode in ('handoff', 'stop') for level in trial['LAB']['PRACTICE']]))

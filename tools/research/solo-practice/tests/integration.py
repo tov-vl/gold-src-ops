@@ -32,7 +32,7 @@ with patch.dict(sys.modules, bundle=BUNDLE):
     records = runpy.run_path(str(RECOVERY / 'load.py'))['records']
 
 YAPB = '8c095ac89b9b2ccc70a66a71d608e1a570b5268c57c6083ced8c06161533a4b1'
-SPAWNS = 'b59fcb08d7d634867c494f99c282dc0f61ab8262412bfbbde20c13dcd6cabcea'
+BASELINE = SUITE['BASELINE']
 MAPS = ('de_dust2', 'de_inferno', 'de_nuke', 'de_train', 'cs_office')
 PRACTICE = ('de_train', 'de_dust2')
 ORDERS = ('player', 'events')
@@ -59,11 +59,11 @@ def seed(path, rows):
     path.write_bytes(data)
 
 
-def inputs(args, work):
+def inputs(args, work, *, baseline=BASELINE):
     verify = SUITE['ENGINE']['verify']
     verify(args.yapb, YAPB)
-    verify(args.team_spawns, SPAWNS)
-    lock, _ = SUITE['stage_engine'](args.cache, args.steam_client, work, args.player_storage)
+    verify(args.team_spawns, baseline.spawns_sha256)
+    lock, _ = SUITE['stage_engine'](args.cache, args.steam_client, work, args.player_storage, baseline=baseline)
     with zipfile.ZipFile(args.player_storage) as pair:
         for name in ('plugins/goldsrcops_weapon_selection.amxx', 'configs/plugins/goldsrcops-weapon-selection.cfg'):
             (work / Path(name).name).write_bytes(pair.read('pair/cstrike/addons/amxmodx/' + name))
@@ -178,7 +178,7 @@ def check_import(events, level):
     print('IMPORT verified', len(events), 'delivery_attempts=0')
 
 
-def check(log, mode, level, import_spool):
+def check(log, mode, level, import_spool, *, baseline=BASELINE):
     require(not re.search(r'INTEGRATION_FAILED|Run time error|Native error|ML_[A-Z]*NOTFOUND|Host_Error|FATAL ERROR|'
                           r'Load fails|bad load|errors=[1-9]|Invalid (player|entity)|: (?:error|warning) \d+', log, re.I),
             'Runtime failure')
@@ -192,7 +192,7 @@ def check(log, mode, level, import_spool):
     choice = verdict or mode == 'fall'
     objective = choice or mode == 'partial'
     unique(log, 'INTEGRATION_FINISHED')
-    require('WEAPON_SELECTION_STATUS version=0.43.0 enabled=1' in log and 'MAP_MENU_STATUS version=0.2.0 enabled=1' in log
+    require(f'WEAPON_SELECTION_STATUS version={baseline.version} enabled=1' in log and 'MAP_MENU_STATUS version=0.2.0 enabled=1' in log
             and 'storage=nvault schema=1 identity=steam loaded=0 errors=0' in log, 'Addon disabled')
     statuses = re.findall(r'^\[GoldSrcOps\] enabled=1 pending=(\d+) max_pending=\d+ emitted=(\d+) failed=0 ignored=(\d+)$', log, re.M)
     require(statuses and statuses[0] == ('0', '0', '0'), 'Startup events')

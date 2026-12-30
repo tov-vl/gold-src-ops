@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[4]
 fixture = runpy.run_path(str(ROOT / 'tools/smoke/paired-addon-upgrade.py'))
 p, u, put = (fixture[key] for key in ('p', 'u', 'put'))
 PACKAGE = Path('/tmp/private-package')
-STABLE = '5d4502abd2feec790bdc5c1672367910ccd12620267b94689a6b33523778b806'
+STABLE = 'e9e7f115e3d7a2a9dacbc36c04d28e91eb7160c9046ddde4fc5507bf4d1021a3'
 EVENTS = p.AMXX + 'plugins/goldsrcops_game_events.amxx'
 LOADER = 'cstrike/addons/metamod/plugins.ini'
 LANG = p.AMXX + 'data/lang/goldsrcops-practice.txt'
@@ -41,7 +41,7 @@ def verify_package():
 
 class PracticeHost(fixture['FixtureHost']):
     def versions(self):
-        return '0.43.0', '0.43.0'
+        return '0.44.0', '0.44.0'
 
     def revalidate(self):
         verify_package()
@@ -89,7 +89,7 @@ class PracticeTests(fixture['InstallationFixture']):
     def prepare_refresh(self):
         self.pins = verify_package()
         self.previous = dict(directory=str(PACKAGE / 'pair'), sha256=STABLE)
-        _, self.old = p.package(self.previous, True, version='0.43.0')
+        _, self.old = p.package(self.previous, True, version='0.44.0')
         p.require(self.old[p.PLUGIN] == checked(PACKAGE / 'baseline.player'))
         self.candidate = dict(directory=str(PACKAGE), sha256=os.environ['PRACTICE_PIN'])
         self.new = {**self.old, p.PLUGIN: checked(PACKAGE / 'ready.player')}
@@ -101,7 +101,7 @@ class PracticeTests(fixture['InstallationFixture']):
         p.require(self.new[LOADER] == self.old[LOADER] + b'linux addons/yapb/bin/yapb.so\n')
         p.require(self.new[EVENTS] != self.old[EVENTS] and self.new[p.PLUGIN] != self.old[p.PLUGIN])
         p.require({'nvault_process_version', 'nvault_process_commit'} <=
-                  p.native_names(self.new[p.PLUGIN], expected_version='0.43.0'))
+                  p.native_names(self.new[p.PLUGIN], expected_version='0.44.0'))
         p.require(not any(n.startswith('nvault_') for n in p.native_names(self.new[EVENTS])))
         self.assets = {'cstrike/' + k: v for k, v in self.pins.items() if k.startswith('addons/yapb/')}
         self.assets[LANG] = self.pins['dictionary']

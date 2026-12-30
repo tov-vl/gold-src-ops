@@ -92,9 +92,13 @@ passed isolated invitation and rollback tests. [Private Steam checks](solo-pract
 confirmed one drill and ordinary play on reconnect on Train and Dust2.
 BOT-72 verified both archives from main. BOT-73 published the signed
 [rc.3 prerelease](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.3)
-and verified both downloads. That pair targets 0.43.0. Before considering
-installation, rebuild and qualify a pair for 0.44.0. In the meantime,
-arrange an ordinary session through [OUTREACH-1](backlog.md#discovery-and-outreach).
+and verified both downloads. That pair targets 0.43.0.
+[BOT-74](solo-practice-installer.md#bot-74-local-0440-pair) qualified
+a new **local, unsigned** pair on Player Storage 0.44.0 and Team Spawns
+0.1.1. [BOT-75](solo-practice-installer.md#bot-75-private-steam-acceptance)
+confirmed one admission, ordinary play and refusal on rejoin with the
+same ZIPs on Train and Dust2. Keep public practice off. Arrange an
+ordinary session through [OUTREACH-1](backlog.md#discovery-and-outreach).
 A two-person handoff and ordinary scoring still need live evidence.
 
 1. Close the [remaining directory questions](backlog.md#private-practice-and-public-trial-criteria).
