@@ -23,16 +23,17 @@ cp /inputs/goldsrcops-practice.txt "$amxx/data/lang/"
     export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$PWD"
     chmod +x amxxpc
     cp /inputs/feedback-tests.inc /inputs/stop-tests.inc /inputs/guidance-test.sma /inputs/controller-test.sma /inputs/host-test.sma .
-    cp /inputs/retreat-test.sma .
+    cp /inputs/retreat-test.sma /inputs/departure-test.sma .
     cp /inputs/practice-*.inc /inputs/goldsrcops-process-storage.inc /inputs/goldsrcops_weapon_selection.sma include/
     ./amxxpc retreat-test.sma -iinclude -o../plugins/retreat-test.amxx -E
+    ./amxxpc departure-test.sma -iinclude -o../plugins/departure-test.amxx -E
     ./amxxpc host-test.sma -iinclude -o../plugins/host-test.amxx -E
     ./amxxpc guidance-test.sma -iinclude -o../plugins/guidance-test.amxx -E
     ./amxxpc controller-test.sma -iinclude -o../plugins/controller-test.amxx -E
 )
 printf 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so\n' > cstrike/addons/metamod/plugins.ini
 printf 'fakemeta\n' > "$amxx/configs/modules.ini"
-printf 'guidance-test.amxx\ncontroller-test.amxx\n' > "$amxx/configs/plugins.ini"
+printf 'guidance-test.amxx\ncontroller-test.amxx\ndeparture-test.amxx\n' > "$amxx/configs/plugins.ini"
 if [[ -f /inputs/nvault_amxx_i386.so ]]; then
     cp /inputs/reapi/addons/amxmodx/modules/reapi_amxx_i386.so /inputs/nvault_amxx_i386.so "$amxx/modules/"
     cp /inputs/goldsrcops-player-menu.txt "$amxx/data/lang/"
@@ -68,6 +69,8 @@ printf 'test_practice_feedback\n' >&3
 wait_for 'PRACTICE_FEEDBACK='
 printf 'test_practice_stop\n' >&3
 wait_for 'PRACTICE_STOP='
+printf 'test_practice_departure\n' >&3
+wait_for 'PRACTICE_DEPARTURE='
 if [[ -f /inputs/nvault_amxx_i386.so ]]; then
     wait_for 'PRACTICE_HOST ready=1'
     printf 'test_practice_host\n' >&3

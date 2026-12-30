@@ -329,6 +329,35 @@ This was a private compatibility check. A two-person handoff and
 scoring still need a separate live session. Neither package was
 published or installed on the public host.
 
+### BOT-76 to BOT-78 - Confirmed client departure
+
+On December 30 the isolated ReHLDS control distinguished a client
+`disconnect` from a lost connection. Both can set the AMXX drop flag.
+The latter held a slot until the 60 s connection timeout. Keep that
+timeout unchanged. Do not subtract a fixed minute from session lengths
+or infer a disconnect cause for earlier sessions without a reason.
+
+BOT-77 used two separate Steam launches on Train with the same rc.4
+pair and 32 slots. The invited player completed practice. The same
+account returned to ordinary play with a consumed invitation. Both
+clients remained open while the server confirmed the exit.
+
+| Visit | Explicit drop | Two empty samples | Last owned process observation |
+| --- | ---: | ---: | ---: |
+| After practice | 193 ms | 754 ms | 17.614 s |
+| Ordinary rejoin | 196 ms | 761 ms | 17.856 s |
+
+Both server intervals start at the observer command. The client
+interval starts at the local marker and overlaps the server checks.
+Two empty-round timeouts emitted no events. Stored scores and preferences
+kept their values and timestamps. Independent A2S remained unavailable.
+
+[BOT-78](../tools/research/solo-practice/README.md#bot-78---confirmed-departure)
+keeps the observer, client checks and replay tests outside the installable
+packages. The saved receipts attest to the server verdict. The raw drop
+reason is checked in memory. An offline replay cannot re-read that reason
+or establish a new Steam session.
+
 ## Reproduce the current package checks
 
 Require the [invitation checks](solo-practice-trial.md#single-use-steam-invitation)
