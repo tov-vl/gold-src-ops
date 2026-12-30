@@ -166,9 +166,11 @@ set `$cache` to the archive directory and `$steamClient` to the library file.
 python -I -B tools/research/solo-practice/tests/run.py --cache $cache --steam-client $steamClient
 ```
 
-The offline runner compiles all three fixtures with warnings as errors.
-It runs the [guidance](tests/guidance-test.sma) and
-[controller](tests/controller-test.sma) suites in a disposable container
+The offline runner compiles the fixtures with warnings as errors.
+On Linux, run as a regular user. The container uses the same UID and GID
+to read its private staging directory through a read-only mount.
+The [guidance](tests/guidance-test.sma), [controller](tests/controller-test.sma)
+and [departure](tests/departure-test.sma) tests run in a disposable container
 with no network or published ports. AMXX formats the actual translations.
 A controlled clock, simulated slots and captured HUD calls exercise
 refresh, suppression, edge warnings, repeated cleanup and slot reuse.

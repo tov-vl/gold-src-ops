@@ -2,7 +2,9 @@
 from pathlib import Path
 import runpy
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 probe = runpy.run_path(str(Path(__file__).with_name('departure.py')))
 SENT = 'B77_SENT visit=1\n'
@@ -137,6 +139,26 @@ class DepartureTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         server.probe.leave(visit)
                 self.assertEqual(server.commands.count('b77_leave'), 1)
+
+
+class EngineUserTest(unittest.TestCase):
+    def test_engine_uses_non_root_runner_identity_for_private_staging(self):
+        run = runpy.run_path(str(Path(__file__).with_name('run.py')))['run']
+        lock = {'images': {'engine': {'reference': 'fixture'}}}
+        for system, uid, gid, expected in (('posix', 1001, 120, '1001:120'),
+                                           ('posix', 0, 0, '1000:1000'), ('nt', None, None, '1000:1000')):
+            platform = SimpleNamespace(name=system, getuid=lambda: uid, getgid=lambda: gid)
+            with self.subTest(system=system, uid=uid), tempfile.TemporaryDirectory() as name, \
+                    patch.dict(run.__globals__, os=platform, stage_engine=lambda *_: (lock, [])), \
+                    patch('subprocess.run', side_effect=TimeoutError) as docker:
+                with self.assertRaises(TimeoutError):
+                    run(None, None, Path(name), None)
+                command = docker.call_args.args[0]
+                self.assertEqual([x for x in command if x.startswith('--user=')], ['--user=' + expected])
+                self.assertIn('--network=none', command)
+                self.assertIn('--cap-drop=ALL', command)
+                self.assertIn('--security-opt=no-new-privileges', command)
+                self.assertIn(f'type=bind,source={Path(name)},target=/inputs,readonly', command)
 
 
 if __name__ == '__main__':
