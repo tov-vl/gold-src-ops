@@ -118,7 +118,7 @@ def fixture_hook():
         refresh = (root / 'paired-refresh').exists()
         versions = ('0.39.0', '0.40.0')
         if refresh:
-            versions = {'practice-lab': ('0.43.0', '0.43.0'), '0.41.0': ('0.40.0', '0.41.0'),
+            versions = {'practice-lab': ('0.44.0', '0.44.0'), '0.41.0': ('0.40.0', '0.41.0'),
                         '0.42.0': ('0.41.0', '0.42.0'), '0.43.0': ('0.42.0', '0.43.0'),
                         '0.44.0': ('0.43.0', '0.44.0')}[
                 (root / 'paired-refresh').read_text()]
@@ -748,7 +748,7 @@ class FirstVisitTests(RoundsTests):
     def test_first_visit_requires_bound_rounds_profile(self):
         self.before, self.after = self.without_rounds
         self.bind()
-        # A separate practice fixture on 0.43.0 still needs optional table discovery.
+        # A separate practice fixture on 0.44.0 still needs optional table discovery.
         self.assertEqual(self.host.rounds, ())
         with self.assertRaisesRegex(ValueError, 'Adaptive Rounds profile'):
             self.execute()

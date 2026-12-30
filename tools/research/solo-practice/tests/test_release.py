@@ -60,11 +60,25 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.archive.read_bytes(), b'changed')
 
     def test_cached_player_source_cannot_follow_the_stock_addon(self):
-        source = RELEASE['LAB']['SUITE']['PLAYER_SOURCE']
-        self.assertIn('/20282b500a43b0cf5c45f3309600770497b85d36/', source['url'])
+        baseline = RELEASE['LAB']['BASELINE']
+        self.assertEqual(baseline.player_path, 'player-storage-v0.44.0/player-storage-v0.44.0-rc.1.zip')
+        self.assertEqual(baseline.spawns_path, 'team-spawns-v0.1.1/team-spawns-v0.1.1-rc.1.zip')
+        source = baseline.player_source
+        self.assertIn('/5a90dfc606fffc879b2a986ec20654e2892ac7e3/', source['url'])
         (self.root / source['name']).write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'digest mismatch'):
             RELEASE['ENGINE']['download'](source, self.root)
+
+    def test_spawn_markers_require_the_reviewed_profile(self):
+        suite = runpy.run_path(str(Path(__file__).with_name('trial.py')))
+        verify_spawns = suite['verify_spawns']
+        self.assertEqual(tuple(suite['SPAWNS']['CAPACITY']), RELEASE['LAB']['MAPS'])
+        observed = 'TEAM_SPAWNS map=de_train original=12 per_team=21 added=18'
+        verify_spawns('de_train', observed)
+        for drift in ('', 'TEAM_SPAWNS skipped', observed + '\n' + observed, observed.replace('21', '20'),
+                      observed.replace('de_train', 'de_dust2'), observed.replace('18', '16')):
+            with self.subTest(drift=drift), self.assertRaisesRegex(ValueError, 'Team Spawns'):
+                verify_spawns('de_train', drift)
 
     def test_changed_cached_dependency_fails_closed(self):
         lock = RELEASE['ENGINE']['LOCK']

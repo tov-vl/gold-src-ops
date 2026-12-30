@@ -1,6 +1,7 @@
 """Run with python3 -IB on Linux. All writes are confined to disposable test roots."""
 import argparse
 import io
+import json
 from pathlib import Path
 import runpy
 import shutil
@@ -22,6 +23,15 @@ package, digest = app.package, app.digest
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_observer_fixture_matches_frozen_archive(self):
+        baseline = runpy.run_path(str(LAB / 'tests/run.py'))['BASELINE']
+        with zipfile.ZipFile(ARTIFACT / package.NAME) as z:
+            manifest = json.loads(z.read('manifest.json'))
+        self.assertEqual((baseline.version, baseline.spawns_version),
+                         (manifest['playerStorage'], manifest['teamSpawns']))
+        self.assertEqual(baseline.player_path, 'player-storage-v0.43.0/player-storage-v0.43.0-rc.2.zip')
+        self.assertEqual(baseline.spawns_path, 'team-spawns-v0.1.0/team-spawns-v0.1.0-rc.1.zip')
+
     def test_artifact_and_companions(self):
         raw = release['verify'](ARTIFACT)
         with tempfile.TemporaryDirectory() as temp:
@@ -85,11 +95,11 @@ class InstallTests(unittest.TestCase):
         (h.amx / 'modules/nvault_amxx_i386.so').write_bytes(b'nvault')
         self.enterContext(mock.patch.object(app.rounds, 'NVAULT', digest(b'nvault')))
         self.enterContext(mock.patch.object(app.rounds, 'BINARY', digest(b'adaptive_rounds')))
-        self.enterContext(mock.patch.object(app.rounds, 'PRACTICE_BASE_WEAPONS', digest(b'weapon_selection')))
         self.enterContext(mock.patch.object(app.team, 'PLUGIN_SHA256', digest(b'team_spawns')))
-        # Keep the archive and all its actual manifest pins intact. Substitute fixture Sockets only in the host test.
-        self.enterContext(mock.patch.object(app, 'package', mock.Mock(wraps=package, PLUGIN=package.PLUGIN,
-                                                                     LOADER=package.LOADER, SOCKETS=digest(b'sockets'))))
+        # Replace host dependencies on the wrapper only. Keep the real archive verifier intact.
+        dependencies = mock.Mock(wraps=package, PLUGIN=package.PLUGIN, LOADER=package.LOADER,
+                                 SOCKETS=digest(b'sockets'), BASE_WEAPONS=digest(b'weapon_selection'))
+        self.enterContext(mock.patch.object(app, 'package', dependencies))
         for label, stem in (('', 'game_events'), ('-goldsrcops-weapons', 'weapon_selection'),
                             ('-goldsrcops-maps', 'map_menu'), ('-goldsrcops-team-spawns', 'team_spawns'),
                             ('-goldsrcops-rounds', 'adaptive_rounds')):

@@ -183,13 +183,13 @@ stop during a restart, late occupants, a stuck bot, visual cleanup,
 guest choice, interrupted feedback and re-enabling on the same map.
 
 To run the [host](tests/host-test.sma) and [retreat](tests/retreat-test.sma) fixtures, set `$playerStorage`
-to a local copy of the [0.43.0 pair ZIP](../../../docs/player-interface-0.43.0.md).
+to a local copy of the [0.44.0 pair ZIP](../../../docs/player-first-visit-0.44.0.md).
 The runner pins its SHA-256 and reads only the nVault module and dictionary.
-When using that pair, also cache the [rc.2 player source](https://raw.githubusercontent.com/tov-vl/gold-src-ops/20282b500a43b0cf5c45f3309600770497b85d36/samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
+When using that pair, also cache the [rc.1 player source](https://raw.githubusercontent.com/tov-vl/gold-src-ops/5a90dfc606fffc879b2a986ec20654e2892ac7e3/samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
 as `goldsrcops_weapon_selection.sma` in the same asset cache. The release
 builder downloads it automatically. Both paths verify the source digest
-before staging it with the signed dictionary. Keep the earlier Solo Practice
-rc.2 package separate. It requires the 0.42.0 dictionary.
+before staging it with the signed dictionary. Keep the observer cache separate.
+It contains the 0.43.0 source under the same filename.
 
 ```powershell
 python -I -B tools/research/solo-practice/tests/run.py --cache $cache --steam-client $steamClient --player-storage $playerStorage
@@ -214,7 +214,7 @@ conclusions about the player experience.
 ## Run the addon and producer together
 
 Use the same inputs plus the pinned [YaPB Linux archive](../../../docs/solo-practice-lab.md#scope-and-reproducibility)
-and [Team Spawns ZIP](../../../docs/team-spawns-0.1.0.md). Set `$yapb`
+and [Team Spawns 0.1.1 ZIP](../../../docs/team-spawns-0.1.1.md). Set `$yapb`
 and `$teamSpawns` to those local files. The [runner](tests/integration.py)
 checks digests and creates a fresh networkless server per case. It never
 uses an existing data directory or starts a delivery worker.
@@ -329,12 +329,12 @@ that check, add `--only window` to the last command.
 
 ### BOT-62 - Invite one account on the isolated server
 
-The local rc.3 build compiles the [invitation policy](invitation/admission.inc)
+The local [rc.4 build](../../../docs/solo-practice-installer.md#bot-74-local-0440-pair) compiles the [invitation policy](invitation/admission.inc)
 into the player addon. The published rc.1 accepted the first eligible player.
 Keep it out of an invitation-only pilot. The [runner](tests/invitation.py)
 checks both ZIPs and compares a fresh invitation build with the packaged
 player. The [private Steam checks](../../../docs/solo-practice-trial.md#bot-69-and-bot-70)
-covered this pair on Train and Dust2.
+covered the earlier rc.3 pair on Train and Dust2. Repeat those checks for rc.4.
 The matching Adaptive Rounds companion binds the new Solo Practice digest.
 
 Run from the repository root with the two release directories (each ZIP and

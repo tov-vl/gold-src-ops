@@ -34,8 +34,8 @@ The separate test plugins simulate players and must stay in the lab.
 
 ## Local verification
 
-Use the verified Engine Smoke cache, SDK, player storage 0.43.0 ZIP, team
-spawns 0.1.0 ZIP and YaPB archive used by the
+Use the verified Engine Smoke cache, SDK, player storage 0.44.0 ZIP, team
+spawns 0.1.1 ZIP and YaPB archive used by the
 [private practice tests](../solo-practice/tests/integration.py).
 Run from the repository root with the pinned Docker image already cached.
 

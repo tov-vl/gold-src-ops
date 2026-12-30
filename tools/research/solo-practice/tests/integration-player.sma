@@ -15,6 +15,8 @@
 new fixtureSerial[4], statsWrites, preferenceWrites;
 #if defined TEST_INVITATION
     new bool:holdAuthorization;
+    new ownerWelcome, guestWelcome, soloInvites;
+    #define client_print_color ObserveFirstVisit
     #define is_user_authorized(%1) FixtureAuthorized(%1)
 #endif
 #define is_user_bot(%1) FixtureBot(%1)
@@ -26,6 +28,52 @@ new fixtureSerial[4], statsWrites, preferenceWrites;
 #undef is_user_bot
 #if defined TEST_INVITATION
     #undef is_user_authorized
+    #undef client_print_color
+
+    // Formatting natives and literals can differ in sign extension for UTF-8 bytes.
+    bool:SameChatBytes(const actual[], const expected[])
+    {
+        for (new i; ; i++)
+        {
+            if ((actual[i] & 0xff) != (expected[i] & 0xff)) { return false; }
+            if (!actual[i]) { return true; }
+        }
+        return false;
+    }
+
+    // Observe the actual translated chat line without changing the product build.
+    ObserveFirstVisit(id, sender, const pattern[], any:...)
+    {
+        new line[192], plain[192], used;
+        vformat(line, charsmax(line), pattern, 4);
+        for (new i; line[i]; i++)
+        {
+            if (line[i] != 1 && line[i] != 4) { plain[used++] = line[i]; }
+        }
+        plain[used] = 0;
+        if (contain(plain, "goldsrcops.com/play") >= 0)
+        {
+            Check(id == 1 && get_playersnum(1) == 1 && !PracticeBotCount(), "solo hint to a non-solo player");
+            soloInvites++;
+        }
+        if (contain(plain, "/guns:") >= 0 && contain(plain, "/menu:") >= 0 && contain(plain, "/help:") >= 0)
+        {
+            if (id == 1)
+            {
+                Check(SameChatBytes(plain, "[GoldSrcOps] /guns: оружие на следующий спавн | /menu: меню игрока | /help: справка."),
+                    "missing Russian next-spawn hint");
+                ownerWelcome++;
+            }
+            else
+            {
+                Check(id > 1 && !FixtureBot(id) && SameChatBytes(plain,
+                    "[GoldSrcOps] /guns: weapons for your next spawn | /menu: player menu | /help: commands."),
+                    "missing English next-spawn hint or welcome sent to the bot");
+                guestWelcome++;
+            }
+        }
+        return client_print_color(id, sender, "%s", line);
+    }
     bool:FixtureAuthorized(id)
     {
         return !holdAuthorization && bool:is_user_authorized(id);
@@ -314,6 +362,8 @@ public AwaitPractice()
     Check(PracticePairCurrent() && !PracticeMayScore() && PracticeBotCount() == 1 && PracticeQuota() == 1
         && WallCount() == 4 && !get_cvar_num("goldsrcops_maps_enabled"), "live pair or walls");
 #if defined GOLDSRCOPS_INVITATION
+    Check(ownerWelcome == 1 && !guestWelcome && soloInvites == 1 && !g_solo_guest,
+        "first-visit chat was lost or remained pending after the bot joined");
     Check(inviteSpent && !inviteSelector[0] && !inviteSalt[0] && !inviteDeadline && !inviteSerial
         && PracticeWindowOpen(get_gametime() + 61.0), "consumed window interrupted active drill");
 #endif
@@ -492,6 +542,11 @@ public AwaitOrdinary()
     VerifySeed(drill);
     Check(get_playersnum() == 2 && g_saved_kills[guest] == 24 && g_saved_deaths[guest] == 5
         && get_user_userid(guest) == fixtureSerial[guest] && PracticeSide(guest) == 3 - firstSide, "guest profile");
+#if defined TEST_INVITATION
+    Check(ownerWelcome == 1 && guestWelcome == 1 && soloInvites == 1 && !g_solo_guest,
+        "first-visit chat repeated after handoff or reached the wrong player");
+    server_print("PROBE_VISIT owner_ru=1 guest_en=1 solo_before_bot=1 pending=0");
+#endif
     CloseMenus(guest);
     // One player per side. GameDLL must retain its quorum refusal.
     voteRefused = false;

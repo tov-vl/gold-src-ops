@@ -49,10 +49,11 @@ connection. These totals cannot measure unique people or returns.
 ## Reproduce
 
 Use Python 3.12, Docker with the [Engine Smoke image](../../smoke/engine-ci-lock.json)
-already present and the [pinned fixture cache](../solo-practice/tests/run.py).
-Use a disposable local cache directory containing the locked engine assets,
-Steam library, signed 0.43.0 player source, storage and team spawn ZIPs and
-the YaPB archive. The runner checks each asset against repository pins and
+already present and the [observer baseline](tests/run.py).
+Use a separate disposable cache for these inputs. The practice lab now
+uses a different player source under the same filename. Keep the locked
+engine assets, Steam library, signed 0.43.0 player source, 0.43.0 player
+ZIP, Team Spawns 0.1.0 ZIP and YaPB archive together. The runner checks each asset against repository pins and
 runs the server without a network or writable host mount. From the repository
 root, set `$cache` and choose a new local report path.
 

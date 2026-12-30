@@ -13,9 +13,9 @@ PKG = BUILDER['trial']
 LAB = PKG['LAB']
 ENGINE = LAB['SUITE']['ENGINE']
 require = PKG['require']
-NAME = 'solo-practice-v0.1.0-rc.3.zip'
-ZIP_SHA256 = 'a314d738b50443b1271ceec338b1defd393c5d4f836b2eb0fabd13ffe62f2f80'
-MANIFEST_SHA256 = '1df8a91aab7de603387d1096fea18f5c04e7cb9871499adac238ddece5fbad4b'
+NAME = 'solo-practice-v0.1.0-rc.4.zip'
+ZIP_SHA256 = '69318eac7dc15ee4550fdc3eac5ffcf6f78f4d06bdaf47e6cc90a7b62d77f5a9'
+MANIFEST_SHA256 = 'e89dadeab269fb7033641273f7cf954f895f1e45fe19ef429e7772c8e9af682f'
 CHECKSUM = f'{ZIP_SHA256}  {NAME}\n'.encode('ascii')
 RELEASES = 'https://github.com/tov-vl/gold-src-ops/releases/download/'
 UPSTREAM = 'https://raw.githubusercontent.com/yapb/'
@@ -26,14 +26,14 @@ def inputs(cache):
     lock = json.loads(ENGINE['LOCK'].read_bytes())
     for asset in lock['assets']:
         ENGINE['download'](asset, cache)
-    ENGINE['download'](LAB['SUITE']['PLAYER_SOURCE'], cache)
+    baseline = LAB['BASELINE']
+    ENGINE['download'](baseline.player_source, cache)
 
     def fetch(url, pin):
         return ENGINE['download'](dict(name=url.rsplit('/', 1)[1], url=url, sha256=pin), cache)
 
-    storage = fetch(RELEASES + 'player-storage-v0.43.0/player-storage-v0.43.0-rc.2.zip',
-                    LAB['SUITE']['STORAGE_SHA256'])
-    spawns = fetch(RELEASES + 'team-spawns-v0.1.0/team-spawns-v0.1.0-rc.1.zip', LAB['SPAWNS'])
+    storage = fetch(RELEASES + baseline.player_path, baseline.player_sha256)
+    spawns = fetch(RELEASES + baseline.spawns_path, baseline.spawns_sha256)
     bot = fetch('https://github.com/yapb/yapb/releases/download/4.4.957/yapb-4.4.957-linux.tar.xz', LAB['YAPB'])
     fetch(UPSTREAM + 'yapb/9b9d4b655898744dcef1f3dfb87bcd4b4554b41e/LICENSE', PKG['LICENSES']['LICENSE'])
     fetch(UPSTREAM + 'graph/e5a3d1025c546d722c9796c56149583c971077c0/LICENSE-GRAPH', PKG['LICENSES']['LICENSE-GRAPH'])

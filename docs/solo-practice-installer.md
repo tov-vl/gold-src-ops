@@ -4,9 +4,11 @@
 authorized by a successful build or rehearsal. Follow the [trial gates](solo-practice-trial.md)
 and [R3 procedure](release-process.md). The public server runs
 [Player Storage 0.44.0](player-first-visit-0.44.0.md#production-acceptance)
-with stock Adaptive Rounds 0.1.0. The rc.3 rehearsal below targets 0.43.0.
-Keep it offline. Installation on 0.44.0 requires a new compatible pair,
-directory decisions, target checks and an approved rollback plan.
+with stock Adaptive Rounds 0.1.0 and [Team Spawns 0.1.1](team-spawns-0.1.1.md).
+The [rc.4 rehearsal](#bot-74-local-0440-pair) covers these inputs locally.
+Keep rc.3 on its original 0.43.0 fixture. Before a host change, repeat
+the private Steam checks, verify the released pair, resolve directory
+questions, check the target and obtain approval for the plan and rollback.
 The previous schema 4 plans predate Adaptive Rounds. Retire both directions
 of those plans.
 
@@ -14,7 +16,7 @@ of those plans.
 
 Use the [locked practice inputs](../tools/research/solo-practice/README.md#build-and-check-the-offline-preview)
 and the [paired runtime](solo-practice-rollback.md). Supply the exact previous
-guard retained by 0.43.0, independently checked against `GUARD_042`.
+guard retained by 0.44.0, independently checked against `GUARD_042`.
 With the frozen assets already local, the build and rehearsals use networkless
 containers. Choose a new output file.
 
@@ -52,10 +54,10 @@ in a protected operator directory. Do not copy fixture receipts or hook scripts.
 | --- | --- |
 | `schema`, `operationId`, `action` | Integer 5, unique lowercase identifier, `install` or `remove` |
 | `previous`, `candidate` | Stock then practice for installation. Reverse them for removal. |
-| Stock descriptor | `directory` of the verified 0.43.0 pair and `sha256` of its manifest |
+| Stock descriptor | `directory` of the verified 0.44.0 pair and `sha256` of its manifest |
 | Practice descriptor | `archive` file reference and `sha256` of the host manifest inside it |
 | `rounds` | File reference for the complete practice companion ZIP, bound to the reviewed Solo Practice archive. |
-| `stockInputs` | File references for the original `producer`, Metamod `loader`, `guard`, persistent `marker`, backup `baseline` after ROUND-11 and stock `rounds` AMXX extracted from the verified stock ZIP. Reuse these exact files for removal. |
+| `stockInputs` | File references for the original `producer`, Metamod `loader`, `guard`, persistent `marker`, backup `baseline` after Team Spawns 0.1.1 and GAME-20 and stock `rounds` AMXX extracted from the verified stock ZIP. Reuse these exact files for removal. |
 | `hooks` | File references for reviewed `probe`, `backup` and `runtime` scripts |
 
 Each file reference contains only an absolute `path` and lowercase `sha256`.
@@ -223,9 +225,8 @@ plugin and loader remain identical. Never mix the two generations.
 
 ### BOT-68 local 0.43.0 pair
 
-Use the [builder](../tools/research/solo-practice/trial/release.py) with
-the 0.43.0 player source and dictionary. The local rc.3 archives are
-unsigned. Keep both earlier generations out of the installation plan.
+This historical rehearsal used the 0.43.0 player source and dictionary.
+BOT-73 later published the signed rc.3 pair for that baseline.
 The stock Adaptive Rounds ZIP still describes its original 0.42.0
 installation. For removal, restore its unchanged plugin and loader with
 the 0.43.0 player and the matching eight checksums.
@@ -250,7 +251,85 @@ table. Removal restored the exact table and backup baseline.
 Four engine rollback cases covered both plugin orders on both maps
 and preserved the records written during ordinary play. The
 [private Steam checks](solo-practice-trial.md#bot-69-and-bot-70) used
-the same archives. Target installation remains pending.
+the same archives. Those results do not qualify the next player version.
+
+### BOT-74 local 0.44.0 pair
+
+On 2026-12-30 the networkless lab used the signed Player Storage 0.44.0
+inputs, the matching [first-visit source](player-first-visit-0.44.0.md)
+and Team Spawns 0.1.1. Both rc.4 files are unsigned local builds.
+Start with practice off and quota zero. A one-use invitation can admit
+a player only on Train or Dust2.
+
+| Local input | SHA-256 |
+| --- | --- |
+| Solo Practice rc.4 | `69318eac7dc15ee4550fdc3eac5ffcf6f78f4d06bdaf47e6cc90a7b62d77f5a9` |
+| Host manifest inside Solo Practice | `e89dadeab269fb7033641273f7cf954f895f1e45fe19ef429e7772c8e9af682f` |
+| Practice-aware Adaptive Rounds rc.4 | `3b5e75c2d6f195bce1613b0e6919c05f0353c134e32d53524e3389c60c85a4b0` |
+| Stock 0.44.0 pair manifest | `e9e7f115e3d7a2a9dacbc36c04d28e91eb7160c9046ddde4fc5507bf4d1021a3` |
+
+Only the Solo Practice player plugin and manifest changed since rc.3.
+The companion changed its manifest to bind this exact practice ZIP and
+the two new dependencies. Its plugin and loader remained identical.
+Rebuilding stock Adaptive Rounds reproduced the original release bytes.
+Keep the separate [visits fixture](../tools/research/gameplay-visits/tests/run.py)
+on the 0.43.0 and Team Spawns 0.1.0 inputs specified by its own archive.
+
+- Five map starts and the cycle passed. The paired test rejected a
+  missing scoring gate. All 13 invitation cases used simulated player
+  identities with a real engine. They covered mismatch, expiry, a
+  pending authorization and refusal on reconnect.
+- On both practice maps, the [instrumented player](../tools/research/solo-practice/tests/integration-player.sma)
+  emitted the Russian and English next-spawn messages once each. The
+  solo hint went only to the first participant before YaPB joined.
+  Manual stop and handoff both resumed ordinary elimination and defuse
+  scoring with the short timer. Practice produced no permanent score
+  or round events.
+- All 25 schema 5 tests used simulated services. The installer rejected
+  earlier player packages and the 0.1.0 team plugin before stopping the
+  service. Installation changed only the player and rounds rows of the
+  eight-entry startup table. Removal restored the table and backup
+  baseline. Four engine rollback cases covered both plugin orders on
+  both maps and retained ordinary progress in both vaults.
+
+The private Steam check below covers the same two ZIPs.
+
+### BOT-75 private Steam acceptance
+
+On 2026-12-30 a second computer ran the installed Steam client against
+an isolated server with the [BOT-74 pair](#bot-74-local-0440-pair).
+Both package hashes matched before each map. Each map got a fresh
+one-use invitation and two separate launches with the same account.
+
+| Map | Practice ended | Time to ordinary spawn | Return on a new connection |
+| --- | --- | ---: | --- |
+| Train | Player died | 0.9323 s | Invitation consumed, ordinary spawn |
+| Dust2 | Player died | 0.8050 s | Invitation consumed, ordinary spawn |
+
+- The first launch admitted the invited player with one bot. The
+  engine recorded movement during practice and after control returned.
+  The bot left, the team stayed the same and all five adaptive hooks
+  resumed after practice. Rejoining did not start a second drill.
+- Process-bound OpenGL evidence covered all four launches. Review of
+  20 frames included the practice boundaries, compact HUD, profile
+  and rules. The controller collected frames for review. Its capture
+  receipt alone does not establish that the text was readable.
+- Practice emitted no tracked event. The two statistics entries and
+  six preference entries on each map kept their values and timestamps.
+  Each return produced one ordinary `round.ended` event. Its payload
+  matched the server timeout to the second across four reads.
+- The server reported an empty roster 57-58 s after client completion.
+  Both ordinary timeouts occurred in that interval, 40 s after client
+  completion on Train and 39 s on Dust2. Do not count this time as
+  active play. Engine status and Steam authorization established the
+  roster. The private server did not answer the independent A2S probes.
+
+The original client files were restored and all nine hashes matched.
+This was a private compatibility check. A two-person handoff and
+scoring still need a separate live session. Neither package was
+published or installed on the public host.
+
+## Reproduce the current package checks
 
 Require the [invitation checks](solo-practice-trial.md#single-use-steam-invitation)
 before planning any host change. Use Python 3.11 or later and Docker with Linux

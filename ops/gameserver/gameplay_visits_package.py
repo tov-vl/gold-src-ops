@@ -9,6 +9,8 @@ from team_spawn_package import digest, require
 PLUGIN = 'goldsrcops_visits.amxx'
 LOADER = 'plugins-goldsrcops-visits.ini'
 BINARY = 'e8ebb24499fc46644f435695f33492f65af78ee0b25cf1bbce23b163812d835c'
+# The observer archive still specifies Player Storage 0.43.0, independent of practice.
+BASE_WEAPONS = '436edf69fd310cc5015ca46cfc8ffe625847e1bb6f81eebb98800ea9a633e5a3'
 SOCKETS = 'a0301afe95d7e13f5ef53db73775aeb298f4ec8b156dff66bc0da12d762c4fa2'
 NAME = 'gameplay-visits-v0.1.0-rc.1.zip'
 ARCHIVE = '8069b205d435deb8f621f26c0991cd136fe2ca3f5204e0dbe33ca277e84cf45a'

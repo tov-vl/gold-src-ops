@@ -10,6 +10,7 @@ on:
       - 'ops/gameserver/adaptive_rounds_package.py'
       - 'ops/gameserver/team_spawn_package.py'
       - 'tools/smoke/engine-ci*'
+      - 'tools/smoke/team-spawn-cycle.py'
       - 'tools/smoke/paired-storage-rehearsal.py'
       - 'tools/player-data-recovery/**'
       - 'samples/amxmodx-*/**'

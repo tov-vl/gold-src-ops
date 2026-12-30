@@ -23,14 +23,15 @@ def prepare(cache, directory, work):
     lock = json.loads(engine['LOCK'].read_bytes())
     for asset in lock['assets']:
         engine['download'](asset, cache)
-    engine['download'](LAB['SUITE']['PLAYER_SOURCE'], cache)
+    baseline = VISITS['BASELINE']
+    engine['download'](baseline.player_source, cache)
 
     def fetch(relative, pin):
         path = 'https://github.com/tov-vl/gold-src-ops/releases/download/' + relative
         return engine['download'](dict(name=relative.split('/')[-1], url=path, sha256=pin), cache)
 
-    player = fetch('player-storage-v0.43.0/player-storage-v0.43.0-rc.2.zip', LAB['SUITE']['STORAGE_SHA256'])
-    team = fetch('team-spawns-v0.1.0/team-spawns-v0.1.0-rc.1.zip', LAB['SPAWNS'])
+    player = fetch(baseline.player_path, baseline.player_sha256)
+    team = fetch(baseline.spawns_path, baseline.spawns_sha256)
     rounds = fetch('adaptive-rounds-v0.1.0/adaptive-rounds-v0.1.0-rc.1.zip', VISITS['ROUNDS_ZIP'])
     steam = lock['images']['steam']
     client = cache / 'steamclient.so'
@@ -43,7 +44,7 @@ def prepare(cache, directory, work):
         finally:
             docker('rm', '-v', container)
     args = argparse.Namespace(cache=cache, steam_client=client, player_storage=player, team_spawns=team)
-    image = HOST['prepare'](args, work)
+    image = HOST['prepare'](args, work, baseline=baseline, expected_weapons=package.BASE_WEAPONS)
     plugin, _ = HOST['package'].verify(rounds.read_bytes(), VISITS['ROUNDS_ZIP'])
     (work / HOST['package'].PLUGIN).write_bytes(plugin)
     (work / 'ops').mkdir()

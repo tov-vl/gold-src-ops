@@ -76,7 +76,7 @@ producer binaries and Metamod loader files. It pins the generated inputs
 before starting a second networkless container. The disposable Linux root
 uses the [paired coordinator](../ops/gameserver/paired-addon-upgrade.py)
 with a [private adapter](../tools/research/solo-practice/tests/installer_fixture.py).
-It verifies the stable 0.43.0 package, keeps nVault unchanged and stages a
+It verifies the stable 0.44.0 package, keeps nVault unchanged and stages a
 second overlay with the same fixture agent. The receipt binds the package
 index. Both the overlay and backup baseline cover the loader, producer,
 dictionary, YaPB library, configuration and five rotation graphs.
