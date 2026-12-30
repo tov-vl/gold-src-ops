@@ -163,8 +163,8 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 - **OUTREACH-6 and OUTREACH-7 - Tagged guide requests checked.**
   Real clicks preserved the CS-Trackers and HSZN labels. Only direct
   navigation verified the FragFPS label. Its public card still lacked
-  a clickable site link on December 28. Check private support separately
-  for link visibility and the practice decision.
+  a clickable site link on December 30. The December 27 request about
+  Community Website visibility was still open without a reply.
 - **OUTREACH-8 and BRAND-1 - Shortlist prepared.** Keep "GoldSrcOps Fast
   Re-entry" during measurement. Ask players to interpret "GoldSrcOps
   Respawn" before any rename. Consider one hosted evening on DTF after
@@ -185,6 +185,10 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     occupied observation had no eligible predecessor. No sample showed
     two non-bot occupants. No round end was recorded. Do not infer the
     number of sessions or the effect of the change from this sample.
+  - On December 30 the server was visible in the CS-Trackers
+    DeathMatch list. The CS-Trackers and HSZN links retained their
+    referral tags. The first seven full days of tagged traffic end
+    on January 3 at 14:47 MSK.
   - The first day projected 25.78 MiB of proxy log payload for a week.
     Four full segments allow about 40 MiB before storage overhead and
     compression. Verify both boundaries and hourly coverage on review.
@@ -248,24 +252,25 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   check confirmed all three startup conditions in order. The host,
   control plane and public API agreed on Train with 32 free slots and
   no bots. The practice controller remains absent.
-- **BOT-58 - Directory review, December 23.** The following updates
+- **BOT-58 - Directory review, updated December 30.** These findings
   supersede the [December 22 review](solo-practice-trial.md#directory-review-on-2026-12-22).
   They apply to one labeled bot for up to 24 seconds with one human.
   Remove the bot on the next human join. Keep A2S replies unmodified.
   - **HSZN - confirmed.** Support permits the drill while the bot is
     identified as a bot. A sample contributes one human to current,
     average and peak online counts and ranking. The bot is listed
-    separately. A description note is optional.
+    separately. A description note is optional. Support closed the
+    conversation on December 28.
   - **CS-Trackers - partial.** Support permits the drill and confirmed
     that 2/32 means occupied slots. The bot adds no ranking points and
-    does not affect default placement. A follow-up asked about the bot
-    label, sorting by online count, the chart, average and peak.
-  - **FragFPS - pending.** The December 21 email remained unanswered
-    at review time. Confirm through
-    [private support](https://www.fragfps.com/support.html#support-desk)
-    how the rules cover permission, labeling, counts and both
+    does not affect default placement. Support referred the follow-up
+    to the public interface. How the chart, average and peak treat
+    bots remains unconfirmed.
+  - **FragFPS - pending.** The December 24 warm-up request was still
+    open without a reply when we checked [private support](https://www.fragfps.com/support.html#support-desk)
+    on December 30. Permission, labeling, counts and the effect on both
     [ranking factors](https://www.fragfps.com/trust.html) for human
-    activity and consistency of populated samples.
+    activity and consistency of populated samples remain unconfirmed.
 - **BOT-62 to BOT-64 - [One invitation verified in isolation](solo-practice-trial.md#single-use-steam-invitation).**
   One real Steam account completed one drill on Train. Its next
   connection reached ordinary play. A separate mismatched invitation
