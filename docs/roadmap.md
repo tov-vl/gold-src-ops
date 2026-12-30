@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 5f1687c](https://github.com/tov-vl/gold-src-ops/tree/5f1687c95a430c1e810b555523e727b5a3b8e46b), reviewed on 2026-12-29.
+Planning baseline - [main at 8d276ab](https://github.com/tov-vl/gold-src-ops/tree/8d276abb579ecac9ab5dc3d61128c72aaa7dbb60), reviewed on 2026-12-30.
 The next goal is to help real players find the server, start a useful
 session and choose to return. A proposed solo drill could give the first
 visitor something to do while waiting. Only human visits can show whether it helps.
@@ -30,6 +30,8 @@ available after joining while the server reports free places.
 short screens and gives the guest menu more room with enlarged text.
 [Web v2.143.0](v2.143-play-share.md) adds system sharing for the
 localized play link and keeps the copy button available.
+[Web v2.144.0](v2.144-player-pages.md) puts the map and free places by
+the Steam button and opens mobile search above the leaderboard.
 On December 26, [five directories](community-outreach-ru.md) showed 32
 slots. The corrected MonWave description now matches its 32-slot counter.
 
@@ -41,8 +43,8 @@ stable. Review [OUTREACH-9](backlog.md#discovery-and-outreach) on January 3,
 the guide and changes in server occupancy separately. Report any gaps
 and show the effect of excluding known test and maintenance periods.
 On January 4, review the [JOIN-5 window](v2.141-play-actions.md#first-full-week).
-Check coverage separately for the three intervals around the two
-[December 29 Web restarts](v2.143-play-share.md#join-5-measurement-boundary).
+Check coverage separately for the [four intervals](v2.144-player-pages.md#join-5-measurement-boundary)
+around the Web restarts on December 29 and 30.
 Use the separate observations to choose the next connection problem to investigate.
 
 [GAME-20](player-first-visit-0.44.0.md#production-acceptance) is live.
