@@ -8,9 +8,10 @@ with stock Adaptive Rounds 0.1.0 and [Team Spawns 0.1.1](team-spawns-0.1.1.md).
 The [local rc.5 pair](#bot-79-local-0450-pair) targets that baseline.
 The [rc.4 rehearsal](#bot-74-local-0440-pair) used 0.44.0 and the
 published rc.3 pair targets 0.43.0. Keep both earlier pairs off 0.45.0.
-Before a host change, repeat the private Steam checks on the new pair,
-verify the released archives, resolve directory questions, check the
-target and obtain approval for the plan and rollback.
+The [private Steam checks](#bot-80-private-steam-checks-on-0450) cover
+the exact rc.5 digests below. Repeat them if either ZIP changes.
+Before a host change, verify the released archives, resolve directory
+questions, check the target and obtain approval for the plan and rollback.
 The previous schema 4 plans predate Adaptive Rounds. Retire both directions
 of those plans.
 
@@ -404,10 +405,52 @@ player plugin against the 0.45.0 digest before switching profiles.
   Four engine rollbacks covered both maps and both plugin orders.
   The stock profile returned with progress intact in both vaults.
 
-Repeat the [private Steam checks](#bot-75-private-steam-acceptance) on
-these exact ZIPs before considering a host change. The lab exercised
-real YaPB and simulated clients. Screen readability, Steam identity
-and a handoff between two people still need separate evidence.
+### BOT-80 private Steam checks on 0.45.0
+
+On 2026-12-31 the [BOT-79 ZIPs](#bot-79-local-0450-pair) ran together
+on isolated Train and Dust2 servers with 32 slots. Each map used two
+fresh Steam processes on the same account. Only the first connection
+started practice. The first death ended it and removed the bot and
+the four boundaries. The player stayed on CT. Adaptive Rounds registered
+five hooks and reported its gate blocked only during practice. On rejoin
+the player spawned normally with scoring on and no bot. The lab did
+not issue a second invitation.
+
+| Map and addon language | Normal play restored | Unfrozen | Moved over 8 units | From movement command |
+| --- | ---: | ---: | ---: | ---: |
+| Train, English | 1.229 s | 6.247 s | 6.948 s | 0.120 s |
+| Dust2, Russian | 0.731 s | 5.732 s | 6.431 s | 0.119 s |
+
+The first three timings start at the practice death. The engine first
+confirmed the player was alive with the original score, then signaled
+the end of freeze. It received the first backward command about 0.58 s
+later. The last column measures the time from that command until the
+player moved more than eight units. Each row is a single observation.
+
+- A process-bound renderer dump confirmed OpenGL on each launch.
+  Visual review of 20 frames at 1920x1200 confirmed the welcome,
+  practice guide, edge warning, exit message and normal HUD. The guide
+  was still visible just after death and gone on the normal spawn
+  sample. The orange chat line had less contrast on sunlit Dust2 sand.
+  The boundary warning remained readable.
+- The lab invoked `/help` after ordinary movement. Line four of five and
+  the automatic solo hint on rejoin both showed `goldsrcops.com/play`
+  with `?lang=en` for English only. The addon supplied the language
+  for these checks. A separate profile probe forced English on both
+  maps to read the saved totals.
+- All four [explicit departures](#bot-76-to-bot-78---confirmed-client-departure)
+  left two empty roster samples in 759-772 ms while the client
+  process was still alive. The private A2S probes timed out. The
+  engine roster and authenticated Steam connections established the
+  counts. Each map kept both statistics entries and six preferences
+  unchanged, including timestamps. No player telemetry was emitted.
+- An earlier diagnostic pair on Train is excluded. Its observer missed
+  private chat callbacks. The acceptance run checked the rendered text
+  directly and waited for an unfrozen weapon menu before closing it
+  on rejoin.
+
+Keep public practice off. A handoff between two human players and
+scoring in a live match still need separate evidence.
 
 ## Reproduce the current package checks
 

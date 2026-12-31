@@ -335,8 +335,9 @@ The local [rc.5 build](../../../docs/solo-practice-installer.md#bot-79-local-045
 into the player addon. The published rc.1 accepted the first eligible player.
 Keep it out of an invitation-only pilot. The [runner](tests/invitation.py)
 checks both ZIPs and compares a fresh invitation build with the packaged
-player. Repeat the [private Steam checks](../../../docs/solo-practice-installer.md#bot-75-private-steam-acceptance)
-on Train and Dust2 for rc.5. The previous results cover rc.4.
+player. The [private Steam checks](../../../docs/solo-practice-installer.md#bot-80-private-steam-checks-on-0450)
+on Train and Dust2 confirmed one drill per invitation with rc.5 and
+ordinary play on rejoin.
 The matching Adaptive Rounds companion binds the new Solo Practice digest.
 
 Run from the repository root with the two release directories (each ZIP and

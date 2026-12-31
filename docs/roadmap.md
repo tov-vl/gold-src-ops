@@ -105,6 +105,9 @@ confirmed both Train disconnects before client cleanup.
 [BOT-79](solo-practice-installer.md#bot-79-local-0450-pair) qualified
 the local rc.5 pair for 0.45.0 with simulated players. It preserved
 the new solo hint and on-demand invitation in `/help`.
+[BOT-80](solo-practice-installer.md#bot-80-private-steam-checks-on-0450)
+verified the same ZIPs with Steam on Train and Dust2. One invitation
+started one drill per map. Both repeat visits entered ordinary play.
 Keep public practice off. Arrange an ordinary
 session through [OUTREACH-1](backlog.md#discovery-and-outreach).
 A two-person handoff and ordinary scoring still need live evidence.
@@ -114,8 +117,8 @@ A two-person handoff and ordinary scoring still need live evidence.
    a ranking benefit. Occupied slots may include the labeled bot.
    Confirm with FragFPS through private support whether the
    drill is allowed and how each metric treats a labeled bot.
-2. Verify the same rc.5 pair with a real Steam client on Train and Dust2.
-   Record the directory decisions and verify the released pair. Then
+2. Record the directory decisions and verify the released pair against
+   the [tested rc.5 digests](solo-practice-installer.md#bot-79-local-0450-pair). Then
    repeat preflight and seek R3 approval for disabled practice and zero bot quota.
    Preserve the stock fallback. Retire both directions of the schema 4 plan.
 3. Decide activation separately. Stop if a bot counts as a human or
