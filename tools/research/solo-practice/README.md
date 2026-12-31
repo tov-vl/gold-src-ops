@@ -185,9 +185,9 @@ stop during a restart, late occupants, a stuck bot, visual cleanup,
 guest choice, interrupted feedback and re-enabling on the same map.
 
 To run the [host](tests/host-test.sma) and [retreat](tests/retreat-test.sma) fixtures, set `$playerStorage`
-to a local copy of the [0.44.0 pair ZIP](../../../docs/player-first-visit-0.44.0.md).
+to a local copy of the [0.45.0 pair ZIP](../../../docs/player-solo-hints-0.45.0.md).
 The runner pins its SHA-256 and reads only the nVault module and dictionary.
-When using that pair, also cache the [rc.1 player source](https://raw.githubusercontent.com/tov-vl/gold-src-ops/5a90dfc606fffc879b2a986ec20654e2892ac7e3/samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
+When using that pair, also cache the [rc.1 player source](https://raw.githubusercontent.com/tov-vl/gold-src-ops/4d9726eeac2f77bb8a36e2ec2ad56e0671581a77/samples/amxmodx-weapon-selection/goldsrcops_weapon_selection.sma)
 as `goldsrcops_weapon_selection.sma` in the same asset cache. The release
 builder downloads it automatically. Both paths verify the source digest
 before staging it with the signed dictionary. Keep the observer cache separate.
@@ -331,12 +331,12 @@ that check, add `--only window` to the last command.
 
 ### BOT-62 - Invite one account on the isolated server
 
-The local [rc.4 build](../../../docs/solo-practice-installer.md#bot-74-local-0440-pair) compiles the [invitation policy](invitation/admission.inc)
+The local [rc.5 build](../../../docs/solo-practice-installer.md#bot-79-local-0450-pair) compiles the [invitation policy](invitation/admission.inc)
 into the player addon. The published rc.1 accepted the first eligible player.
 Keep it out of an invitation-only pilot. The [runner](tests/invitation.py)
 checks both ZIPs and compares a fresh invitation build with the packaged
-player. The [private Steam checks](../../../docs/solo-practice-trial.md#bot-69-and-bot-70)
-covered the earlier rc.3 pair on Train and Dust2. Repeat those checks for rc.4.
+player. Repeat the [private Steam checks](../../../docs/solo-practice-installer.md#bot-75-private-steam-acceptance)
+on Train and Dust2 for rc.5. The previous results cover rc.4.
 The matching Adaptive Rounds companion binds the new Solo Practice digest.
 
 Run from the repository root with the two release directories (each ZIP and

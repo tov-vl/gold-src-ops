@@ -1,10 +1,30 @@
 // Compiled only in the invitation fixture. Never change authentication in the player addon.
 new expectedCycles, previousSerial;
 
+PrepareHintWeapon()
+{
+    new item = rg_find_weapon_bpack_by_name(1, "weapon_mp5navy");
+    Check(item > MaxClients && is_entity(item), "missing fixture MP5");
+    if (get_member(1, m_pActiveItem) != item) { rg_switch_weapon(1, item); }
+    // The synthetic client does not advance attack timers. Leave the round freeze in engine control.
+    set_member(1, m_flNextAttack, 0.0);
+    set_member(item, m_Weapon_flNextPrimaryAttack, 0.0);
+    set_member(item, m_Weapon_iClip, ownerCT ? 6 : 5);
+}
+
 public ReleaseAuthorization()
 {
     Check(practiceRequested && !cycle && !practiceGate && !PracticeQuota() && !PracticeBotCount()
         && inviteSerial == ownerSerial && !PracticeReady(1), "pending authorization passed");
+    // Let the real HUD tick deliver the hint after freeze. The immediate admission
+    // case covers a bot arriving while that same hint is still pending.
+    if (!soloInvites)
+    {
+        Check(g_solo_guest == 1 && get_gametime() < g_solo_until, "lost invitation before admission");
+        set_task(0.1, "ReleaseAuthorization");
+        return;
+    }
+    Check(soloInvites == 1 && !g_solo_guest, "unexpected invitation before admission");
     holdAuthorization = false;
     Check(PracticeReady(1) && InvitationMatches(1), "authorized alias rejected");
     server_print("PROBE_AUTH pending=blocked alias=matched");

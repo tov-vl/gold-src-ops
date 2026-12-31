@@ -23,8 +23,8 @@ def prepare(args, root):
 
     work = root / 'engine'
     player = pkg['read'](root / 'compiled/player.amxx')
-    require(pkg['digest'](player) == '6dbc1cf674ed00430b7ebef2b7d7c7efa1cb3e7bdb42b4aa1681ed2c7dd63acc',
-            'Expected the reviewed 0.44.0 invitation binary')
+    require(pkg['digest'](player) == '2787a6dc4fd764fc3e4befad744bd7903db9f2a4d8af9b8adcfdddfed97d50c8',
+            'Expected the reviewed 0.45.0 invitation binary')
     for name, body in files.items():
         if name.startswith('cstrike/'):
             target = root / 'preview' / name
@@ -69,7 +69,7 @@ def check(args, root):
         if mode == 'handoff':
             lab['unique'](log, 'PROBE_AUTH pending=blocked alias=matched')
         lab['unique'](log, 'ADAPTIVE_GATE observed=1')
-        lab['unique'](log, 'PROBE_VISIT owner_ru=1 guest_en=1 solo_before_bot=1 pending=0')
+        combined['verify_visit'](log, mode, level)
         require(log.count('ADAPTIVE_READY hooks=5') == log.count('ADAPTIVE_RESUME ') == 2, 'Round handoff')
         print('PASS', mode, level, flush=True)
 

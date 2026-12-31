@@ -6,9 +6,9 @@ from pathlib import Path
 import stat
 import zipfile
 
-STABLE = 'e9e7f115e3d7a2a9dacbc36c04d28e91eb7160c9046ddde4fc5507bf4d1021a3'
+STABLE = '64c819d7e264bb7ffc69a207bec884acbb78c1b1100b7a7ad0fe91e81ece9395'
 # Includes compiler inputs, both AMXX digests, configuration, libraries and notices.
-REVIEWED = '80bbead688065eef329014a18c4ce83180ccdef87d19973a2bb041c45fa1fd77'
+REVIEWED = 'fc89305443c5870ea8c61ffc002d898fc5cbdf97aa25f7e100a282feed17e134'
 LIMIT = 4 << 20
 
 

@@ -44,12 +44,12 @@ class EngineProfile(NamedTuple):
         return f'{tag}/{tag}-rc.1.zip'
 
 
-# Stable player storage 0.44.0 and its byte-identical rc.1 (docs/player-first-visit-0.44.0.md).
+# Stable player storage 0.45.0 and its byte-identical rc.1 (docs/player-solo-hints-0.45.0.md).
 BASELINE = EngineProfile(
-    version='0.44.0', player_rc=1,
-    player_sha256='e6d7bd573420158b091f11c175eb3cbccf490d2d013548d70fc28caeb23abc10',
-    revision='5a90dfc606fffc879b2a986ec20654e2892ac7e3',
-    source_sha256='ffb7453d00ff145fdaa49b66ddc3a2c5237a4a2238fd989ba065d0207b206fac',
+    version='0.45.0', player_rc=1,
+    player_sha256='58e799ef827a9e48d69564dd3bc723f71acbf1acc0a1643c734ecfeaa9e946a3',
+    revision='4d9726eeac2f77bb8a36e2ec2ad56e0671581a77',
+    source_sha256='a7ed10b6da3ae5666f4ac5567bb6c75e13583af6cc2fe77fda862f74473c7574',
     spawns_version='0.1.1',
     spawns_sha256='eef88aa18fe8ab996662b6c76ffcc0a1a71b3882dae2fd67e5d615e1e00c25f4')
 
@@ -135,7 +135,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--steam-client', type=Path, required=True)
-    parser.add_argument('--player-storage', type=Path, help='Also run host tests with the verified 0.44.0 ZIP')
+    parser.add_argument('--player-storage', type=Path, help='Also run host tests with the verified 0.45.0 ZIP')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='solo-practice-') as temporary:
         run(args.cache, args.steam_client, Path(temporary).resolve(), args.player_storage)

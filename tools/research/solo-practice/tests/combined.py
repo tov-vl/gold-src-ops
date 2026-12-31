@@ -15,6 +15,14 @@ pkg = trial['PKG']
 require = pkg['require']
 
 
+def verify_visit(log, mode, level):
+    invites = {'stop': 0, 'handoff': 1}[mode]
+    clip = {'de_train': 6, 'de_dust2': 5}[level] if invites else 0
+    expected = (f'PROBE_VISIT owner_ru=1 guest_en=1 solo_before_bot={invites} pending=0 '
+                f'help_ru=4/5 help_en=4/5 hint_clip={clip}')
+    require(re.findall(r'^PROBE_VISIT\b.*$', log, re.M) == [expected], 'Incorrect first-visit evidence')
+
+
 def check(args, root, *, downloaded=None):
     image, files = pkg['prepare'](args, root)
     package = rounds['package']
@@ -59,7 +67,7 @@ def check(args, root, *, downloaded=None):
         log = pkg['run'](image, work, mounts, 'integration.sh', mode, level, 'player', 'combined', timeout=130)
         trial['LAB']['check'](log, mode, level, False)
         trial['LAB']['unique'](log, 'ADAPTIVE_GATE observed=1')
-        trial['LAB']['unique'](log, 'PROBE_VISIT owner_ru=1 guest_en=1 solo_before_bot=1 pending=0')
+        verify_visit(log, mode, level)
         require(log.count('ADAPTIVE_READY hooks=5') == log.count('ADAPTIVE_RESUME ') == 2, 'Round handoff')
         require(re.findall(r'^ADAPTIVE_WIN event=(\d+)$', log, re.M)
                 == ['8' if level == 'de_train' else '9', '7'], 'Ordinary event order')

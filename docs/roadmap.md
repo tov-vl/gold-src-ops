@@ -101,8 +101,11 @@ a new **local, unsigned** pair on Player Storage 0.44.0 and Team Spawns
 0.1.1. [BOT-75](solo-practice-installer.md#bot-75-private-steam-acceptance)
 confirmed one admission, ordinary play and refusal on rejoin with the
 same ZIPs on Train and Dust2. [BOT-76 to BOT-78](solo-practice-installer.md#bot-76-to-bot-78---confirmed-client-departure)
-confirmed both Train disconnects before client cleanup. Neither pair
-targets 0.45.0. Keep public practice off. Arrange an ordinary
+confirmed both Train disconnects before client cleanup.
+[BOT-79](solo-practice-installer.md#bot-79-local-0450-pair) qualified
+the local rc.5 pair for 0.45.0 with simulated players. It preserved
+the new solo hint and on-demand invitation in `/help`.
+Keep public practice off. Arrange an ordinary
 session through [OUTREACH-1](backlog.md#discovery-and-outreach).
 A two-person handoff and ordinary scoring still need live evidence.
 
@@ -111,9 +114,9 @@ A two-person handoff and ordinary scoring still need live evidence.
    a ranking benefit. Occupied slots may include the labeled bot.
    Confirm with FragFPS through private support whether the
    drill is allowed and how each metric treats a labeled bot.
-2. Qualify a matching pair on 0.45.0 in isolation and with Steam. Once
-   the directory decisions are recorded and the pair is verified, repeat
-   preflight and seek R3 approval for disabled practice and zero bot quota.
+2. Verify the same rc.5 pair with a real Steam client on Train and Dust2.
+   Record the directory decisions and verify the released pair. Then
+   repeat preflight and seek R3 approval for disabled practice and zero bot quota.
    Preserve the stock fallback. Retire both directions of the schema 4 plan.
 3. Decide activation separately. Stop if a bot counts as a human or
    practice changes persistent scores or telemetry. Keep PLAY-1 available
