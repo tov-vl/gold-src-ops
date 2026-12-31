@@ -1,10 +1,9 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 8d276ab](https://github.com/tov-vl/gold-src-ops/tree/8d276abb579ecac9ab5dc3d61128c72aaa7dbb60), reviewed on 2026-12-30.
+Planning baseline - [main at 4d9726e](https://github.com/tov-vl/gold-src-ops/tree/4d9726eeac2f77bb8a36e2ec2ad56e0671581a77), reviewed on 2026-12-31.
 The next goal is to help real players find the server, start a useful
-session and choose to return. An [isolated first-visit test](player-solo-hints-0.45.0.md)
-checked when to suggest a short drill and how to find the invitation again.
-Only human visits can show whether it helps.
+session and choose to return. The solo hint is live. Only human visits
+can show whether it helps the first player decide what to do next.
 Keep operations on the existing schedule.
 
 [Project boundaries](project-brief.md) | [Active tasks](backlog.md) |
@@ -16,9 +15,10 @@ Keep operations on the existing schedule.
 13 positions and retained 32 slots on all five maps on the empty public
 server. The 32-client exercise ran in isolation.
 Performance and balance with 32 people remain open questions.
-[Player storage 0.44.0](player-first-visit-0.44.0.md) explains when
-`/guns` takes effect and waits for the weapon menus to close before
-showing the first player's invitation. It retains the
+[Player Storage 0.45.0](player-solo-hints-0.45.0.md) waits for the menus
+to close and the freeze to end before suggesting a short exercise with
+the current weapon or a walk around the map. The invitation address
+stays in `/help`. The addon retains the [`/guns` timing hint](player-first-visit-0.44.0.md),
 [0.43.0 interface](player-interface-0.43.0.md) and
 [0.42.0 round scoring rule](round-scoring-0.42.0.md).
 [Adaptive Rounds 0.1.0](adaptive-rounds-0.1.0.md) shortens the transition
@@ -48,11 +48,11 @@ Check coverage separately for the [four intervals](v2.144-player-pages.md#join-5
 around the Web restarts on December 29 and 30.
 Use the separate observations to choose the next connection problem to investigate.
 
-[GAME-20](player-first-visit-0.44.0.md#production-acceptance) is live.
-[JOIN-6](gameplay-product-review-ru.md#join-6) is live. In PLAY-1 record
-the versions used, whether the host found and shared the invitation
-without help, whether the guest opened it and when the guest expected
-a weapon change.
+[PRODUCT-9](player-solo-hints-0.45.0.md#production-acceptance) and
+[JOIN-6](gameplay-product-review-ru.md#join-6) are live. In PLAY-1 record
+the versions used, how the host interpreted any hint and where they found
+the invitation. Check whether the guest opened it and when they expected
+the weapon choice to take effect.
 
 **P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
 and specify the time zone. Once both agree and preflight passes, the host
@@ -101,8 +101,8 @@ a new **local, unsigned** pair on Player Storage 0.44.0 and Team Spawns
 0.1.1. [BOT-75](solo-practice-installer.md#bot-75-private-steam-acceptance)
 confirmed one admission, ordinary play and refusal on rejoin with the
 same ZIPs on Train and Dust2. [BOT-76 to BOT-78](solo-practice-installer.md#bot-76-to-bot-78---confirmed-client-departure)
-confirmed both Train disconnects before client cleanup. Use this evidence
-for future private checks. Keep public practice off. Arrange an ordinary
+confirmed both Train disconnects before client cleanup. Neither pair
+targets 0.45.0. Keep public practice off. Arrange an ordinary
 session through [OUTREACH-1](backlog.md#discovery-and-outreach).
 A two-person handoff and ordinary scoring still need live evidence.
 
@@ -111,8 +111,9 @@ A two-person handoff and ordinary scoring still need live evidence.
    a ranking benefit. Occupied slots may include the labeled bot.
    Confirm with FragFPS through private support whether the
    drill is allowed and how each metric treats a labeled bot.
-2. Once the directory decisions are recorded, repeat preflight and seek
-   R3 approval to install with practice disabled and zero bot quota.
+2. Qualify a matching pair on 0.45.0 in isolation and with Steam. Once
+   the directory decisions are recorded and the pair is verified, repeat
+   preflight and seek R3 approval for disabled practice and zero bot quota.
    Preserve the stock fallback. Retire both directions of the schema 4 plan.
 3. Decide activation separately. Stop if a bot counts as a human or
    practice changes persistent scores or telemetry. Keep PLAY-1 available

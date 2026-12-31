@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-30 at [main 8d276ab](https://github.com/tov-vl/gold-src-ops/tree/8d276abb579ecac9ab5dc3d61128c72aaa7dbb60).
+Reviewed on 2026-12-31 at [main 4d9726e](https://github.com/tov-vl/gold-src-ops/tree/4d9726eeac2f77bb8a36e2ec2ad56e0671581a77).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -12,7 +12,7 @@ retains the previous backlog by revision. See the [release index](release-index.
 - **P0 PLAY-1 - Complete the [pilot](gameplay-pilot.md).** Two humans, two
   independent Steam accounts, 30-45 minutes and a fresh
   [preflight](gameplay-pilot.md#freeze-immediately-before-playing).
-  If the first player joins alone, note whether the [welcome hint](solo-welcome-0.41.0.md)
+  If the first player joins alone, note whether the [solo hint](player-solo-hints-0.45.0.md)
   is readable and suggests a clear next action.
   Record P01-P17, including failed repeats and untested reasons. Check the
   [private report](templates/gameplay-pilot-result.md) with the
@@ -91,12 +91,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   invitation appeared once after leaving the menu on Nuke (RU) and Dust2
   (EN), and never after keeping it open for 33.88 s. In PLAY-1 check
   what the guest expects to happen after choosing a weapon.
-- **PRODUCT-4 to PRODUCT-6 - [First solo visit, 0.45.0](player-solo-hints-0.45.0.md).**
-  Tested in isolation. After the weapon menus and round freeze, the first
-  player gets one suggestion based on the weapon in hand. The invitation
-  remains in `/help` if the player misses it. Release and R3 acceptance
-  are pending. With this build in PLAY-1, observe whether the host treats
-  the exercise as optional and finds the address without prompting.
+- **PRODUCT-4 to PRODUCT-9 - [Solo hints 0.45.0 released](player-solo-hints-0.45.0.md).**
+  The first player can get one suggestion after the weapon menus close
+  and the freeze ends. The invitation remains in `/help`. Both restores
+  and all 37 [host checks](player-solo-hints-0.45.0.md#production-acceptance)
+  passed. The stable ZIP matched the accepted candidate byte for byte.
+  In PLAY-1 observe whether the host treats the exercise as optional
+  and finds the address without prompting.
 
 ### Discovery and outreach
 
@@ -315,7 +316,8 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   cleanup. The private observer checks the engine reason, two separate
   empty rosters and two fresh process observations. Reconcile an
   uncertain exit without replaying it. Keep the 60 s timeout unchanged.
-- **Public practice - on hold.** Keep rc.3 off the 0.44.0 host.
+- **Public practice - on hold.** Neither rc.3 nor the local rc.4 pair
+  targets 0.45.0. Qualify a matching pair before any installation.
   Record the remaining directory answers or applicable rules before
   installation. Silence grants no permission.
   Repeat preflight immediately before requesting R3 approval for the
