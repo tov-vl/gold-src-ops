@@ -128,4 +128,4 @@ jobs:
         run: |
           python3 -IB tools/research/solo-practice/tests/run.py --cache "$RUNNER_TEMP/inputs" \
             --steam-client "$RUNNER_TEMP/inputs/steamclient.so" \
-            --player-storage "$RUNNER_TEMP/inputs/player-storage-v0.44.0-rc.1.zip"
+            --player-storage "$RUNNER_TEMP/inputs/player-storage-v0.45.0-rc.1.zip"

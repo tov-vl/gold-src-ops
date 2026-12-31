@@ -9,8 +9,8 @@ PLUGIN = 'goldsrcops_adaptive_rounds.amxx'
 LOADER = 'plugins-goldsrcops-rounds.ini'
 BINARY = '7753952a2c4ab89adfdb990599317b7ef30f705973ab7f661c6c9e712352215b'
 GATED_BINARY = '8d9beb636a4551ca330c735e3ac03282f5cff00d8e8583826783654f2b809afe'
-PRACTICE_ZIP = '69318eac7dc15ee4550fdc3eac5ffcf6f78f4d06bdaf47e6cc90a7b62d77f5a9'
-PRACTICE_BASE_WEAPONS = 'a8c1752f31fe881659463a4977f467058310ad980848ac1929557912473a88ff'
+PRACTICE_ZIP = 'e538982b3dfa9643ff4821193102e8e49090c213f40e07a2a4bd4b92f8f116e1'
+PRACTICE_BASE_WEAPONS = 'a983be7a344a3d8741182cb9d5c129619ce115dfdf71f83fe52453d4da60e026'
 # Keep the original stock installer and signed archive bound to 0.42.0.
 WEAPONS = '76d4223379bfcfa66f94c2b9f3daec8211657e8d318319afce5e103dd8e54298'
 NVAULT = 'e6a24a81b205410e9b5eb62ca3b1e2bb8f49a0480d5e84b177d7a57c512a0af6'
@@ -20,7 +20,7 @@ def build(plugin, *, practice=False):
     require(digest(plugin) == (GATED_BINARY if practice else BINARY), 'Expected the reviewed host binary')
     files = {PLUGIN: plugin, LOADER: (PLUGIN + '\n').encode()}
     manifest = dict(schema=1, purpose='adaptive-rounds', version='0.1.0', slots=32,
-                    playerStorage='0.44.0' if practice else '0.42.0',
+                    playerStorage='0.45.0' if practice else '0.42.0',
                     teamSpawns='0.1.1' if practice else '0.1.0', practice=practice,
                     compiler='1.10.0.5481', reapi='5.24.0.300', debugLevel=1,
                     payload={name: digest(raw) for name, raw in files.items()})

@@ -61,13 +61,21 @@ class ReleaseTests(unittest.TestCase):
 
     def test_cached_player_source_cannot_follow_the_stock_addon(self):
         baseline = RELEASE['LAB']['BASELINE']
-        self.assertEqual(baseline.player_path, 'player-storage-v0.44.0/player-storage-v0.44.0-rc.1.zip')
+        self.assertEqual(baseline.player_path, 'player-storage-v0.45.0/player-storage-v0.45.0-rc.1.zip')
         self.assertEqual(baseline.spawns_path, 'team-spawns-v0.1.1/team-spawns-v0.1.1-rc.1.zip')
         source = baseline.player_source
-        self.assertIn('/5a90dfc606fffc879b2a986ec20654e2892ac7e3/', source['url'])
+        self.assertIn('/4d9726eeac2f77bb8a36e2ec2ad56e0671581a77/', source['url'])
         (self.root / source['name']).write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'digest mismatch'):
             RELEASE['ENGINE']['download'](source, self.root)
+
+    def test_incompatible_cached_player_archive_fails_before_extraction(self):
+        baseline = RELEASE['LAB']['BASELINE']
+        archive = self.root / Path(baseline.player_path).name
+        archive.write_bytes(b'wrong player archive')
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            RELEASE['ENGINE']['download'](dict(name=archive.name, sha256=baseline.player_sha256), self.root)
+        self.assertEqual(archive.read_bytes(), b'wrong player archive')
 
     def test_spawn_markers_require_the_reviewed_profile(self):
         suite = runpy.run_path(str(Path(__file__).with_name('trial.py')))

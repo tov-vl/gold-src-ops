@@ -20,7 +20,7 @@ if __name__ == '__main__' and sys.argv[1:2] == ['--runtime']:
     if practice and (root / 'blocked-gate').exists():
         gate = 'blocked'
     print(json.dumps(dict(schema=1, phase=phase, state='verified', planSha256=identity,
-                          manifestSha256=manifest, processContract=1, addonVersion='0.44.0',
+                          manifestSha256=manifest, processContract=1, addonVersion='0.45.0',
                           storageHealthy=True, map='de_train', practiceState='disabled' if practice else 'absent',
                           botQuota=quota, botCount=0, maxPlayers=32, roundsHooks=5,
                           roundsProfile='practice' if practice else 'stock', roundsGate=gate)))
@@ -73,7 +73,7 @@ class HostTests(fixture['InstallationFixture']):
 
     def prepare_refresh(self):
         self.previous = dict(directory=str(package / 'pair'), sha256=payload.STABLE)
-        _, self.old = p.package(self.previous, True, version='0.44.0')
+        _, self.old = p.package(self.previous, True, version='0.45.0')
         archive = ref(package / 'host.zip')
         p.require(archive['sha256'] == os.environ['PRACTICE_PIN'])
         with zipfile.ZipFile(package / 'host.zip') as contents:
@@ -178,7 +178,7 @@ class HostTests(fixture['InstallationFixture']):
         self.prepare_removal()
         profile = p.read(self.config / 'adaptive-rounds.sha256').splitlines()
         self.assertEqual(len(profile), 8)
-        self.assertEqual(p.digest(p.read(self.server / p.DICTIONARY)), p.MENU_044)
+        self.assertEqual(p.digest(p.read(self.server / p.DICTIONARY)), p.MENU_045)
         self.assertEqual(ref(self.server / module['SPAWNS'])['sha256'], p.TEAM_SPAWNS_011)
         self.assertEqual(ref(self.server / p.MODULE)['sha256'], module['rounds'].NVAULT)
         self.assertEqual([i for i, row in enumerate(self.startup.splitlines()) if row != profile[i]], [0, 6])
@@ -260,7 +260,7 @@ class HostTests(fixture['InstallationFixture']):
             self.open_plan()
 
     def test_reject_previous_player_pair_before_stop(self):
-        for old in (p.STABLE_042, p.STABLE_043):
+        for old in (p.STABLE_042, p.STABLE_043, p.STABLE_044):
             with self.subTest(previous=old):
                 self.plan['previous'] = dict(self.previous, sha256=old)
                 with self.assertRaises(ValueError):
@@ -290,6 +290,22 @@ class HostTests(fixture['InstallationFixture']):
             with self.assertRaises(ValueError):
                 self.open_plan()
         self.assertFalse(self.journal.pending.exists())
+
+    def test_other_practice_build_with_same_rounds_plugin_refused_before_stop(self):
+        rounds = module['rounds']
+        with zipfile.ZipFile(package / 'rounds.zip') as archive:
+            plugin = archive.read(rounds.PLUGIN)
+        # A companion can retain its binary while targeting a different player build.
+        with patch.object(rounds, 'PRACTICE_ZIP', 'a' * 64):
+            stale = rounds.build(plugin, practice=True)
+        path = self.root / 'other-companion.zip'
+        path.write_bytes(stale)
+        self.plan['rounds'] = ref(path)
+        with self.assertRaisesRegex(ValueError, 'Noncanonical archive'):
+            self.open_plan()
+        self.assertFalse(self.journal.pending.exists())
+        self.assertEqual(self.host.calls, [])
+        self.assertEqual(p.read(self.base), self.before)
 
     def test_reject_stale_rounds_before_stop(self):
         self.condition.write_bytes(b'[Service]\n')

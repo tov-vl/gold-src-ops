@@ -72,7 +72,7 @@ def run(image, work, mounts, script, *args, timeout=100):
 
 def check_plugins(player, producer):
     # Check the real AMX data, not the compressed wrapper or source text.
-    for raw, version in ((player, '0.44.0'), (producer, None)):
+    for raw, version in ((player, '0.45.0'), (producer, None)):
         names = PAIR['native_names'](raw, expected_version=version)
         if version:
             require({'nvault_process_version', 'nvault_process_commit', 'is_user_authorized'} <= names,
@@ -131,7 +131,7 @@ def prepare(args, root):
         'profile': 'solo-practice-preview-v1', 'deployable': False, 'startup': 'off', 'quota': 0,
         'practiceMaps': list(LAB['PRACTICE']), 'rotation': list(LAB['MAPS']),
         'readOnlyTrees': [BOT.rstrip('/')], 'metamodBaseSha256': digest(base),
-        'inputs': {'playerStorage0440': LAB['BASELINE'].player_sha256, 'teamSpawns011': LAB['BASELINE'].spawns_sha256,
+        'inputs': {'playerStorage0450': LAB['BASELINE'].player_sha256, 'teamSpawns011': LAB['BASELINE'].spawns_sha256,
                    'yapb44957': LAB['YAPB'], 'engine': image, 'compilerAssets': digest(read(LAB['SUITE']['ENGINE']['LOCK']))},
         'requires': {name: digest(read(work / name)) for name in
                      ('nvault_amxx_i386.so', 'goldsrcops_team_spawns.amxx', 'goldsrcops-player-menu.txt',

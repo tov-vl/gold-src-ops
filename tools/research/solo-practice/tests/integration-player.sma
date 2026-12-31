@@ -15,7 +15,8 @@
 new fixtureSerial[4], statsWrites, preferenceWrites;
 #if defined TEST_INVITATION
     new bool:holdAuthorization;
-    new ownerWelcome, guestWelcome, soloInvites;
+    new ownerWelcome, guestWelcome, soloInvites, hintClip;
+    new helpReader, helpLines, helpLinks;
     #define client_print_color ObserveFirstVisit
     #define is_user_authorized(%1) FixtureAuthorized(%1)
 #endif
@@ -41,6 +42,20 @@ new fixtureSerial[4], statsWrites, preferenceWrites;
         return false;
     }
 
+    // Both the automatic hint and line four of a requested /help contain an invitation.
+    ProbeHelp(id)
+    {
+        new writes = preferenceWrites, hints = soloInvites;
+        helpReader = id;
+        helpLines = helpLinks = 0;
+        amxclient_cmd(id, "say", "/help");
+        Check(helpLines == 5 && helpLinks == 1, "incomplete help or missing invitation");
+        amxclient_cmd(id, "say_team", "/help");
+        Check(helpLines == 5 && helpLinks == 1 && hints == soloInvites, "help cooldown or duplicate hint");
+        Check(!statsWrites && preferenceWrites == writes, "help wrote player data");
+        helpReader = 0;
+    }
+
     // Observe the actual translated chat line without changing the product build.
     ObserveFirstVisit(id, sender, const pattern[], any:...)
     {
@@ -51,9 +66,52 @@ new fixtureSerial[4], statsWrites, preferenceWrites;
             if (line[i] != 1 && line[i] != 4) { plain[used++] = line[i]; }
         }
         plain[used] = 0;
-        if (contain(plain, "goldsrcops.com/play") >= 0)
+        if (helpReader)
+        {
+            Check(id == helpReader && !FixtureBot(id), "help sent to another player or bot");
+            helpLines++;
+            if (contain(plain, "goldsrcops.com/play") >= 0)
+            {
+                Check(helpLines == 4 && contain(plain, "/maps:") >= 0 && contain(plain, "/rules:") >= 0,
+                    "invitation on wrong help line");
+                if (id == 1)
+                {
+                    Check(SameChatBytes(plain, "[GoldSrcOps] /maps: выбор карты | /timeleft: до смены карты | /rules: режим | Позвать друга - goldsrcops.com/play"),
+                        "wrong Russian invitation");
+                }
+                else
+                {
+                    Check(SameChatBytes(plain, "[GoldSrcOps] /maps: map vote | /timeleft: time left | /rules: gameplay | Invite a friend at goldsrcops.com/play?lang=en"),
+                        "wrong English invitation");
+                }
+                helpLinks++;
+            }
+        }
+        else if (contain(plain, "goldsrcops.com/play") >= 0)
         {
             Check(id == 1 && get_playersnum(1) == 1 && !PracticeBotCount(), "solo hint to a non-solo player");
+            new legacy, current;
+            player_menu_info(id, legacy, current);
+            Check(!legacy && current == -1 && !get_member_game(m_bFreezePeriod)
+                && get_gametime() < g_solo_until, "hint during menu, freeze or after expiry");
+            // Check the actual weapon independently of the addon's hint selection.
+            new item = get_member(id, m_pActiveItem);
+            Check(holdAuthorization && item > MaxClients && is_entity(item)
+                && get_member(item, m_iId) == WEAPON_MP5N && get_member(id, m_bCanShoot)
+                && !get_member(id, m_bIsDefusing) && !get_member(item, m_Weapon_fInReload)
+                && Float:get_member(id, m_flNextAttack) <= 0.0 && Float:get_member(item, m_Weapon_flNextPrimaryAttack) <= 0.0,
+                "expected a ready MP5 before delayed admission");
+            hintClip = get_member(item, m_Weapon_iClip);
+            if (hintClip == 6)
+            {
+                Check(SameChatBytes(plain, "[GoldSrcOps] Пока ждешь, дай две короткие очереди в одну точку. Позвать друга - goldsrcops.com/play"),
+                    "missing burst suggestion");
+            }
+            else
+            {
+                Check(hintClip == 5 && SameChatBytes(plain, "[GoldSrcOps] Осмотрись на карте. Позвать друга - goldsrcops.com/play"),
+                    "unsafe burst suggestion");
+            }
             soloInvites++;
         }
         if (contain(plain, "/guns:") >= 0 && contain(plain, "/menu:") >= 0 && contain(plain, "/help:") >= 0)
@@ -321,10 +379,15 @@ public BeginProbe()
 public AwaitWelcome()
 {
     if (!g_welcomed[1]) { set_task(0.1, "AwaitWelcome"); return; }
+#if defined TEST_INVITATION
+    Check(ownerWelcome == 1 && !guestWelcome && !soloInvites && g_solo_guest == 1,
+        "first-visit hint not pending behind the weapon menu");
+#endif
     CloseMenus(1);
 #if defined GOLDSRCOPS_INVITATION
     if (holdAuthorization)
     {
+        PrepareHintWeapon();
         set_task(4.0, "ReleaseAuthorization");
         return;
     }
@@ -346,6 +409,13 @@ public AwaitWelcome()
 
 public AwaitPractice()
 {
+#if defined TEST_INVITATION
+    if (!cycle && !handoff)
+    {
+        Check(get_member_game(m_bFreezePeriod) && g_solo_guest == 1 && !soloInvites,
+            "expected the early admission to start with a pending hint during freeze");
+    }
+#endif
     if (!cycle || (partial && practiceGate) || (drill && (!laid || !liveSince || fxFrames < 2)))
     {
         set_task(0.1, "AwaitPractice");
@@ -362,8 +432,9 @@ public AwaitPractice()
     Check(PracticePairCurrent() && !PracticeMayScore() && PracticeBotCount() == 1 && PracticeQuota() == 1
         && WallCount() == 4 && !get_cvar_num("goldsrcops_maps_enabled"), "live pair or walls");
 #if defined GOLDSRCOPS_INVITATION
-    Check(ownerWelcome == 1 && !guestWelcome && soloInvites == 1 && !g_solo_guest,
+    Check(ownerWelcome == 1 && !guestWelcome && soloInvites == _:handoff && !g_solo_guest,
         "first-visit chat was lost or remained pending after the bot joined");
+    ProbeHelp(1);
     Check(inviteSpent && !inviteSelector[0] && !inviteSalt[0] && !inviteDeadline && !inviteSerial
         && PracticeWindowOpen(get_gametime() + 61.0), "consumed window interrupted active drill");
 #endif
@@ -543,9 +614,11 @@ public AwaitOrdinary()
     Check(get_playersnum() == 2 && g_saved_kills[guest] == 24 && g_saved_deaths[guest] == 5
         && get_user_userid(guest) == fixtureSerial[guest] && PracticeSide(guest) == 3 - firstSide, "guest profile");
 #if defined TEST_INVITATION
-    Check(ownerWelcome == 1 && guestWelcome == 1 && soloInvites == 1 && !g_solo_guest,
+    Check(ownerWelcome == 1 && guestWelcome == 1 && soloInvites == _:handoff && !g_solo_guest,
         "first-visit chat repeated after handoff or reached the wrong player");
-    server_print("PROBE_VISIT owner_ru=1 guest_en=1 solo_before_bot=1 pending=0");
+    ProbeHelp(guest);
+    server_print("PROBE_VISIT owner_ru=%d guest_en=%d solo_before_bot=%d pending=%d help_ru=4/5 help_en=4/5 hint_clip=%d",
+        ownerWelcome, guestWelcome, soloInvites, g_solo_guest, hintClip);
 #endif
     CloseMenus(guest);
     // One player per side. GameDLL must retain its quorum refusal.

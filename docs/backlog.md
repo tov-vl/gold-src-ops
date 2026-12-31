@@ -316,8 +316,17 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   cleanup. The private observer checks the engine reason, two separate
   empty rosters and two fresh process observations. Reconcile an
   uncertain exit without replaying it. Keep the 60 s timeout unchanged.
-- **Public practice - on hold.** Neither rc.3 nor the local rc.4 pair
-  targets 0.45.0. Qualify a matching pair before any installation.
+- **BOT-79 - [Local 0.45.0 pair](solo-practice-installer.md#bot-79-local-0450-pair).**
+  The unsigned rc.5 pair passed isolated checks for early and late
+  bot entry, private `/help` links, single-use admission, ordinary
+  scoring and rollback.
+- **BOT-80 - [Private Steam checks on 0.45.0](solo-practice-installer.md#bot-80-private-steam-checks-on-0450).**
+  On Train and Dust2 the same rc.5 pair admitted one drill per map.
+  Four Steam launches confirmed ordinary play on rejoin, OpenGL hints
+  and explicit departure before cleanup. The orange chat line was
+  harder to read against bright sand on Dust2. Treat that as a visual
+  follow-up. The tested pair is unsigned.
+- **Public practice - on hold.** Keep practice off and quota zero.
   Record the remaining directory answers or applicable rules before
   installation. Silence grants no permission.
   Repeat preflight immediately before requesting R3 approval for the

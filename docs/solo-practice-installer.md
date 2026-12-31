@@ -5,11 +5,13 @@ authorized by a successful build or rehearsal. Follow the [trial gates](solo-pra
 and [R3 procedure](release-process.md). The public server runs
 [Player Storage 0.45.0](player-solo-hints-0.45.0.md#production-acceptance)
 with stock Adaptive Rounds 0.1.0 and [Team Spawns 0.1.1](team-spawns-0.1.1.md).
-The [rc.4 rehearsal](#bot-74-local-0440-pair) below uses 0.44.0.
-The published rc.3 pair targets 0.43.0. Keep both off the 0.45.0 host.
-Before a host change, qualify a matching pair in isolation, repeat the
-private Steam checks, verify the released pair, resolve directory questions,
-check the target and obtain approval for the plan and rollback.
+The [local rc.5 pair](#bot-79-local-0450-pair) targets that baseline.
+The [rc.4 rehearsal](#bot-74-local-0440-pair) used 0.44.0 and the
+published rc.3 pair targets 0.43.0. Keep both earlier pairs off 0.45.0.
+The [private Steam checks](#bot-80-private-steam-checks-on-0450) cover
+the exact rc.5 digests below. Repeat them if either ZIP changes.
+Before a host change, verify the released archives, resolve directory
+questions, check the target and obtain approval for the plan and rollback.
 The previous schema 4 plans predate Adaptive Rounds. Retire both directions
 of those plans.
 
@@ -17,7 +19,7 @@ of those plans.
 
 Use the [locked practice inputs](../tools/research/solo-practice/README.md#build-and-check-the-offline-preview)
 and the [paired runtime](solo-practice-rollback.md). Supply the exact previous
-guard retained by 0.44.0, independently checked against `GUARD_042`.
+guard retained by 0.45.0, independently checked against `GUARD_042`.
 With the frozen assets already local, the build and rehearsals use networkless
 containers. Choose a new output file.
 
@@ -55,10 +57,10 @@ in a protected operator directory. Do not copy fixture receipts or hook scripts.
 | --- | --- |
 | `schema`, `operationId`, `action` | Integer 5, unique lowercase identifier, `install` or `remove` |
 | `previous`, `candidate` | Stock then practice for installation. Reverse them for removal. |
-| Stock descriptor | `directory` of the verified 0.44.0 pair and `sha256` of its manifest |
+| Stock descriptor | `directory` of the verified 0.45.0 pair and `sha256` of its manifest |
 | Practice descriptor | `archive` file reference and `sha256` of the host manifest inside it |
 | `rounds` | File reference for the complete practice companion ZIP, bound to the reviewed Solo Practice archive. |
-| `stockInputs` | File references for the original `producer`, Metamod `loader`, `guard`, persistent `marker`, backup `baseline` after Team Spawns 0.1.1 and GAME-20 and stock `rounds` AMXX extracted from the verified stock ZIP. Reuse these exact files for removal. |
+| `stockInputs` | File references for the original `producer`, Metamod `loader`, `guard`, persistent `marker`, backup `baseline` after Team Spawns 0.1.1 and Player Storage 0.45.0, and stock `rounds` AMXX extracted from the verified stock ZIP. Reuse these exact files for removal. |
 | `hooks` | File references for reviewed `probe`, `backup` and `runtime` scripts |
 
 Each file reference contains only an absolute `path` and lowercase `sha256`.
@@ -358,6 +360,97 @@ keeps the observer, client checks and replay tests outside the installable
 packages. The saved receipts attest to the server verdict. The raw drop
 reason is checked in memory. An offline replay cannot re-read that reason
 or establish a new Steam session.
+
+### BOT-79 local 0.45.0 pair
+
+On 2026-12-31 the isolated lab used the signed [Player Storage 0.45.0](player-solo-hints-0.45.0.md)
+inputs and Team Spawns 0.1.1. Both rc.5 ZIPs are local and unsigned.
+Compared with rc.4, Solo Practice changed its player plugin and manifest.
+Only the manifest changed in the Adaptive Rounds companion. It binds the
+exact Solo Practice ZIP. The installer separately checks the original
+player plugin against the 0.45.0 digest before switching profiles.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Solo Practice rc.5 | `e538982b3dfa9643ff4821193102e8e49090c213f40e07a2a4bd4b92f8f116e1` |
+| Solo Practice host manifest | `dacf6f8914ed8a35cd34baf0a3bee3574c144722cea05be31fb50a4df94877ec` |
+| Practice-aware Adaptive Rounds rc.5 | `471313be658eebd6147823a4ba383eb77c095e926c7e5e03a92cedfd2a2a6e9f` |
+| Stock 0.45.0 pair manifest | `64c819d7e264bb7ffc69a207bec884acbb78c1b1100b7a7ad0fe91e81ece9395` |
+
+- Both archives matched independent rebuilds. All five maps opened
+  with 32 slots, practice off and zero quota. The companion refused
+  to load without the scoring gate. All 13 invitation cases passed
+  with synthetic identities, including expiry and refusal on rejoin.
+- On Train and Dust2 the [instrumented player](../tools/research/solo-practice/tests/integration-player.sma)
+  checked both admission orders. A bot joining during freeze canceled
+  the pending solo hint. With authorization held until after the hint,
+  the owner received it exactly once. With a ready MP5, six rounds on
+  Train prompted two short bursts and five on Dust2 prompted exploration.
+  Only the test client supplied the attack timers and magazine contents.
+  Each player received one welcome.
+  The Russian owner and English guest each saw their own invitation link
+  on line four of five in `/help`. A second immediate request produced
+  no extra text. Neither request changed player data.
+- Manual stop and handoff both kept the drill out of permanent scores
+  and round events. Ordinary eliminations and defuses counted again.
+  Across eight ordinary transitions the engine measured 0.800-0.809 s
+  before restart and 2.000-2.007 s of freeze. Both maps also passed
+  five consecutive rounds with roster changes and admin restarts.
+- In the separate 35-case integration suite the agent imported 35
+  ordinary round events into 23 temporary queues. Four rollbacks added
+  eight ordinary events in four more queues. Delivery attempts stayed
+  at zero in every queue.
+- All 26 schema 5 tests passed with simulated services. A mismatched
+  companion failed before stop even with the correct plugin binary.
+  Four engine rollbacks covered both maps and both plugin orders.
+  The stock profile returned with progress intact in both vaults.
+
+### BOT-80 private Steam checks on 0.45.0
+
+On 2026-12-31 the [BOT-79 ZIPs](#bot-79-local-0450-pair) ran together
+on isolated Train and Dust2 servers with 32 slots. Each map used two
+fresh Steam processes on the same account. Only the first connection
+started practice. The first death ended it and removed the bot and
+the four boundaries. The player stayed on CT. Adaptive Rounds registered
+five hooks and reported its gate blocked only during practice. On rejoin
+the player spawned normally with scoring on and no bot. The lab did
+not issue a second invitation.
+
+| Map and addon language | Normal play restored | Unfrozen | Moved over 8 units | From movement command |
+| --- | ---: | ---: | ---: | ---: |
+| Train, English | 1.229 s | 6.247 s | 6.948 s | 0.120 s |
+| Dust2, Russian | 0.731 s | 5.732 s | 6.431 s | 0.119 s |
+
+The first three timings start at the practice death. The engine first
+confirmed the player was alive with the original score, then signaled
+the end of freeze. It received the first backward command about 0.58 s
+later. The last column measures the time from that command until the
+player moved more than eight units. Each row is a single observation.
+
+- A process-bound renderer dump confirmed OpenGL on each launch.
+  Visual review of 20 frames at 1920x1200 confirmed the welcome,
+  practice guide, edge warning, exit message and normal HUD. The guide
+  was still visible just after death and gone on the normal spawn
+  sample. The orange chat line had less contrast on sunlit Dust2 sand.
+  The boundary warning remained readable.
+- The lab invoked `/help` after ordinary movement. Line four of five and
+  the automatic solo hint on rejoin both showed `goldsrcops.com/play`
+  with `?lang=en` for English only. The addon supplied the language
+  for these checks. A separate profile probe forced English on both
+  maps to read the saved totals.
+- All four [explicit departures](#bot-76-to-bot-78---confirmed-client-departure)
+  left two empty roster samples in 759-772 ms while the client
+  process was still alive. The private A2S probes timed out. The
+  engine roster and authenticated Steam connections established the
+  counts. Each map kept both statistics entries and six preferences
+  unchanged, including timestamps. No player telemetry was emitted.
+- An earlier diagnostic pair on Train is excluded. Its observer missed
+  private chat callbacks. The acceptance run checked the rendered text
+  directly and waited for an unfrozen weapon menu before closing it
+  on rejoin.
+
+Keep public practice off. A handoff between two human players and
+scoring in a live match still need separate evidence.
 
 ## Reproduce the current package checks
 
