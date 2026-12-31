@@ -77,6 +77,8 @@ def main():
                          help='Refresh the player plugin and menu dictionary from signed 0.42.0.')
     refresh.add_argument('--from-paired-043', dest='predecessor', action='store_const', const='0.43.0',
                          help='Refresh first-visit messages and the player plugin from signed 0.43.0.')
+    refresh.add_argument('--from-paired-044', dest='predecessor', action='store_const', const='0.44.0',
+                         help='Refresh solo hints, help and the player plugin from signed 0.44.0.')
     parser.add_argument('--previous-module', type=Path)
     parser.add_argument('--native-package', type=Path)
     parser.add_argument('--fixtures', type=Path, required=True)

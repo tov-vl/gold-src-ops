@@ -1,5 +1,10 @@
 [
   [
+    "SoloHintTests.test_first_visit_preserves_team_guard_and_native_storage",
+    "SoloHintTests.test_rounds_reopens_with_only_weapon_pin_changed",
+    "SoloHintTests.test_rounds_rejects_live_drift_before_stop",
+    "SoloHintTests.test_rounds_interrupted_table_keeps_pending",
+    "SoloHintTests.test_rounds_rollback_preserves_progress",
     "FirstVisitTests.test_rounds_rollback_after_each_write",
     "FirstVisitTests.test_first_visit_refuses_unknown_inputs_before_stop",
     "FirstVisitTests.test_first_visit_requires_bound_rounds_profile",
@@ -35,6 +40,10 @@
     "PairTests.test_packages_and_frozen_baseline_reject_corruption"
   ],
   [
+    "SoloHintTests.test_rounds_rollback_after_each_write",
+    "SoloHintTests.test_first_visit_refuses_unknown_inputs_before_stop",
+    "SoloHintTests.test_first_visit_requires_bound_rounds_profile",
+    "SoloHintTests.test_rounds_rejects_legacy_baseline_and_invalid_inputs",
     "FirstVisitTests.test_first_visit_preserves_team_guard_and_native_storage",
     "FirstVisitTests.test_rounds_reopens_with_only_weapon_pin_changed",
     "FirstVisitTests.test_rounds_rejects_live_drift_before_stop",

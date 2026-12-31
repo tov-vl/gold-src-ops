@@ -85,11 +85,12 @@ GS_HUD_SELECTED = %s. %s
 GS_CHANGE_SAVED = Saved for reconnect.
 GS_CHANGE_SESSION = This connection only.
 GS_WELCOME = /guns: weapons for your next spawn | /menu: player menu | /help: commands.
-GS_WELCOME_SOLO = You're here first. Invite a friend via goldsrcops.com/play?lang=en
+GS_WELCOME_SOLO = While you wait, fire two short bursts at the same spot. Invite a friend at goldsrcops.com/play?lang=en
+GS_WELCOME_EXPLORE = Explore the map. Invite a friend at goldsrcops.com/play?lang=en
 GS_HELP_MENU = /menu: menu | /profile: my profile | /settings: language and HUD.
 GS_HELP_GUNS = /guns: choose weapons for next spawn; current inventory stays unchanged.
 GS_HELP_STATS = /stats: totals | /rank: progress | /ranks: rules | /top: map | /topall: overall.
-GS_HELP_MAPS = /maps: map vote | /timeleft: time left | /rules: gameplay.
+GS_HELP_MAPS = /maps: map vote | /timeleft: time left | /rules: gameplay | Invite a friend at goldsrcops.com/play?lang=en
 GS_HELP_SESSION = This connection only: language/weapons and HUD.
 GS_HELP_HUD_SAVED = Language/weapons: this connection only; HUD: saved.
 GS_HELP_SETTINGS_SAVED = Language/weapons: saved; HUD: this connection only.
@@ -196,11 +197,12 @@ GS_HUD_SELECTED = %s %s
 GS_CHANGE_SAVED = Сохранено для переподключения.
 GS_CHANGE_SESSION = Только на это подключение.
 GS_WELCOME = /guns: оружие на следующий спавн | /menu: меню игрока | /help: справка.
-GS_WELCOME_SOLO = Пока ты один. Позови друга через goldsrcops.com/play
+GS_WELCOME_SOLO = Пока ждешь, дай две короткие очереди в одну точку. Позвать друга - goldsrcops.com/play
+GS_WELCOME_EXPLORE = Осмотрись на карте. Позвать друга - goldsrcops.com/play
 GS_HELP_MENU = /menu: меню | /profile: профиль | /settings: язык и HUD.
 GS_HELP_GUNS = /guns: оружие после возрождения; текущее оружие не меняется.
 GS_HELP_STATS = /stats: счет | /rank: ранг | /ranks: правила | /top: карта | /topall: рейтинг.
-GS_HELP_MAPS = /maps: выбор карты | /timeleft: до смены карты | /rules: режим.
+GS_HELP_MAPS = /maps: выбор карты | /timeleft: до смены карты | /rules: режим | Позвать друга - goldsrcops.com/play
 GS_HELP_SESSION = Язык/оружие и HUD действуют только в этом подключении.
 GS_HELP_HUD_SAVED = Язык/оружие - только в этом подключении; HUD сохранен.
 GS_HELP_SETTINGS_SAVED = Язык/оружие сохранены; HUD - только в этом подключении.

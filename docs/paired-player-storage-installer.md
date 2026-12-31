@@ -15,6 +15,27 @@ the native and fixture source identities against the checkout, retains native
 source/licenses, and selects the fixture's exact compiled addon. Its output has
 purpose `paired-player-storage`, package schema 1 and process contract 1.
 
+### Prepare a refresh from 0.44.0 to 0.45.0
+
+Use the signed [0.44.0 archive](player-first-visit-0.44.0.md#release-on-2026-12-29)
+and the verified gameplay fixtures from the reviewed 0.45.0 revision.
+Point `STABLE_PAIR` at the extracted `pair/` directory, `FIXTURES` at the
+fixture directory and `OUTPUT` at a new path.
+
+```sh
+python3 -B tools/release/build-player-storage-pair.py \
+  --from-paired-044 --previous "$STABLE_PAIR" \
+  --fixtures "$FIXTURES" --output "$OUTPUT"
+```
+
+The [solo hints](player-solo-hints-0.45.0.md) change the plugin and its
+dictionary together. Require the exact 0.44.0 manifest and both reviewed
+dictionary hashes. Retain the 32-slot profile, five baseline changes and
+eight-entry Adaptive Rounds table described below. Use schema 3 with
+0.44.0 as the predecessor and rollback target. Check 0.45.0 at both
+candidate starts. Keep the 0.44.0 practice build off this profile.
+Use the matching source revision when assembling an older version.
+
 ### Prepare a refresh from 0.43.0 to 0.44.0
 
 Use the [signed 0.43.0 archive](player-interface-0.43.0.md#release-on-2026-12-25)
@@ -242,7 +263,8 @@ an unchecked dependency at another path.
   existing approved owner transport and independent copy/reopen checks.
 - Runtime success binds `manifestSha256`, `addonVersion`, `storageHealthy`
   and `processContract`, checking the selected 0.39.0/stock, 0.40.0/contract-1,
-  0.41.0/contract-1, 0.42.0/contract-1, 0.43.0/contract-1 or 0.44.0/contract-1
+  0.41.0/contract-1, 0.42.0/contract-1, 0.43.0/contract-1, 0.44.0/contract-1
+  or 0.45.0/contract-1
   runtime without writing game state.
 
 No permissive production hook or provider credential is shipped. The exact

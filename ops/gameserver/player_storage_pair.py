@@ -19,8 +19,10 @@ STABLE_040 = 'c0be1894d1a0f305fde06c6b30a90b0efe37a5b1859165712a167a9b4a3f5039'
 STABLE_041 = '224a2ac196222fc8096833382b0c828cdfc3067cef11e88527f2d173448798b8'
 STABLE_042 = 'a15b8f46ece441e39d0840667dd81ff67246825b6556c8a4c5e48c25c32d3946'
 STABLE_043 = '5d4502abd2feec790bdc5c1672367910ccd12620267b94689a6b33523778b806'
+STABLE_044 = 'e9e7f115e3d7a2a9dacbc36c04d28e91eb7160c9046ddde4fc5507bf4d1021a3'
 MENU_043 = '509cbde59d0129e44df72ed708fdb32da9fcfed2520dc205689697e49b2c0646'
 MENU_044 = 'b4bf2216fa9823cd119614ddc077ad5520ca0c9448be91fe3de9d69cb88b4f24'
+MENU_045 = '8771bd3b275d1ab2165bfa45ae1ae0d1f1a5e648201d9af1d4a3ade7f09a83d9'
 GUARD_042 = '85e9fa85b7456f3392727687ccf93dfaf50c82e0550339a3fb27ec2faffea63b'
 # Original pilot overlay pin from the signed 0.40.0 manifest. Later
 # predecessors identify the paired module, not the original stock binary.
@@ -153,12 +155,14 @@ def refresh_versions(previous_hash):
         return '0.41.0', '0.42.0'
     if previous_hash == STABLE_042:
         return '0.42.0', '0.43.0'
-    require(previous_hash == STABLE_043, 'Unknown paired predecessor.')
-    return '0.43.0', '0.44.0'
+    if previous_hash == STABLE_043:
+        return '0.43.0', '0.44.0'
+    require(previous_hash == STABLE_044, 'Unknown paired predecessor.')
+    return '0.44.0', '0.45.0'
 
 
 def package(item, paired, *, version='0.40.0'):
-    require(version == '0.40.0' or (paired and version in ('0.41.0', '0.42.0', '0.43.0', '0.44.0')))
+    require(version == '0.40.0' or (paired and version in ('0.41.0', '0.42.0', '0.43.0', '0.44.0', '0.45.0')))
     require(set(item) == {'directory', 'sha256'})
     directory = Path(item['directory'])
     raw = read(directory / 'manifest.json')
@@ -214,6 +218,10 @@ def verify_refresh(previous_manifest, candidate_manifest, old, new):
     require(previous_manifest['nativeManifest'] == candidate_manifest['nativeManifest']
             and all(old[key] == new[key] for key in (CONFIG, LOADER, MODULE))
             and old[PLUGIN] != new[PLUGIN], 'Refresh must preserve nVault, its proof, config and loader.')
+    if candidate_manifest['addonVersion'] == '0.45.0':
+        require(previous_manifest['addonVersion'] == '0.44.0' and digest(old[DICTIONARY]) == MENU_044
+                and digest(new[DICTIONARY]) == MENU_045, 'Expected the reviewed solo hint dictionary after 0.44.0.')
+        return
     if candidate_manifest['addonVersion'] == '0.44.0':
         require(previous_manifest['addonVersion'] == '0.43.0' and digest(old[DICTIONARY]) == MENU_043
                 and digest(new[DICTIONARY]) == MENU_044, 'Expected the reviewed first-visit dictionary after 0.43.0.')
@@ -268,8 +276,8 @@ def rounds_changes(baseline, server, config, previous_hash, previous, candidate)
     if not any(str(path) in pins for path in profile):
         return ()
     plugin, loader, table, drop = profile
-    require(previous_hash in (STABLE_042, STABLE_043), 'Unexpected Adaptive Rounds predecessor.')
-    team_hash = TEAM_SPAWNS_011 if previous_hash == STABLE_043 else TEAM_SPAWNS_010
+    require(previous_hash in (STABLE_042, STABLE_043, STABLE_044), 'Unexpected Adaptive Rounds predecessor.')
+    team_hash = TEAM_SPAWNS_010 if previous_hash == STABLE_042 else TEAM_SPAWNS_011
     root = server / AMXX
     team = root / 'plugins/goldsrcops_team_spawns.amxx'
     team_loader = root / 'configs/plugins-goldsrcops-team-spawns.ini'

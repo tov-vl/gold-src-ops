@@ -2,8 +2,9 @@
 
 Planning baseline - [main at 8d276ab](https://github.com/tov-vl/gold-src-ops/tree/8d276abb579ecac9ab5dc3d61128c72aaa7dbb60), reviewed on 2026-12-30.
 The next goal is to help real players find the server, start a useful
-session and choose to return. A proposed solo drill could give the first
-visitor something to do while waiting. Only human visits can show whether it helps.
+session and choose to return. An [isolated first-visit test](player-solo-hints-0.45.0.md)
+checked when to suggest a short drill and how to find the invitation again.
+Only human visits can show whether it helps.
 Keep operations on the existing schedule.
 
 [Project boundaries](project-brief.md) | [Active tasks](backlog.md) |
