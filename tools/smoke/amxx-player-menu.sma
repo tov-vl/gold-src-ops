@@ -177,7 +177,7 @@ FixturePrint(id, type, const message[], any:...)
     g_prints++;
     copy(g_previous_text, charsmax(g_previous_text), g_last_text);
     vformat(g_last_text, charsmax(g_last_text), message, 4);
-    if (contain(g_last_text, "goldsrcops.com/play") >= 0)
+    if (contain(g_last_text, "goldsrcops.com/play") >= 0 && contain(g_last_text, "/timeleft") < 0)
     {
         CheckMenu(id == g_client && type == print_chat, "solo hint remains private");
         g_solo_hints++;
@@ -679,6 +679,11 @@ RunHelpChecks(id)
             CheckMenu(SameUtf8Bytes(g_help_lines[line], expected), "RU/EN help command translation");
         }
         CheckMenu(contain(g_help_lines[3], "/rules:") >= 0, "five-line help includes gameplay rules");
+        new link[40];
+        copy(link, charsmax(link), language == 0 ? "goldsrcops.com/play" : "goldsrcops.com/play?lang=en");
+        CheckMenu(contain(g_help_lines[3], "/maps") >= 0 && contain(g_help_lines[3], "/timeleft") >= 0
+            && strlen(g_help_lines[3]) > strlen(link) && contain(g_help_lines[3], link) == strlen(g_help_lines[3]) - strlen(link),
+            "map commands and the complete localized invitation address fit on the fourth help line");
         CheckMenu(contain(g_help_lines[2], "/ranks") >= 0 && contain(g_help_lines[2], "/rank:") >= 0,
             "five-line help distinguishes personal rank from the rank guide");
         formatex(expected, charsmax(expected), "[GoldSrcOps] %L", PLAYER_LANGUAGES[language], "GS_HELP_SESSION");
@@ -746,6 +751,7 @@ StartSoloWelcome(id, language)
 RunSoloWelcomeChecks(id)
 {
     g_solo_hints = 0;
+    new bool:freeze = bool:get_member_game(m_bFreezePeriod);
     new task = WELCOME_TASK_BASE + id;
     for (new language = 0; language < 2; language++)
     {
@@ -763,11 +769,32 @@ RunSoloWelcomeChecks(id)
             OnPistolSelected(id, g_pistol_menu[language][g_pistol_choice[id]], 2);
             g_hud_disabled[id] = true;
         }
+        new Float:until = g_solo_until;
+        set_member_game(m_bFreezePeriod, true);
         UpdatePlayerHuds();
-        CheckMenu(g_solo_hints == language + 1, "one solo hint after exit or full selection");
+        CheckMenu(g_solo_hints == language && g_solo_guest == id && g_solo_until == until,
+            "freeze defers the action without moving the deadline");
+        set_member_game(m_bFreezePeriod, false);
+        new item = rg_find_weapon_bpack_by_name(id, "weapon_mp5navy");
+        if (item <= MaxClients || !is_entity(item)) { set_fail_state("Missing fixture MP5."); return; }
+        if (get_member(id, m_pActiveItem) != item) { rg_switch_weapon(id, item); }
+        set_member(id, m_bCanShoot, true);
+        set_member(id, m_flNextAttack, 0.0);
+        set_member(item, m_Weapon_flNextPrimaryAttack, 0.0);
+        set_member(item, m_Weapon_iClip, 5);
+        CheckMenu(!CanPracticeBursts(id), "fewer than two three-round bursts");
+        set_member(item, m_Weapon_iClip, 6);
+        set_member(item, m_Weapon_fInReload, 1);
+        CheckMenu(!CanPracticeBursts(id), "reloading");
+        set_member(item, m_Weapon_fInReload, 0);
+        CheckMenu(CanPracticeBursts(id), "two short bursts possible with the current weapon");
+        UpdatePlayerHuds();
+        CheckMenu(g_solo_hints == language + 1 && get_member(item, m_Weapon_iClip) == 6,
+            "one solo hint after exit or full selection, no ammunition change");
         CheckMenu(SameUtf8Bytes(g_last_text, language == 0
-            ? "[GoldSrcOps] Пока ты один. Позови друга через goldsrcops.com/play"
-            : "[GoldSrcOps] You're here first. Invite a friend via goldsrcops.com/play?lang=en"), "complete localized solo invitation");
+            ? "[GoldSrcOps] Пока ждешь, дай две короткие очереди в одну точку. Позвать друга - goldsrcops.com/play"
+            : "[GoldSrcOps] While you wait, fire two short bursts at the same spot. Invite a friend at goldsrcops.com/play?lang=en"),
+            "complete localized solo invitation");
         UpdatePlayerHuds();
         rg_round_respawn(id);
         ShowWelcome(task);
@@ -776,6 +803,7 @@ RunSoloWelcomeChecks(id)
     }
 
     StartSoloWelcome(id, 0);
+    set_member_game(m_bFreezePeriod, true);
     g_solo_until = get_gametime();
     UpdatePlayerHuds();
     FixtureCloseMenu(id);
@@ -788,6 +816,7 @@ RunSoloWelcomeChecks(id)
     FixtureCloseMenu(id);
     UpdatePlayerHuds();
     CheckMenu(!g_solo_guest && g_solo_hints == 2, "unrelated replacement menu cancels invitation");
+    set_member_game(m_bFreezePeriod, freeze);
     StartSoloWelcome(id, 0);
     FixtureCloseMenu(id);
     rg_round_respawn(id);
@@ -842,6 +871,29 @@ RunSoloWelcomeChecks(id)
     ShowWelcome(task);
     CheckMenu(g_welcomed[id] && g_solo_hints == 2, "joining a nonempty server is not a solo entry");
     FixtureCloseMenu(id);
+
+    set_member_game(m_bFreezePeriod, false);
+    for (new language = 0; language < 2; language++)
+    {
+        StartSoloWelcome(id, language);
+        FixtureCloseMenu(id);
+        new item = rg_find_weapon_bpack_by_name(id, "weapon_usp");
+        if (item <= MaxClients || !is_entity(item)) { set_fail_state("Missing fixture USP."); return; }
+        if (get_member(id, m_pActiveItem) != item) { rg_switch_weapon(id, item); }
+        set_member(id, m_bCanShoot, true);
+        set_member(id, m_flNextAttack, 0.0);
+        set_member(item, m_Weapon_flNextPrimaryAttack, 0.0);
+        CheckMenu(get_member(id, m_pActiveItem) == item && get_member(item, m_Weapon_iClip) >= 6,
+            "loaded pistol is active despite the primary in inventory");
+        UpdatePlayerHuds();
+        CheckMenu(!g_solo_guest && SameUtf8Bytes(g_last_text, language == 0
+            ? "[GoldSrcOps] Осмотрись на карте. Позвать друга - goldsrcops.com/play"
+            : "[GoldSrcOps] Explore the map. Invite a friend at goldsrcops.com/play?lang=en"),
+            "neutral hint retains the invitation on a pistol");
+        UpdatePlayerHuds();
+        CheckMenu(g_solo_hints == 3 + language, "neutral hint consumes the same one-shot opportunity");
+    }
+    set_member_game(m_bFreezePeriod, freeze);
     server_print("PLAYER_SOLO_WELCOME_SMOKE=%s failures=%d languages=2 hints=%d",
         g_failures ? "failed" : "passed", g_failures, g_solo_hints);
 }

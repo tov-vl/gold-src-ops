@@ -120,7 +120,7 @@ def fixture_hook():
         if refresh:
             versions = {'practice-lab': ('0.44.0', '0.44.0'), '0.41.0': ('0.40.0', '0.41.0'),
                         '0.42.0': ('0.41.0', '0.42.0'), '0.43.0': ('0.42.0', '0.43.0'),
-                        '0.44.0': ('0.43.0', '0.44.0')}[
+                        '0.44.0': ('0.43.0', '0.44.0'), '0.45.0': ('0.44.0', '0.45.0')}[
                 (root / 'paired-refresh').read_text()]
         result.update(manifestSha256=manifest, addonVersion=versions[int(candidate)],
                       storageHealthy=True, processContract=1 if refresh or candidate else 0)
@@ -428,12 +428,13 @@ class RefreshFixture(InstallationFixture):
         if version == '0.41.0':
             self.new[p.DICTIONARY] = (self.old[p.DICTIONARY].replace(b'[ru]', b'GS_WELCOME_SOLO = first\n[ru]')
                                       + b'GS_WELCOME_SOLO = solo\n')
-        if version in ('0.43.0', '0.44.0'):
-            if version == '0.43.0':
-                self.new[p.DICTIONARY] = b'[en]\nGS_RULES_ROUND_WIN = next\n[ru]\nGS_RULES_ROUND_WIN = round\n'
-            else:
-                self.new[p.DICTIONARY] = b'[en]\nGS_WELCOME = next spawn\n[ru]\nGS_WELCOME = /guns\n'
-            name = 'MENU_043' if version == '0.43.0' else 'MENU_044'
+        menus = {
+            '0.43.0': ('MENU_043', b'[en]\nGS_RULES_ROUND_WIN = next\n[ru]\nGS_RULES_ROUND_WIN = round\n'),
+            '0.44.0': ('MENU_044', b'[en]\nGS_WELCOME = next spawn\n[ru]\nGS_WELCOME = /guns\n'),
+            '0.45.0': ('MENU_045', b'[en]\nGS_WELCOME_EXPLORE = explore\n[ru]\nGS_WELCOME_EXPLORE = /help\n'),
+        }
+        if version in menus:
+            name, self.new[p.DICTIONARY] = menus[version]
             pin = patch.object(p, name, p.digest(self.new[p.DICTIONARY]))
             pin.start()
             self.addCleanup(pin.stop)
@@ -731,13 +732,14 @@ class RoundsTests(PlayerUiFixture):
 
 class FirstVisitTests(RoundsTests):
     team_pin = 'TEAM_SPAWNS_011'
+    refresh_pins = ('STABLE_043', 'MENU_043', 'MENU_044')
 
     def prepare_refresh(self):
         super().prepare_refresh()
         self.add_refresh('STABLE_043', '0.44.0')
 
     def test_first_visit_refuses_unknown_inputs_before_stop(self):
-        for key in ('STABLE_043', 'MENU_043', 'MENU_044', 'TEAM_SPAWNS_011'):
+        for key in (*self.refresh_pins, self.team_pin):
             with self.subTest(key=key), patch.object(p, key, '0' * 64), self.assertRaises(ValueError):
                 self.execute()
         with patch.object(p, 'TEAM_SPAWNS_011', p.TEAM_SPAWNS_010), self.assertRaisesRegex(ValueError, 'plugin'):
@@ -768,6 +770,14 @@ class FirstVisitTests(RoundsTests):
         self.assertEqual(self.new_receipt, p.read(self.receipt))
         self.assertEqual(self.new[p.DICTIONARY], p.read(self.server / p.DICTIONARY))
         self.assertEqual(self.new[p.PLUGIN], p.read(self.server / p.PLUGIN, 8 * 1024 * 1024))
+
+
+class SoloHintTests(FirstVisitTests):
+    refresh_pins = ('STABLE_044', 'MENU_044', 'MENU_045')
+
+    def prepare_refresh(self):
+        super().prepare_refresh()
+        self.add_refresh('STABLE_044', '0.45.0')
 
 
 class PairTests(InstallationFixture):
