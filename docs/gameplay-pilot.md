@@ -1,7 +1,8 @@
 # Two-Player Gameplay Pilot
 
-PLAY-0.1 uses [the accepted pilot baseline](https://github.com/tov-vl/gold-src-ops/tree/e96a93632431f980ac4d9b784e70e3f1151cc5c0)
-from 2026-12-28 with Team Spawns 0.1.1.
+PLAY-0.1 was rehearsed on [the December 28 baseline](https://github.com/tov-vl/gold-src-ops/tree/e96a93632431f980ac4d9b784e70e3f1151cc5c0)
+with Team Spawns 0.1.1. Use the [current preflight](#freeze-immediately-before-playing)
+for the session.
 This is a ready-to-use protocol, not a completed player acceptance record.
 Use the [result template](templates/gameplay-pilot-result.md) for one session.
 Share the [Russian participant brief](gameplay-pilot-participants-ru.md) with
@@ -66,8 +67,8 @@ queries. Both A2S_INFO samples must show the same allowed map, 32 slots,
 zero players and zero bots. The accepted backup baseline must pin the
 Team Spawns 0.1.1 plugin and loader. Both installed files must match
 the pins in both samples. Use the [accepted Team Spawns upgrade](../samples/amxmodx-team-spawns/README.md#upgrade-an-existing-32-slot-server)
-with [Player Storage 0.44.0](player-first-visit-0.44.0.md#production-acceptance).
-Refresh the private profile from the accepted 0.44.0 evidence. The player
+with [Player Storage 0.45.0](player-solo-hints-0.45.0.md#production-acceptance).
+Refresh the private profile from the accepted 0.45.0 evidence. The player
 upgrade changed the backup baseline and Adaptive Rounds checksum table.
 Keep host digests private.
 Finish this check before the players join.
@@ -196,10 +197,11 @@ sanitized evidence reference. A result based only on an earlier automated test
 stays `Not tested` in this pilot. Repeat P03-P06 with actors exchanged when
 possible and retain both observations.
 
-For P01, A joins first and shares the localized play link. B tries to
-join independently. Note whether A could share the link, whether B
-reached the guide, attempted to join and gained control, and the first
-obstacle before assistance. Record any help given.
+For P01, A joins first. If the solo hint appears, note how A interprets it.
+Record where A finds the invitation and whether A can share the localized
+play link unaided. B tries to join independently. Note whether B reached
+the guide, attempted to join and gained control. Record the first obstacle
+before offering help and describe any assistance given.
 
 ### A two-player route for P04-P06
 

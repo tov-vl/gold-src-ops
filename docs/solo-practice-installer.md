@@ -3,12 +3,13 @@
 **Local qualification only.** No release, host change or public session is
 authorized by a successful build or rehearsal. Follow the [trial gates](solo-practice-trial.md)
 and [R3 procedure](release-process.md). The public server runs
-[Player Storage 0.44.0](player-first-visit-0.44.0.md#production-acceptance)
+[Player Storage 0.45.0](player-solo-hints-0.45.0.md#production-acceptance)
 with stock Adaptive Rounds 0.1.0 and [Team Spawns 0.1.1](team-spawns-0.1.1.md).
-The [rc.4 rehearsal](#bot-74-local-0440-pair) covers these inputs locally.
-Keep rc.3 on its original 0.43.0 fixture. Before a host change, repeat
-the private Steam checks, verify the released pair, resolve directory
-questions, check the target and obtain approval for the plan and rollback.
+The [rc.4 rehearsal](#bot-74-local-0440-pair) below uses 0.44.0.
+The published rc.3 pair targets 0.43.0. Keep both off the 0.45.0 host.
+Before a host change, qualify a matching pair in isolation, repeat the
+private Steam checks, verify the released pair, resolve directory questions,
+check the target and obtain approval for the plan and rollback.
 The previous schema 4 plans predate Adaptive Rounds. Retire both directions
 of those plans.
 
