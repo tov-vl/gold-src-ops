@@ -162,6 +162,9 @@ inviting more people.
 ### 4. Test voluntary return
 
 **P1.** After PLAY-2, try one hosted evening before a [small session series](community-growth.md).
+The [Next game announcement](next-game.md) is local to the test environment.
+If released, use it only after the host and guest agree on a time and
+the owner approves an open session. Count attendance separately.
 The [channel review](community-outreach-ru.md) favors DTF first and
 Coop-Land as an alternative. Check posting rules at the time. Ask players
 what they expect from "GoldSrcOps Respawn" before considering a rename.

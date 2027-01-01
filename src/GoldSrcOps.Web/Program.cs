@@ -44,6 +44,14 @@ builder.Services.AddHttpClient<PublicPlayerSearchClient>(client =>
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<AccessTokenHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<NextGameConfirmations>();
+builder.Services.AddHttpClient<NextGameClient>(client =>
+{
+    client.BaseAddress = apiBaseAddress;
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.MaxResponseContentBufferSize = 16384;
+}).ConfigurePrimaryHttpMessageHandler(static () => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+    .AddHttpMessageHandler<AccessTokenHandler>();
 builder.Services.AddHttpClient<ICredentialExpiryClient, CredentialExpiryClient>(client =>
 {
     client.BaseAddress = apiBaseAddress;
@@ -124,7 +132,10 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments(new PathString(OperatorHealthOverview.Path), StringComparison.OrdinalIgnoreCase) ||
+    if (context.Request.Path.StartsWithSegments("/play", StringComparison.OrdinalIgnoreCase) ||
+        (context.Request.Path.StartsWithSegments("/operator/servers", StringComparison.OrdinalIgnoreCase) &&
+         context.Request.Path.Value!.Contains("/next-game", StringComparison.OrdinalIgnoreCase)) ||
+        context.Request.Path.StartsWithSegments(new PathString(OperatorHealthOverview.Path), StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments(new PathString("/operator/polling-health"), StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments(new PathString("/operator/retention-health"), StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments(new PathString("/operator/command-dispatch-health"), StringComparison.OrdinalIgnoreCase) ||
@@ -155,6 +166,7 @@ app.MapOperatorProviderReviewEndpoints();
 app.MapOperatorServerMonitoringEndpoints();
 app.MapOperatorServerRegistrationEndpoints();
 app.MapOperatorServerUpdateEndpoints();
+app.MapNextGameEndpoints();
 app.MapOperatorHealthReportEndpoints();
 app.MapRazorComponents<App>();
 

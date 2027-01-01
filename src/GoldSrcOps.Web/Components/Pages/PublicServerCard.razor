@@ -9,6 +9,7 @@
     </div>
     <div data-play-status data-status-server="@Home" data-state="@State" data-age-seconds="@AgeAttribute"
          data-failed="@(Failed ? "true" : "false")" data-occupancy="@Occupancy"
+         data-free-slots="@(Home || Occupancy == "unknown" ? null : Server?.FreeSlots)"
          data-bots="@(Occupancy == "unknown" ? null : Server?.Bots)">
         @if (Loading)
         {

@@ -16,6 +16,8 @@ public sealed class GoldSrcOpsDbContext : DbContext
 
     public DbSet<Server> Servers => Set<Server>();
 
+    public DbSet<NextGame> NextGames => Set<NextGame>();
+
     public DbSet<ServerCurrentState> ServerCurrentStates => Set<ServerCurrentState>();
 
     public DbSet<PollSnapshot> PollSnapshots => Set<PollSnapshot>();
@@ -36,6 +38,7 @@ public sealed class GoldSrcOpsDbContext : DbContext
     {
         modelBuilder.HasDefaultSchema("goldsrcops");
         modelBuilder.ApplyConfiguration(new GameEventInboxEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new NextGameConfiguration());
         modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration());
         modelBuilder.ApplyConfiguration(new OutboxReplayRequestConfiguration());
 

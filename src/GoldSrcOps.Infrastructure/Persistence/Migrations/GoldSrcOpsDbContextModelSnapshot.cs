@@ -180,6 +180,34 @@ namespace GoldSrcOps.Infrastructure.Persistence.Migrations
                     b.ToTable("availability_incidents", "goldsrcops");
                 });
 
+            modelBuilder.Entity("GoldSrcOps.Domain.Servers.NextGame", b =>
+                {
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<Guid>("LastChangeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_change_id");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTimeOffset?>("StartsAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at_utc");
+
+                    b.HasKey("ServerId")
+                        .HasName("pk_server_next_games");
+
+                    b.ToTable("server_next_games", "goldsrcops", t =>
+                        {
+                            t.HasCheckConstraint("ck_server_next_games_revision", "revision > 0");
+                        });
+                });
+
             modelBuilder.Entity("GoldSrcOps.Domain.Servers.PollSnapshot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -573,6 +601,15 @@ namespace GoldSrcOps.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Server");
+                });
+
+            modelBuilder.Entity("GoldSrcOps.Domain.Servers.NextGame", b =>
+                {
+                    b.HasOne("GoldSrcOps.Domain.Servers.Server", null)
+                        .WithOne()
+                        .HasForeignKey("GoldSrcOps.Domain.Servers.NextGame", "ServerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GoldSrcOps.Domain.Servers.PollSnapshot", b =>

@@ -165,7 +165,7 @@
   <data name="SignedIn" xml:space="preserve"><value>Signed in</value></data>
   <data name="PublicStatus" xml:space="preserve"><value>Server status</value></data>
   <data name="FleetFooter" xml:space="preserve"><value>CS 1.6 server</value></data>
-  <data name="UtcFooter" xml:space="preserve"><value>All times are in UTC</value></data>
+  <data name="UtcFooter" xml:space="preserve"><value>Times are in UTC unless otherwise indicated</value></data>
   <data name="SnapshotUnconfirmed" xml:space="preserve"><value>Status unknown</value></data>
   <data name="SnapshotUnconfirmedDetail" xml:space="preserve"><value>Refresh the status to check availability.</value></data>
   <data name="SnapshotWarning" xml:space="preserve"><value>These are the last known results. They may be out of date.</value></data>
@@ -244,4 +244,12 @@
   <data name="SearchRules" xml:space="preserve"><value>Search limits</value></data>
   <data name="SearchRulesDetail" xml:space="preserve"><value>Use 1 to 31 UTF-8 bytes. Control characters and STEAM_ are not allowed. Partial searches need at least 3 characters.</value></data>
   <data name="CloseSearch" xml:space="preserve"><value>Close search</value></data>
+  <data name="NextGame" xml:space="preserve"><value>Next game</value></data>
+  <data name="GameTimeZone" xml:space="preserve"><value>MSK (UTC+3)</value></data>
+  <data name="GameWindow" xml:space="preserve"><value>Scheduled session</value></data>
+  <data name="GameInvitation" xml:space="preserve"><value>Two players have agreed to play. Drop in without signing up.</value></data>
+  <data name="GameMeeting" xml:space="preserve"><value>Time to meet. See the server panel for current occupancy.</value></data>
+  <data name="GameCaution" xml:space="preserve"><value>Time agreed. Check server status and free slots before joining.</value></data>
+  <data name="GameRemoved" xml:space="preserve"><value>The scheduled time is no longer displayed.</value></data>
+  <data name="RefreshGameTime" xml:space="preserve"><value>Refresh the page before joining to check the scheduled time.</value></data>
 </root>

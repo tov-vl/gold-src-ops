@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace GoldSrcOps.Contracts.Monitoring;
 
 public sealed record PublicServerJoinResponse(
@@ -11,6 +13,10 @@ public sealed record PublicServerJoinResponse(
     DateTimeOffset? LastObservedAtUtc,
     int? Bots = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(NextGameTimestamp))]
+    public DateTimeOffset? NextGameStartsAtUtc { get; init; }
+
     // A2S players includes bots. Older servers can omit the bot count.
     public int? FreeSlots => string.Equals(State, "online", StringComparison.Ordinal)
         && Players is >= 0 && MaxPlayers is > 0 and <= byte.MaxValue

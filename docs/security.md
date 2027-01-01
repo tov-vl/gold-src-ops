@@ -209,11 +209,15 @@ anonymous public API routes and selected protected operations. Check the
 | `POST /api/servers/{id}/enable` | `Operator` |
 | `POST /api/servers/{id}/disable` | `Operator` |
 | `GET /api/servers...` | `Reader` |
+| `POST /api/servers/{id}/next-game` | `Operator` with confirmation and expected revision |
+| `GET /operator/servers/{id}/next-game` on Web | `Reader` |
+| `POST /operator/servers/{id}/next-game/review` on Web | `Operator` with a subject and antiforgery |
+| `POST /operator/servers/{id}/next-game/apply` on Web | `Operator` with antiforgery and a single-use [review](next-game.md#data-boundary) |
 | `GET /api/incidents...` | `Reader` |
 | `GET /api/dashboard/overview` | `Reader` |
 | `GET /api/public/status` | Anonymous - enabled fleet aggregates |
 | `GET /api/public/a2s-history` | Anonymous - bounded history for 24h or 7d |
-| `GET /api/public/server` | Anonymous - configured public connection details and observed state |
+| `GET /api/public/server` | Anonymous - public connection details, observed state and optional next game UTC start |
 | `GET /api/public/leaderboard` | Anonymous - published leaderboard snapshot |
 | `POST /api/public/players/search` | Anonymous - rate-limited, read-only search with a JSON body |
 | `GET /api/alert-delivery/status` | `Reader` |

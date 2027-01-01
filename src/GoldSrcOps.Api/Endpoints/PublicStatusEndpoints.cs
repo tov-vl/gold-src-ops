@@ -1,5 +1,6 @@
 using GoldSrcOps.Api.Hosting;
 using GoldSrcOps.Application.Monitoring;
+using GoldSrcOps.Application.Servers;
 using GoldSrcOps.Contracts.Monitoring;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -66,6 +67,7 @@ public static class PublicStatusEndpoints
     private static async Task<Results<Ok<PublicServerJoinResponse>, NotFound>> GetServerJoinAsync(
         PublicServerJoinOptions options,
         MonitoringReadService monitoring,
+        NextGameService games,
         CancellationToken cancellationToken)
     {
         if (!options.Enabled)
@@ -73,7 +75,7 @@ public static class PublicStatusEndpoints
             return TypedResults.NotFound();
         }
 
-        var server = await monitoring.GetPublicServerJoinAsync(options.ServerId, cancellationToken);
+        var server = await monitoring.GetPublicServerJoinAsync(options.ServerId, cancellationToken).ConfigureAwait(false);
         if (server is null)
         {
             return TypedResults.NotFound();
@@ -88,7 +90,10 @@ public static class PublicStatusEndpoints
             server.Players,
             server.MaxPlayers,
             server.LastObservedAtUtc,
-            server.Bots));
+            server.Bots)
+        {
+            NextGameStartsAtUtc = await games.ReadPublicStartAsync(options.ServerId, cancellationToken).ConfigureAwait(false)
+        });
     }
 
     private static Results<Ok<PublicLeaderboardResponse>, NotFound> GetLeaderboard(
