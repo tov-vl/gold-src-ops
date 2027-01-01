@@ -217,6 +217,9 @@ handling and existing ranks unless a reviewed change explicitly revises them.
   [daily PostgreSQL](postgresql-backup.md#production-cadence-decision) and
   [weekly player backups](game-player-data-schedule.md). Investigate new
   failures under the relevant runbook. Preserve old `Unknown` claims and gaps.
+  The [2027-01-01 R3 cutover](archive-trigger-rollout.md#forward-archive-resumption-on-2027-01-01)
+  restored hourly Archive. Independent Recovery verified both scheduled
+  slots. The preceding 341 hours of Archive coverage remain unconfirmed.
 - Keep the existing CI jobs after [three comparable full runs](technical-acceptance.md#ci-timing-after-prs-633-635).
   Revisit container parallelism if the gap to Browser Smoke grows consistently.
 - Defer plugin packs, extra modes, paid advantages, cosmetics, economies and

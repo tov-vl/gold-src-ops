@@ -482,10 +482,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   telemetry isolation, queue recovery and player storage. Human acceptance
   remains open. The [November preflight](gameplay-pilot.md#server-preflight-evidence-on-2026-11-22)
   is a sample only.
-- [Archive acceptance](archive-trigger-progress.md#21321-r3-acceptance-on-2026-12-08)
-  covers specific slots. Preserve both the [November](archive-trigger-rollout.md#forward-archive-resumption-on-2026-11-30)
+- **OPS-1 - [Archive resumed on 2027-01-01](archive-trigger-rollout.md#forward-archive-resumption-on-2027-01-01).**
+  Both scheduled slots reached `Verified`. Two independent Recovery jobs
+  matched the object hashes, sizes and reports. Keep the `Unknown` claim and the
+  341-hour coverage gap in the record. Retain the earlier
+  [November](archive-trigger-rollout.md#forward-archive-resumption-on-2026-11-30)
   and [December](archive-trigger-rollout.md#forward-archive-resumption-on-2026-12-05)
-  histories, including unconfirmed intervals.
+  gaps alongside the [2.132.1 acceptance](archive-trigger-progress.md#21321-r3-acceptance-on-2026-12-08).
 - The [daily PostgreSQL decision](postgresql-backup.md#production-cadence-decision)
   and [weekly player schedule](game-player-data-schedule.md) stand.
   The one-hour RPO was tested in isolation. No change of provider or cadence

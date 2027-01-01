@@ -1,6 +1,7 @@
 # Archive External Trigger R3 Delivery Preparation
 
-Updated on 2026-11-30. Component 2.132.0 is stable from accepted candidate
+On 2027-01-01, [hourly Archive resumed on 2.132.1](#forward-archive-resumption-on-2027-01-01)
+with a new ledger generation. The original rollout below used 2.132.0 from
 `archive-trigger-v2.132.0-rc.4`.
 The approved retained-ledger R3 passed controlled and two natural Archive slots
 with independent Recovery, observer/Operator acceptance and final runtime proof.
@@ -261,3 +262,38 @@ and reproduced the deterministic reports. The first accepted forward window
 starts 2026-12-04 17:48 UTC. The interval from
 2026-12-04 00:48 UTC to 2026-12-04 17:48 UTC
 remains unconfirmed. Keep the raw object, ledger and operator records private.
+
+## Forward Archive Resumption On 2027-01-01
+
+The [2026-12-17 13:53 UTC writer](https://github.com/tov-vl/gold-src-ops/actions/runs/50068748092)
+failed after dispatch. Its claim moved from `Accepted` to `Unknown`, blocking
+later slots. The storage check found no matching object. The cause remains
+unresolved. The operator preserved the claim without replaying it.
+
+The R3 cutover stopped the timer, paused GitHub admission and drained the
+writer. The original ledger and its protected copy matched in size and
+SHA-256. They retained 284 verified claims and all four transitions of the
+`Unknown` claim. The writer, observer and GitHub admission switched to the
+same new generation. Archive trigger 2.132.1 resumed hourly at minute 53
+with the same credentials and legacy scheduling disabled.
+
+| Slot (UTC) | Archive | Verified at (UTC) | Independent Recovery | Bytes |
+| --- | --- | --- | --- | ---: |
+| 17:53 | [53176359316](https://github.com/tov-vl/gold-src-ops/actions/runs/53176359316) | 17:55:04 | [53177203395](https://github.com/tov-vl/gold-src-ops/actions/runs/53177203395) | 539,245 |
+| 18:53 | [53183639683](https://github.com/tov-vl/gold-src-ops/actions/runs/53183639683) | 18:55:04 | [53184625208](https://github.com/tov-vl/gold-src-ops/actions/runs/53184625208) | 539,249 |
+
+The observer confirmed both automatic slots. Each independent B2 reader job
+matched the object length and SHA-256 from its Archive receipt and reproduced
+the deterministic report against a fresh export. All four jobs passed on the
+first attempt. The final check found two `Verified` claims, no open claims in
+the new ledger and an unchanged original ledger hash.
+
+Each 24-hour window ended five minutes before its slot. Both reports showed
+1,440 successful minutes each, with no failed or missing minutes. The 10
+extra minutes in each file fall outside the report. The windows overlap by
+23 hours and cover 25 distinct hours in total.
+
+The **341-hour interval** `[2026-12-17 12:48, 2026-12-31 17:48)` UTC remains
+unconfirmed, from the end of the [last verified window](https://github.com/tov-vl/gold-src-ops/actions/runs/50057345510)
+to the start of the first resumed window. No backfill ran. This gap in
+Archive evidence does not establish server downtime or player data loss.
