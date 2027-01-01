@@ -85,10 +85,27 @@ static page shows the time at render and asks the player to reload.
 
 ## Release boundary
 
-This work does not authorize an open game or a deployment. Follow the
-[R2 procedure](release-process.md) for a future release with the same
-infrastructure. Run [the migration job](deployment.md) separately, then
-update API before Web. Ordinary startup does not migrate.
+[API and Web v2.145.0](release-notes-v2.145.md) is planned as an
+[R2 release](deployment.md#risk-based-release-gates) because it adds
+a table and an operator write. Candidate publication, target acceptance
+and stable promotion are pending. A release does not schedule a game.
+
+1. Freeze `v2.145.0-rc.1` on the reviewed main commit after full CI.
+   Verify both immutable images, their source labels and the API bundle
+   following the [release process](release-process.md).
+2. Before rollout, match the running images to the rollback records for
+   [API v2.138.0](v2.138-public-counts.md) and
+   [Web v2.144.0](v2.144-player-pages.md#stable-publication). Stop on
+   drift. Require a fresh backup and an isolated restore and migration
+   rehearsal. Check that the previous API still reads the migrated data.
+3. Run [one migration job](deployment.md#apply-migrations) from the
+   candidate API image. Ordinary startup does not migrate. Update API,
+   verify readiness and compatibility with the earlier Web, then update
+   Web. Keep existing worker counts, AlertReceiver and the game host.
+4. Verify health, the public pages without a scheduled time, anonymous
+   denial, Reader access without edit controls and the Operator review
+   path. Do not publish a test game to the public site. Stop and
+   reconcile discrepancies before any stable promotion.
 
 The [additive migration](../src/GoldSrcOps.Infrastructure/Persistence/Migrations/20270101115317_AddServerNextGames.cs)
 creates an empty table with its own primary key and a restrictive foreign
