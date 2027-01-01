@@ -85,6 +85,7 @@ public static class DependencyInjection
         services.AddScoped<IOutboxStore, EfOutboxStore>();
         services.AddScoped<IOutboxWriter, EfOutboxWriter>();
         services.AddScoped<IServerRepository, EfServerRepository>();
+        services.AddScoped<INextGameRepository, EfNextGameRepository>();
         services.AddScoped<IIncidentRepository, EfIncidentRepository>();
         services.AddScoped<IMonitoringReadRepository, EfMonitoringReadRepository>();
         services.AddScoped<IPollSnapshotRetentionRepository, EfPollSnapshotRetentionRepository>();

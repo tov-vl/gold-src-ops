@@ -60,6 +60,19 @@
     font-size: 0.86rem;
 }
 
+.next-game-link {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1rem;
+    margin: 1.5rem 0 0;
+    font-size: .9rem;
+    color: var(--ink-soft);
+}
+
+.next-game-link a {
+    font-weight: 700;
+}
+
 .configuration-summary,
 .review-summary {
     display: grid;

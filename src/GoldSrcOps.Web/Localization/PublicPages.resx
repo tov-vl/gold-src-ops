@@ -165,7 +165,7 @@
   <data name="SignedIn" xml:space="preserve"><value>Вход выполнен</value></data>
   <data name="PublicStatus" xml:space="preserve"><value>Статус серверов</value></data>
   <data name="FleetFooter" xml:space="preserve"><value>Сервер CS 1.6</value></data>
-  <data name="UtcFooter" xml:space="preserve"><value>Время указано в UTC</value></data>
+  <data name="UtcFooter" xml:space="preserve"><value>Часовой пояс по умолчанию - UTC</value></data>
   <data name="SnapshotUnconfirmed" xml:space="preserve"><value>Статус неизвестен</value></data>
   <data name="SnapshotUnconfirmedDetail" xml:space="preserve"><value>Обнови статус, чтобы проверить доступность.</value></data>
   <data name="SnapshotWarning" xml:space="preserve"><value>Данные устарели. Показаны последние известные результаты.</value></data>
@@ -244,4 +244,12 @@
   <data name="SearchRules" xml:space="preserve"><value>Ограничения поиска</value></data>
   <data name="SearchRulesDetail" xml:space="preserve"><value>От 1 до 31 байта UTF-8, без управляющих символов и STEAM_. Для поиска по части ника нужны хотя бы 3 символа.</value></data>
   <data name="CloseSearch" xml:space="preserve"><value>Закрыть поиск</value></data>
+  <data name="NextGame" xml:space="preserve"><value>Ближайшая игра</value></data>
+  <data name="GameTimeZone" xml:space="preserve"><value>МСК (UTC+3)</value></data>
+  <data name="GameWindow" xml:space="preserve"><value>Время встречи</value></data>
+  <data name="GameInvitation" xml:space="preserve"><value>Двое договорились сыграть. Присоединяйся без записи.</value></data>
+  <data name="GameMeeting" xml:space="preserve"><value>Время встречи наступило. Текущий онлайн виден в карточке сервера.</value></data>
+  <data name="GameCaution" xml:space="preserve"><value>Время согласовано. Проверь статус сервера и свободные места перед входом.</value></data>
+  <data name="GameRemoved" xml:space="preserve"><value>Время встречи больше не отображается.</value></data>
+  <data name="RefreshGameTime" xml:space="preserve"><value>Обнови страницу перед входом, чтобы проверить время встречи.</value></data>
 </root>

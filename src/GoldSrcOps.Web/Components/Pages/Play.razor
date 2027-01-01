@@ -1,5 +1,6 @@
 @page "/play"
 @inject PublicStatusClient StatusClient
+@inject TimeProvider Clock
 @inject ILogger<Play> Logger
 
 <PublicPageHead Path="/play" Text="Text" Title="@Text["PlayTitle"]" Description="@Text["PlayDescription"]" />
@@ -25,6 +26,14 @@
         </div>
         <PublicServerCard Text="Text" Server="_server" Path="/play" Loading="_isLoading" />
         <div class="play-intro__steps">
+            @{
+                var now = Clock.GetUtcNow();
+                var available = _server is { State: "online", LastObservedAtUtc: { } observed, FreeSlots: >= 2 } &&
+                    (now - observed).TotalSeconds is >= 0 and <= 180;
+            }
+            <span class="visually-hidden" role="status" aria-atomic="true"
+                  data-game-announcement data-removed="@Text["GameRemoved"]"></span>
+            <NextGameCard Text="Text" Start="_server?.NextGameStartsAtUtc" Now="now" Available="available" />
             <GamePreview Text="Text" />
             <a class="play-intro__link" href="@(Text.Link("/play") + "#first-steps")">@Text["HowToStart"] <span aria-hidden="true">↓</span></a>
         </div>

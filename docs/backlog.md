@@ -381,6 +381,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 
 ### After the pilot
 
+- **P1 PRODUCT-14 - [Next game](next-game.md) implemented locally.**
+  The operator can review, publish and cancel a single 30-minute
+  invitation on both versions of `/play`. Deployment and the first
+  public announcement remain separate decisions. Require PLAY-2,
+  approval for an open game and an agreed time with a host and guest.
 - **P1 GROUP-1 - Test a reason to return.** Depends on PLAY-2 and a usable
   baseline. Agree on a window and run the [small series](community-growth.md).
   Report distinct participants, return opportunities, voluntary and prompted

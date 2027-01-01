@@ -2087,3 +2087,17 @@ decision. Closed-byte identity, private semantic equality after checkpoint,
 independent backup readback and runtime/module identity are separate gates.
 Keep the ordinary backup format and process-only durability boundary unchanged.
 See the [installer contract and local verification](paired-player-storage-installer.md).
+
+## Decision 53 - Separate a hosted game time from observed occupancy
+
+[Next game](next-game.md) is a single operator-confirmed invitation per
+inventory server. Expose only its UTC start on the existing public join
+response for the enabled target. Keep the revision and operation ID on
+the protected path for concurrency checks and readback after an
+uncertain result. Expire the invitation at read time, 30 minutes after
+the start. Cancellation retains the revision so a delayed write cannot
+recreate the first announcement.
+
+Only observed population determines available places. An invitation
+cannot reserve a slot, change monitoring, dispatch a game command or
+count as attendance. Agreement stays in the participants' own chat.

@@ -1,0 +1,209 @@
+@page "/operator/servers/{ServerId:guid}/next-game"
+@attribute [Authorize(Policy = WebSecurity.ReaderPolicy)]
+@inject AuthenticationStateProvider AuthenticationState
+@inject IReaderApiClient Reader
+@inject NextGameClient Games
+@inject NextGameConfirmations Confirmations
+@inject TimeProvider Clock
+
+<PageTitle>Next game | GoldSrcOps</PageTitle>
+
+<div class="schedule">
+    <a class="back" href="@($"/operator/servers/{ServerId:D}/settings")">← Server configuration</a>
+    <p class="eyebrow">@_server?.Name</p>
+    <h1>Next game</h1>
+    <ServerSectionNav ServerId="@ServerId" />
+
+    @if (_snapshot is null)
+    {
+        <p class="notice" role="alert">Cannot verify the schedule. Check the server and reload before making any changes.</p>
+    }
+    else
+    {
+        var current = NextGameTime.IsCurrent(_snapshot.StartsAtUtc, _now);
+        var visible = _snapshot.IsPublicTarget && _snapshot.MonitoringEnabled;
+        var stamp = _review?.Draft.Start ?? (current ? _snapshot.StartsAtUtc : null);
+        <div class="columns">
+            <section class="editor" aria-labelledby="schedule-title">
+                <p class="eyebrow">Revision @_snapshot.Revision</p>
+                <h2 id="schedule-title">@Heading(current)</h2>
+                @if (_notice is not null)
+                {
+                    <p class="notice" role="status">@_notice</p>
+                }
+                @if (stamp.HasValue)
+                {
+                    <div class="when">
+                        <strong>@NextGameTime.Range(stamp.Value, NextGameTime.Moscow) MSK</strong>
+                        <span>@NextGameTime.Range(stamp.Value, TimeSpan.Zero) UTC</span>
+                    </div>
+                }
+                @if (!visible)
+                {
+                    <p>This server is not the active public target. An existing announcement could reappear when it becomes active again.</p>
+                }
+                <AuthorizeView Policy="@WebSecurity.OperatorPolicy">
+                    <Authorized>
+                        @if (_checking)
+                        {
+                            <a class="button" href="@($"{Path}?result=check&change={Change}")">Check saved state</a>
+                        }
+                        else if (_review is not null)
+                        {
+                            var cancel = _review.Draft.Cancelling;
+                            <form method="post" action="@(Path + "/apply")">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="ConfirmationToken" value="@_review.Token" />
+                                <label class="attest">
+                                    <input type="checkbox" name="Confirmed" value="true" required />
+                                    <span>@(cancel ? "Remove this announcement from both language versions of /play."
+                                        : "The host and a guest confirmed this time. An open game is approved.")</span>
+                                </label>
+                                <div class="actions">
+                                    <button type="submit" class="@(cancel ? "danger" : null)">@(cancel ? "Cancel announcement" : "Publish")</button>
+                                    <a href="@Path">@(cancel ? "Keep announcement" : "Discard review")</a>
+                                </div>
+                                <p class="hint">Confirm before @_review.Deadline.ToOffset(NextGameTime.Moscow).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) MSK.</p>
+                            </form>
+                        }
+                        else if (current || visible)
+                        {
+                            <form method="post" action="@(Path + "/review")">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="Revision" value="@_snapshot.Revision" />
+                                <input type="hidden" name="Action" value="@(current ? "cancel" : "publish")" />
+                                @if (current)
+                                {
+                                    <p>The announcement expires automatically. To reschedule, cancel it and agree on a new time.</p>
+                                    <button type="submit" class="danger">Review cancellation</button>
+                                }
+                                else
+                                {
+                                    <p>Agree on a time with the host and one guest first. Keep their replies in your chat.</p>
+                                    <div class="fields">
+                                        <label>Date in Moscow
+                                            <input type="date" name="Date" min="@LocalDay(_now)" max="@LocalDay(_now + NextGameTime.Horizon)" required />
+                                        </label>
+                                        <label>Start time (MSK)<input type="time" name="Time" step="60" required /></label>
+                                    </div>
+                                    <p class="hint">Moscow time (UTC+3) · 30 minutes · Up to 7 days ahead</p>
+                                    <button type="submit">Review announcement</button>
+                                }
+                            </form>
+                        }
+                    </Authorized>
+                    <NotAuthorized>
+                        <p>You can view this schedule. Only an operator can change it.</p>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </section>
+            <section class="preview" aria-labelledby="preview-title">
+                <h2 id="preview-title">Player preview</h2>
+                @if (visible && stamp.HasValue && _review?.Draft.Cancelling != true)
+                {
+                    <p>@(_review is null ? "Saved time on /play" : "Draft only") · Example with free slots</p>
+                    <NextGameCard Text="Russian" Start="stamp" Now="_now" Available="true" />
+                    <NextGameCard Text="English" Start="stamp" Now="_now" Available="true" />
+                }
+                else
+                {
+                    <p>@(_review is null ? "No announcement on /play." : "After cancellation, the usual page remains without an announcement.")</p>
+                }
+                <p class="hint">No registration or reserved slots. Open pages can take longer to update. Tell the group about changes in your chat.</p>
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid ServerId { get; set; }
+    [SupplyParameterFromQuery(Name = "result")] private string? Result { get; set; }
+    [SupplyParameterFromQuery(Name = "change")] private string? Change { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
+
+    private static PublicPageText Russian => PublicPageText.For("ru");
+    private static PublicPageText English => PublicPageText.For("en");
+    private string Path => $"/operator/servers/{ServerId:D}/next-game";
+    private ServerResponse? _server;
+    private NextGameResponse? _snapshot;
+    private NextGameConfirmations.Entry? _review;
+    private DateTimeOffset _now;
+    private string? _notice;
+    private bool _checking;
+
+    private static string LocalDay(DateTimeOffset utc) =>
+        utc.ToOffset(NextGameTime.Moscow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private string Heading(bool current) => _review is not null
+        ? _review.Draft.Cancelling ? "Review cancellation" : "Review announcement"
+        : current ? "Scheduled time" : "No game scheduled";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _snapshot = null;
+        _review = null;
+        _notice = null;
+        _checking = false;
+        var cancellation = HttpContext.RequestAborted;
+        try
+        {
+            _server = await Reader.GetServerAsync(ServerId, cancellation);
+            if (_server?.Id != ServerId)
+            {
+                return;
+            }
+
+            _snapshot = await Games.ReadAsync(ServerId, cancellation);
+        }
+        catch (Exception error) when (NextGameClient.IsReadFailure(error) && !cancellation.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (_snapshot is null)
+        {
+            return;
+        }
+
+        _now = Clock.GetUtcNow();
+        _notice = Result switch
+        {
+            "time" => "Choose a future time in Moscow, up to 7 days ahead.",
+            "changed" => "The saved state changed. Review it before taking further action.",
+            "expired" => "This review expired or was already used. Check the current schedule.",
+            "rejected" => "The change was rejected. Check the time and permissions.",
+            "unavailable" => "Cannot prepare this review. Check the saved state.",
+            _ => null,
+        };
+        if (Result is not ("review" or "check") || !Guid.TryParseExact(Change, "D", out var id))
+        {
+            return;
+        }
+
+        var user = (await AuthenticationState.GetAuthenticationStateAsync()).User;
+        var subject = WebSecurity.GetSubject(user);
+        if (subject is null || !user.IsInRole(WebSecurity.OperatorRole))
+        {
+            return;
+        }
+
+        var entry = Confirmations.Find(id, subject, ServerId);
+        switch (Result)
+        {
+            case "review" when entry?.Token is not null && entry.Draft.Revision == _snapshot.Revision &&
+                (entry.Draft.Cancelling || (_snapshot.IsPublicTarget && _snapshot.MonitoringEnabled)):
+                _review = entry;
+                break;
+            case "check" when entry is { Token: null }:
+                _checking = _snapshot.Revision <= entry.Draft.Revision;
+                _notice = _checking ? "Outcome unknown. Do not send the change again. Check the saved state."
+                    : !entry.Draft.Matches(_snapshot) ? "A different change is current. The earlier request cannot be confirmed."
+                    : entry.Draft.Cancelling ? "Cancellation verified. Notify the group in your chat."
+                    : "Saved announcement verified.";
+                break;
+            default:
+                _notice = "Review unavailable. Only the current saved state is shown.";
+                break;
+        }
+    }
+}

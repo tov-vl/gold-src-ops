@@ -33,10 +33,15 @@
                 <h1>@_server.Name</h1>
                 <p class="target">@_server.Game · <code>@_server.Host:@_server.QueryPort</code></p>
             </div>
-            <p>Inspect connection and polling metadata. Updates are available only while monitoring is paused.</p>
+            <p>Pause monitoring to change connection or polling settings.</p>
         </header>
 
         <ServerSectionNav ServerId="@ServerId" />
+
+        <p class="next-game-link">
+            <a href="@($"/operator/servers/{ServerId:D}/next-game")">Next game</a>
+            <span>Manage the announcement on /play without pausing monitoring.</span>
+        </p>
 
         @if (GetResultMessage() is { } resultMessage)
         {

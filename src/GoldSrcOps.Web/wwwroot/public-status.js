@@ -27,6 +27,102 @@
     let stopped = false;
     let tickId;
 
+    const game = home ? null : page.querySelector("[data-next-game]");
+    const gameNotice = page.querySelector("[data-game-announcement]");
+    let schedule;
+
+    function announceGame(text) {
+        if (gameNotice && gameNotice.textContent !== text) gameNotice.textContent = text;
+    }
+
+    function clearGame() {
+        if (!game) return;
+        if (schedule) announceGame(stopped || document.hidden ? "" : gameNotice?.dataset.removed || "");
+        schedule = null;
+        game.hidden = true;
+        delete game.dataset.nextStartMs;
+        delete game.dataset.serverNowMs;
+        game.querySelector("time")?.removeAttribute("datetime");
+        for (const field of game.querySelectorAll("[data-game-title], [data-game-range], [data-game-date], [data-game-message]")) {
+            if (field.textContent) field.textContent = "";
+        }
+    }
+
+    function updateGame() {
+        if (!schedule) return;
+        const { start, reference, received } = schedule;
+        const elapsed = performance.now() - received;
+        const now = reference + elapsed;
+        if (document.hidden || elapsed < 0 || elapsed >= 70_000 || now >= start + 30 * 60_000) {
+            clearGame();
+            return;
+        }
+        const active = now >= start;
+        const free = Number(panel.dataset.freeSlots);
+        const available = panel.dataset.state === "online" && ["empty", "partial"].includes(panel.dataset.occupancy) &&
+            Number.isInteger(free) && free >= 2 && free <= 255;
+        const title = active ? game.dataset.active : game.dataset.upcoming;
+        const message = !available ? game.dataset.caution : active ? game.dataset.meeting : game.dataset.invitation;
+        if (game.hidden || schedule.changed || schedule.title.textContent !== title || schedule.message.textContent !== message) {
+            announceGame(`${title}. ${schedule.when}. ${message}`);
+            schedule.changed = false;
+        }
+        if (schedule.title.textContent !== title) schedule.title.textContent = title;
+        if (schedule.message.textContent !== message) schedule.message.textContent = message;
+        game.hidden = false;
+    }
+
+    function readGame(root, received) {
+        if (!game) return;
+        try {
+            readSchedule(root, received);
+        } catch {
+            // A formatting error in the optional time cannot invalidate the connection details.
+            clearGame();
+        }
+    }
+
+    function readSchedule(root, received) {
+        // Only accept numeric times. Keep all copy and markup in the original localized page.
+        const sources = root.querySelectorAll("[data-next-game]");
+        if (sources.length !== 1 || panel.dataset.failed === "true" || panel.dataset.state === "unavailable") return clearGame();
+        const { nextStartMs, serverNowMs } = sources[0].dataset;
+        if (!/^\d{13}$/.test(nextStartMs) || !/^\d{13}$/.test(serverNowMs)) return clearGame();
+        const start = Number(nextStartMs);
+        const reference = Number(serverNowMs);
+        if (start % 60_000 || start - reference > 7 * 86400_000 || reference - start >= 30 * 60_000) return clearGame();
+        const title = game.querySelector("[data-game-title]");
+        const message = game.querySelector("[data-game-message]");
+        const range = game.querySelector("[data-game-range]");
+        const day = game.querySelector("[data-game-date]");
+        if (!title || !message || !range || !day) return clearGame();
+
+        const moscow = new Date(start + 3 * 3600_000);
+        const end = new Date(moscow.getTime() + 30 * 60_000);
+        const clock = value => value.toISOString().slice(11, 16);
+        const date = value => {
+            const parts = new Intl.DateTimeFormat(page.lang === "en" ? "en-GB" : "ru-RU",
+                { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).formatToParts(value);
+            return parts.filter(part => ["day", "month", "year"].includes(part.type)).map(part => part.value).join(" ");
+        };
+        const days = moscow.getUTCDate() === end.getUTCDate() ? date(moscow) : `${date(moscow)} - ${date(end)}`;
+        const hours = `${clock(moscow)} - ${clock(end)}`;
+        if (day.textContent !== days) day.textContent = days;
+        if (range.textContent !== hours) range.textContent = hours;
+        const changed = game.dataset.nextStartMs !== nextStartMs;
+        if (changed) range.dateTime = new Date(start).toISOString();
+        game.dataset.nextStartMs = nextStartMs;
+        game.dataset.serverNowMs = serverNowMs;
+        schedule = { start, reference, received, title, message, changed, when: `${days}, ${range.parentElement.textContent.trim()}` };
+        updateGame();
+    }
+
+    function suspendGame() {
+        if (!schedule) return;
+        clearGame();
+        nextRefresh = performance.now();
+    }
+
     function prepareConnection(connection) {
         if (!connection) return;
         connection.querySelector("[data-copy-connect]").hidden = false;
@@ -78,6 +174,7 @@
         panel.dataset.state = "unknown";
         panel.dataset.occupancy = "unknown";
         delete panel.dataset.bots;
+        delete panel.dataset.freeSlots;
         panel.querySelector(".join-panel__full")?.remove();
         panel.querySelector("[data-population]")?.remove();
         updateShare();
@@ -320,11 +417,15 @@
             const html = await readPage(response);
             if (stopped || document.hidden || active.signal.aborted) return;
             const nextPage = new DOMParser().parseFromString(html, "text/html").querySelector(home ? ".status-page" : ".play-page");
-            apply(validate(nextPage));
+            const validated = validate(nextPage);
+            apply(validated);
+            if (validated.next.dataset.failed === "true") clearGame();
+            else readGame(nextPage, lastRequest);
         } catch {
             if (!stopped && !document.hidden && active.signal.reason !== "hidden") {
                 markUnconfirmed(page.dataset.statusFailureWarning);
                 unconfirmFleet();
+                clearGame();
                 setFeedback(page.dataset.statusFailure, true);
                 updateAges();
             }
@@ -340,6 +441,7 @@
     function tick() {
         if (stopped || document.hidden) return;
         updateAges();
+        updateGame();
         announceState();
         if (performance.now() >= nextRefresh) void refresh();
     }
@@ -348,13 +450,14 @@
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
             controller?.abort("hidden");
+            suspendGame();
             setFeedback(page.dataset.refreshPaused);
         } else {
             setFeedback(page.dataset.refreshActive);
             tick();
         }
     });
-    window.addEventListener("pagehide", () => { stopped = true; controller?.abort(); clearInterval(tickId); });
+    window.addEventListener("pagehide", () => { stopped = true; controller?.abort("hidden"); suspendGame(); clearInterval(tickId); });
     window.addEventListener("pageshow", () => {
         if (!stopped) return;
         stopped = false;
@@ -365,6 +468,7 @@
     prepareConnection(card.querySelector("[data-play-connection]"));
     updateShare();
     updateAges();
+    readGame(page, 0);
     announceState();
     tickId = setInterval(tick, 1000);
 })();

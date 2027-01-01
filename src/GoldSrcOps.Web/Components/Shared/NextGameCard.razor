@@ -1,0 +1,29 @@
+@{
+    var start = NextGameTime.IsCurrent(Start, Now) ? Start : null;
+    var active = start <= Now;
+    var local = start?.ToOffset(NextGameTime.Moscow);
+}
+<section class="next-game" hidden="@(!start.HasValue)" lang="@Text.Code"
+         data-next-game data-next-start-ms="@start?.ToUnixTimeMilliseconds()" data-server-now-ms="@Now.ToUnixTimeMilliseconds()"
+         data-upcoming="@Text["NextGame"]" data-active="@Text["GameWindow"]"
+         data-invitation="@Text["GameInvitation"]" data-meeting="@Text["GameMeeting"]" data-caution="@Text["GameCaution"]">
+    <h2><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2" /></svg>
+        <span data-game-title>@(start.HasValue ? Text[active ? "GameWindow" : "NextGame"] : null)</span>
+    </h2>
+    <div class="next-game__clock">
+        <time datetime="@(start?.ToString("O", CultureInfo.InvariantCulture))" data-game-range>@(local.HasValue
+            ? FormattableString.Invariant($"{local:HH:mm} - {local + NextGameTime.Duration:HH:mm}") : null)</time>
+        <span>@Text["GameTimeZone"]</span>
+    </div>
+    <div data-game-date>@(start.HasValue ? NextGameTime.DateLabel(start.Value, Text.Code) : null)</div>
+    <p data-game-message>@(start.HasValue ? Text[!Available ? "GameCaution" : active ? "GameMeeting" : "GameInvitation"] : null)</p>
+    <noscript>@Text["RefreshGameTime"]</noscript>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PublicPageText Text { get; set; } = null!;
+    [Parameter, EditorRequired] public DateTimeOffset? Start { get; set; }
+    [Parameter, EditorRequired] public DateTimeOffset Now { get; set; }
+    [Parameter, EditorRequired] public bool Available { get; set; }
+}
