@@ -35,6 +35,9 @@
   <data name="JoinSteam" xml:space="preserve"><value>Connect via Steam</value></data>
   <data name="TryJoin" xml:space="preserve"><value>Try connecting</value></data>
   <data name="ConsoleHint" xml:space="preserve"><value>Or paste this into the CS 1.6 console</value></data>
+  <data name="SteamRetryQuestion" xml:space="preserve"><value>Game didn't open?</value></data>
+  <data name="SteamRetry" xml:space="preserve"><value>Start Steam and try again.</value></data>
+  <data name="SteamConsoleSteps" xml:space="preserve"><value>Copy the command. In CS 1.6, press ~ below Esc, paste it and press Enter.</value></data>
   <data name="CopySuccess" xml:space="preserve"><value>Command copied.</value></data>
   <data name="CopyFailure" xml:space="preserve"><value>Select the entire command and copy it manually.</value></data>
   <data name="CopyCommand" xml:space="preserve"><value>Copy command</value></data>

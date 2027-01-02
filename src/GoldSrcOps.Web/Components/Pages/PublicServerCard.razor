@@ -51,9 +51,14 @@
     @if (Server is not null)
     {
         <div data-play-connection class="@(Home ? "public-server__connect" : null)">
-            <a class="join-panel__steam public-server__steam" href="@($"steam://connect/{Address}")" data-play-steam>
-                @(CanInvite ? Text["JoinSteam"] : Text["TryJoin"])
-            </a>
+            <div class="steam-launch">
+                <a class="join-panel__steam public-server__steam" href="@($"steam://connect/{Address}")" data-play-steam>
+                    @(CanInvite ? Text["JoinSteam"] : Text["TryJoin"])
+                </a>
+                <div role="status" aria-atomic="true">
+                    <p class="steam-retry" data-steam-hint hidden><strong>@Text["SteamRetryQuestion"]</strong> @Text["SteamRetry"]</p>
+                </div>
+            </div>
             @if (Home)
             {
                 <a class="intro__play" href="@Text.Link("/play")" data-play-guide>@Text["HomePlay"] <span aria-hidden="true">→</span></a>
@@ -139,6 +144,7 @@
     }
 
     private RenderFragment Command => @<div class="command-block">
+        <p class="steam-steps" data-steam-hint hidden>@Text["SteamConsoleSteps"]</p>
         <div class="console-line">
             <code class="join-panel__command" tabindex="0">@ConnectCommand</code>
             <button type="button" class="join-panel__copy public-server__copy" hidden

@@ -62,6 +62,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   link still works and may need a network request. After JOIN-5, verify
   both languages and directory links in the next Web release that includes
   the fix. The pilot can use the plain guide link.
+- **P1 JOIN-9 - [Steam connection hint](invitation-journey-ru.md#join-9) checked locally.**
+  After a Steam attempt, both languages offer a retry and console steps
+  for the same address. No new metric or automatic retry. The local browser
+  intercepted the handoff. Check whether a guest can find the command
+  unaided in PLAY-1 if the game does not open. No deployment.
 - **UX-4 to UX-6 - [Web v2.144.0 shipped](v2.144-player-pages.md).**
   The home page and play guide
   share a [compact server card](../src/GoldSrcOps.Web/Components/Pages/PublicServerCard.razor).
