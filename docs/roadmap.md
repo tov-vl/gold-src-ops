@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 09fdcfd](https://github.com/tov-vl/gold-src-ops/tree/09fdcfd1814a239373cbd28d824b2b59c4b03bdd), reviewed on 2027-01-02.
+Planning baseline - [main at 208a0a1](https://github.com/tov-vl/gold-src-ops/tree/208a0a19290ac4be6a4cc0d38a474f79e247361c), reviewed on 2027-01-02.
 The next goal is to help real players find the server, start a useful
 session and choose to return. The solo hint is live. Only human visits
 can show whether it helps the first player decide what to do next.
@@ -43,18 +43,26 @@ stable through the measurements. All times below are Moscow time.
 
 - January 3 from 15:17 - review [OUTREACH-9](backlog.md#discovery-and-outreach)
   once both weeks of game observations and the separate week of tagged
-  guide requests are available. Show listing visibility, visits and shared
+  guide requests are available. Keep the [last 53 minutes](community-outreach-ru.md#outreach-9)
+  of tagged requests in the Web comparison only. Show listing visibility, visits and shared
   rounds separately. Report gaps and the effect of excluding tests and maintenance.
 - January 4 from 00:30 - check [JOIN-5](v2.141-play-actions.md#first-full-week)
   across [four intervals](v2.144-player-pages.md#join-5-measurement-boundary)
   before considering a Web restart. A Steam click records an attempt.
 - January 5 - recheck the English weekly canonical and Yandex listing.
 
-**P1 JOIN-8.** [PR #731](https://github.com/tov-vl/gold-src-ops/pull/731)
-keeps [connection help](invitation-journey-ru.md#join-8) in the loaded
-guide after visits from tagged directory links. Plan a Web release after
-the JOIN-5 review. Keep the signed candidate unchanged and the wording
-experiments local.
+**P1 JOIN-8 and JOIN-9.** [PR #731](https://github.com/tov-vl/gold-src-ops/pull/731)
+keeps connection help in the loaded guide after a tagged visit.
+[PR #733](https://github.com/tov-vl/gold-src-ops/pull/733) offers a
+[console fallback](invitation-journey-ru.md#join-9) after a Steam attempt.
+Both are on main. Plan their Web release after the JOIN-5 review.
+The [signed candidate](next-game.md#release-boundary) predates both changes.
+
+**Local trials.** [JOIN-10](invitation-journey-ru.md#join-10) highlights
+sharing on touch screens. [PRODUCT-20](invitation-journey-ru.md#product-20)
+links to the meeting time in the single-column guide. Check the phone-to-PC
+handoff with a guest. Keep the public schedule empty until an open game
+is approved after PLAY-2 and two participants agree on a time.
 
 [PRODUCT-9](player-solo-hints-0.45.0.md#production-acceptance) and
 [JOIN-6](gameplay-product-review-ru.md#join-6) are live. In PLAY-1 record

@@ -23,7 +23,14 @@ public sealed class NextGamePublicTests
         Assert.Equal(["/api/public/server"], factory.Handler.RequestedPaths.ToArray());
         Assert.Contains($">{title}</span>", body, StringComparison.Ordinal);
         Assert.Contains($">{zone}</span>", body, StringComparison.Ordinal);
-        Assert.Contains(start.AddHours(3).ToString("HH:mm", CultureInfo.InvariantCulture), body, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{path}#next-game\"", body, StringComparison.Ordinal);
+        Assert.Contains("id=\"next-game\"", body, StringComparison.Ordinal);
+        var lead = body.Split("class=\"play-lede\"")[1].Split("</p>")[0];
+        var moscow = start.AddHours(3);
+        Assert.Contains(moscow.ToString("HH:mm", CultureInfo.InvariantCulture), lead, StringComparison.Ordinal);
+        var range = body.Split("data-game-range")[1].Split("</time>")[0];
+        var expected = string.Create(CultureInfo.InvariantCulture, $"{moscow:HH:mm} - {moscow.AddMinutes(30):HH:mm}");
+        Assert.Contains(expected, range, StringComparison.Ordinal);
         Assert.Contains("steam://connect/play.example.test:27015", body, StringComparison.Ordinal);
         Assert.DoesNotContain("lastChangeId", body, StringComparison.Ordinal);
         Assert.DoesNotContain("/operator/", body, StringComparison.Ordinal);
@@ -64,6 +71,9 @@ public sealed class NextGamePublicTests
         var body = WebUtility.HtmlDecode(await client.GetStringAsync("/play"));
         Assert.Equal(current, body.Contains("data-next-start-ms=", StringComparison.Ordinal));
         Assert.Equal(current, body.Contains(">Время встречи</span>", StringComparison.Ordinal));
+        var lead = body.Split("class=\"play-lede\"")[1].Split("</p>")[0];
+        Assert.Equal(current, lead.Contains(">Встреча до ", StringComparison.Ordinal));
+        Assert.Equal(!current, lead.Contains("data-game-link hidden", StringComparison.Ordinal));
         Assert.Contains("connect play.example.test:27015", body, StringComparison.Ordinal);
     }
 
@@ -105,9 +115,7 @@ public sealed class NextGamePublicTests
 
     private static PublicServerJoinResponse Join(DateTimeOffset start, int count) =>
         new("Open game", "play.example.test", 27015, "online", "de_train", count, 32, DateTimeOffset.UtcNow.AddSeconds(-2), 0)
-        {
-            NextGameStartsAtUtc = start,
-        };
+        { NextGameStartsAtUtc = start };
 
     private static DateTimeOffset AtMinute(int offset) =>
         DateTimeOffset.FromUnixTimeSeconds((DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60 + offset) * 60);

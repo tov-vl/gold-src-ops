@@ -23,6 +23,7 @@
 .next-game h2 {
     color: #a9ebbf;
     margin: 0;
+    scroll-margin-top: 2rem;
     font-size: 1.05rem;
 }
 

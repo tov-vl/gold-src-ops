@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2027-01-02 at [main 09fdcfd](https://github.com/tov-vl/gold-src-ops/tree/09fdcfd1814a239373cbd28d824b2b59c4b03bdd).
+Reviewed on 2027-01-02 at [main 208a0a1](https://github.com/tov-vl/gold-src-ops/tree/208a0a19290ac4be6a4cc0d38a474f79e247361c).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -62,11 +62,18 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   link still works and may need a network request. After JOIN-5, verify
   both languages and directory links in the next Web release that includes
   the fix. The pilot can use the plain guide link.
-- **P1 JOIN-9 - [Steam connection hint](invitation-journey-ru.md#join-9) checked locally.**
+- **P1 JOIN-9 - [Steam connection hint](invitation-journey-ru.md#join-9) merged, release pending.**
+  [PR #733](https://github.com/tov-vl/gold-src-ops/pull/733) passed full CI
+  in the PR and on main. Verify both languages with JOIN-8 after JOIN-5.
   After a Steam attempt, both languages offer a retry and console steps
   for the same address. No new metric or automatic retry. The local browser
   intercepted the handoff. Check whether a guest can find the command
   unaided in PLAY-1 if the game does not open. No deployment.
+- **JOIN-10 - [Phone-to-PC invitation](invitation-journey-ru.md#join-10) checked locally.**
+  Highlight sharing on a small touch screen and copying when the menu
+  is unavailable. With one free place the neutral link label and both
+  actions fit at 320 x 568 in both languages. In PLAY-1 check whether the
+  guest can transfer the link without prompts and tell which device to use.
 - **UX-4 to UX-6 - [Web v2.144.0 shipped](v2.144-player-pages.md).**
   The home page and play guide
   share a [compact server card](../src/GoldSrcOps.Web/Components/Pages/PublicServerCard.razor).
@@ -220,13 +227,15 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     referral tags. The first seven full days of tagged traffic end
     on January 3 at 14:47 MSK. Allow 30 minutes after each cutoff.
     The game comparison is ready to compute from 14:24. Preserve the
-    rest of the Web logs first when running both checks together.
+    remaining 40 Web hours first. Check the [separate boundaries](community-outreach-ru.md#outreach-9)
+    so the last 53 minutes appear only in the Web totals.
   - Interim evidence on January 2 covers different periods. The first
     120 game hours had four eligible transitions across 7,156 adjacent
     pairs and six round ends with two participants on one day. The
     first 128 Web hours had one browser-like HSZN-tagged request.
-    Neither sample identifies a player's source. Complete both windows
-    before considering listing changes or paid placement.
+    The offline replay passed 69 tests on January 2. Neither sample
+    identifies a player's source. Complete both windows before considering
+    listing changes or paid placement.
   - The first day projected 25.78 MiB of proxy log payload for a week.
     Four full segments allow about 40 MiB before storage overhead and
     compression. Verify both boundaries and hourly coverage on review.
@@ -431,6 +440,11 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   occupancy independently. Announce a game only after PLAY-2, approval
   for an open session and agreement between host and guest. Send changes
   in the original chat. The link carries no booking or fixed time.
+- **PRODUCT-20 - [Meeting shortcut](invitation-journey-ru.md#product-20) checked locally.**
+  In a single column the subtitle links to the full card until the window
+  ends. The same refresh removes both on cancellation or failure. Check
+  that a guest understands Moscow time and distinguishes a scheduled game
+  from current occupancy. This change is outside the signed candidate.
 - **P1 GROUP-1 - Test a reason to return.** Depends on PLAY-2 and a usable
   baseline. Agree on a window and run the [small series](community-growth.md).
   Report distinct participants, return opportunities, voluntary and prompted

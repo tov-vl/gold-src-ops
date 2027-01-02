@@ -29,6 +29,8 @@
 
     const game = home ? null : page.querySelector("[data-next-game]");
     const gameNotice = page.querySelector("[data-game-announcement]");
+    const gameLink = page.querySelector("[data-game-link]");
+    const gameSummary = gameLink?.querySelector("[data-game-summary]");
     let schedule;
 
     function announceGame(text) {
@@ -39,6 +41,11 @@
         if (!game) return;
         if (schedule) announceGame(stopped || document.hidden ? "" : gameNotice?.dataset.removed || "");
         schedule = null;
+        if (gameLink === document.activeElement || game.contains(document.activeElement)) {
+            button.focus({ preventScroll: stopped || document.hidden });
+        }
+        if (gameLink) gameLink.hidden = true;
+        if (gameSummary) gameSummary.textContent = "";
         game.hidden = true;
         delete game.dataset.nextStartMs;
         delete game.dataset.serverNowMs;
@@ -70,6 +77,11 @@
         if (schedule.title.textContent !== title) schedule.title.textContent = title;
         if (schedule.message.textContent !== message) schedule.message.textContent = message;
         game.hidden = false;
+        if (gameSummary) {
+            const label = active ? schedule.activeLabel : schedule.upcomingLabel;
+            if (gameSummary.textContent !== label) gameSummary.textContent = label;
+            gameLink.hidden = false;
+        }
     }
 
     function readGame(root, received) {
@@ -100,20 +112,25 @@
         const moscow = new Date(start + 3 * 3600_000);
         const end = new Date(moscow.getTime() + 30 * 60_000);
         const clock = value => value.toISOString().slice(11, 16);
-        const date = value => {
+        const date = (value, compact = false) => {
             const parts = new Intl.DateTimeFormat(page.lang === "en" ? "en-GB" : "ru-RU",
-                { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).formatToParts(value);
+                { timeZone: "UTC", day: "numeric", month: compact ? "short" : "long", year: compact ? undefined : "numeric" }).formatToParts(value);
             return parts.filter(part => ["day", "month", "year"].includes(part.type)).map(part => part.value).join(" ");
         };
         const days = moscow.getUTCDate() === end.getUTCDate() ? date(moscow) : `${date(moscow)} - ${date(end)}`;
         const hours = `${clock(moscow)} - ${clock(end)}`;
+        const upcomingLabel = gameLink?.dataset.upcoming.replace("{0}", date(moscow, true)).replace("{1}", clock(moscow));
+        const activeLabel = gameLink?.dataset.active.replace("{0}", clock(end));
         if (day.textContent !== days) day.textContent = days;
         if (range.textContent !== hours) range.textContent = hours;
         const changed = game.dataset.nextStartMs !== nextStartMs;
         if (changed) range.dateTime = new Date(start).toISOString();
         game.dataset.nextStartMs = nextStartMs;
         game.dataset.serverNowMs = serverNowMs;
-        schedule = { start, reference, received, title, message, changed, when: `${days}, ${range.parentElement.textContent.trim()}` };
+        schedule = {
+            start, reference, received, title, message, changed, upcomingLabel, activeLabel,
+            when: `${days}, ${range.parentElement.textContent.trim()}`
+        };
         updateGame();
     }
 
@@ -344,6 +361,9 @@
             const newSteam = next.querySelector(".join-panel__steam");
             steam.setAttribute("href", newSteam.getAttribute("href"));
             steam.textContent = newSteam.textContent;
+            const invite = current.querySelector("#invite-title");
+            const heading = next.querySelector("#invite-title")?.textContent;
+            if (invite && heading && invite.textContent !== heading) invite.textContent = heading;
             const command = next.querySelector(".join-panel__command").textContent;
             current.querySelector(".join-panel__command").textContent = command;
             const copy = current.querySelector("[data-copy-connect]");

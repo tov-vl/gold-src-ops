@@ -10,7 +10,8 @@
   <data name="GroupJoin" xml:space="preserve"><value>На ПК со Steam и CS 1.6 открой ссылку и нажми "Подключиться через Steam".</value></data>
   <data name="GroupNote" xml:space="preserve"><value>Сервер открыт для всех. Ссылка не бронирует места.</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>Пригласить друзей</value></data>
-  <data name="OpenOnPc" xml:space="preserve"><value>Играй на ПК со Steam и CS 1.6.</value></data>
+  <data name="GameLink" xml:space="preserve"><value>Ссылка на игру</value></data>
+  <data name="OpenOnPc" xml:space="preserve"><value>Открой ссылку на ПК со Steam и CS 1.6.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Скопировать ссылку</value></data>
   <data name="ShareLink" xml:space="preserve"><value>Поделиться</value></data>
   <data name="ShareUnavailable" xml:space="preserve"><value>Меню не открылось. Скопируй ссылку и отправь ее друзьям.</value></data>
@@ -248,11 +249,13 @@
   <data name="SearchRulesDetail" xml:space="preserve"><value>От 1 до 31 байта UTF-8, без управляющих символов и STEAM_. Для поиска по части ника нужны хотя бы 3 символа.</value></data>
   <data name="CloseSearch" xml:space="preserve"><value>Закрыть поиск</value></data>
   <data name="NextGame" xml:space="preserve"><value>Ближайшая игра</value></data>
+  <data name="GameStartLink" xml:space="preserve"><value>Встреча {0} в {1} МСК</value></data>
+  <data name="GameEndLink" xml:space="preserve"><value>Встреча до {0} МСК</value></data>
   <data name="GameTimeZone" xml:space="preserve"><value>МСК (UTC+3)</value></data>
   <data name="GameWindow" xml:space="preserve"><value>Время встречи</value></data>
-  <data name="GameInvitation" xml:space="preserve"><value>Двое договорились сыграть. Присоединяйся без записи.</value></data>
-  <data name="GameMeeting" xml:space="preserve"><value>Время встречи наступило. Текущий онлайн виден в карточке сервера.</value></data>
-  <data name="GameCaution" xml:space="preserve"><value>Время согласовано. Проверь статус сервера и свободные места перед входом.</value></data>
+  <data name="GameInvitation" xml:space="preserve"><value>Двое договорились сыграть. Присоединяйся без записи. Места не бронируются.</value></data>
+  <data name="GameMeeting" xml:space="preserve"><value>Текущее число игроков смотри в карточке сервера. Места не бронируются.</value></data>
+  <data name="GameCaution" xml:space="preserve"><value>Места не бронируются. Проверь статус сервера и свободные места перед входом.</value></data>
   <data name="GameRemoved" xml:space="preserve"><value>Время встречи больше не отображается.</value></data>
   <data name="RefreshGameTime" xml:space="preserve"><value>Обнови страницу перед входом, чтобы проверить время встречи.</value></data>
 </root>
