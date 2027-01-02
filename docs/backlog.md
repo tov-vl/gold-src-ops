@@ -54,15 +54,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   help link required scrolling. Observe the first obstacle in PLAY-1.
   Keep the prototype separate from the release. Never infer launch
   success or a missing client from a click, focus change or timeout.
-- **P1 JOIN-8 - Keep [connection help](invitation-journey-ru.md#join-7) available after a tagged visit.**
-  On both Web versions, opening help from a tagged URL fetched the guide
-  again. In eight cases a simulated HTTP 503 left the guest without the
-  command that was already on the page.
-  The local prototype kept all 24 cases in the same document. Add a
-  regression for both languages, both tags and untagged links. Verify a
-  single help action, keyboard focus, back/forward, return to the command
-  and normal navigation without scripts. No change to referral logging,
-  shared URLs or the signed tag. The pilot can use the plain guide link.
+- **P1 JOIN-8 - [Connection help](invitation-journey-ru.md#join-8) verified locally.**
+  In both languages the guide stayed loaded for direct and tagged visits.
+  Keyboard focus moved to help and back to the command. Back and forward
+  navigation preserved the original entry and produced no extra help
+  action. With scripts disabled or history writes blocked the ordinary
+  link still works and may need a network request. Review the fix and
+  browser tests separately before release. The pilot can use the plain guide link.
 - **UX-4 to UX-6 - [Web v2.144.0 shipped](v2.144-player-pages.md).**
   The home page and play guide
   share a [compact server card](../src/GoldSrcOps.Web/Components/Pages/PublicServerCard.razor).

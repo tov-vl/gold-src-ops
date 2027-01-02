@@ -50,11 +50,10 @@ stable through the measurements. All times below are Moscow time.
   before considering a Web restart. A Steam click records an attempt.
 - January 5 - recheck the English weekly canonical and Yandex listing.
 
-**P1 JOIN-8.** The [guest walkthrough](invitation-journey-ru.md#join-7)
-reproduced a second page load when a visitor from a tagged directory link
-opens help. A failed reload loses the instructions and console command.
-Keep help in the current document. Add browser coverage in a separate
-change and preserve the signed candidate. Keep wording experiments local.
+**P1 JOIN-8.** [Connection help](invitation-journey-ru.md#join-8) now
+opens in the loaded guide in local tests, including visits from tagged
+directory links. Review the Web fix separately. Keep the signed candidate
+unchanged and the wording experiments local.
 
 [PRODUCT-9](player-solo-hints-0.45.0.md#production-acceptance) and
 [JOIN-6](gameplay-product-review-ru.md#join-6) are live. In PLAY-1 record
