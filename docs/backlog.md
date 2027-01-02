@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2027-01-02 at [main a3e50fc](https://github.com/tov-vl/gold-src-ops/tree/a3e50fc5a303d54ecb46bea9d194393252caf1d0).
+Reviewed on 2027-01-02 at [main 09fdcfd](https://github.com/tov-vl/gold-src-ops/tree/09fdcfd1814a239373cbd28d824b2b59c4b03bdd).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -54,13 +54,14 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   help link required scrolling. Observe the first obstacle in PLAY-1.
   Keep the prototype separate from the release. Never infer launch
   success or a missing client from a click, focus change or timeout.
-- **P1 JOIN-8 - [Connection help](invitation-journey-ru.md#join-8) verified locally.**
+- **P1 JOIN-8 - [Connection help](invitation-journey-ru.md#join-8) merged, release pending.**
   In both languages the guide stayed loaded for direct and tagged visits.
   Keyboard focus moved to help and back to the command. Back and forward
   navigation preserved the original entry and produced no extra help
   action. With scripts disabled or history writes blocked the ordinary
-  link still works and may need a network request. Review the fix and
-  browser tests separately before release. The pilot can use the plain guide link.
+  link still works and may need a network request. After JOIN-5, verify
+  both languages and directory links in the next Web release that includes
+  the fix. The pilot can use the plain guide link.
 - **UX-4 to UX-6 - [Web v2.144.0 shipped](v2.144-player-pages.md).**
   The home page and play guide
   share a [compact server card](../src/GoldSrcOps.Web/Components/Pages/PublicServerCard.razor).

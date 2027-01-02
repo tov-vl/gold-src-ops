@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at a3e50fc](https://github.com/tov-vl/gold-src-ops/tree/a3e50fc5a303d54ecb46bea9d194393252caf1d0), reviewed on 2027-01-02.
+Planning baseline - [main at 09fdcfd](https://github.com/tov-vl/gold-src-ops/tree/09fdcfd1814a239373cbd28d824b2b59c4b03bdd), reviewed on 2027-01-02.
 The next goal is to help real players find the server, start a useful
 session and choose to return. The solo hint is live. Only human visits
 can show whether it helps the first player decide what to do next.
@@ -50,10 +50,11 @@ stable through the measurements. All times below are Moscow time.
   before considering a Web restart. A Steam click records an attempt.
 - January 5 - recheck the English weekly canonical and Yandex listing.
 
-**P1 JOIN-8.** [Connection help](invitation-journey-ru.md#join-8) now
-opens in the loaded guide in local tests, including visits from tagged
-directory links. Review the Web fix separately. Keep the signed candidate
-unchanged and the wording experiments local.
+**P1 JOIN-8.** [PR #731](https://github.com/tov-vl/gold-src-ops/pull/731)
+keeps [connection help](invitation-journey-ru.md#join-8) in the loaded
+guide after visits from tagged directory links. Plan a Web release after
+the JOIN-5 review. Keep the signed candidate unchanged and the wording
+experiments local.
 
 [PRODUCT-9](player-solo-hints-0.45.0.md#production-acceptance) and
 [JOIN-6](gameplay-product-review-ru.md#join-6) are live. In PLAY-1 record
