@@ -344,6 +344,9 @@
             const newSteam = next.querySelector(".join-panel__steam");
             steam.setAttribute("href", newSteam.getAttribute("href"));
             steam.textContent = newSteam.textContent;
+            const invite = current.querySelector("#invite-title");
+            const heading = next.querySelector("#invite-title")?.textContent;
+            if (invite && heading && invite.textContent !== heading) invite.textContent = heading;
             const command = next.querySelector(".join-panel__command").textContent;
             current.querySelector(".join-panel__command").textContent = command;
             const copy = current.querySelector("[data-copy-connect]");

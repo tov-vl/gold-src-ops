@@ -70,7 +70,7 @@
             else
             {
                 <section class="play-share" aria-labelledby="invite-title" hidden="@(!CanInvite)">
-                    <h3 id="invite-title" class="play-share__invite">@Text["InviteFriend"]</h3>
+                    <h3 id="invite-title" class="play-share__invite">@Text[Server.FreeSlots == 1 ? "GameLink" : "InviteFriend"]</h3>
                     <div class="play-share__actions">
                         <button type="button" hidden data-copy-invite
                                 data-copy-success="@Text["InviteCopied"]"

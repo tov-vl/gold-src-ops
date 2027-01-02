@@ -10,7 +10,8 @@
   <data name="GroupJoin" xml:space="preserve"><value>На ПК со Steam и CS 1.6 открой ссылку и нажми "Подключиться через Steam".</value></data>
   <data name="GroupNote" xml:space="preserve"><value>Сервер открыт для всех. Ссылка не бронирует места.</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>Пригласить друзей</value></data>
-  <data name="OpenOnPc" xml:space="preserve"><value>Играй на ПК со Steam и CS 1.6.</value></data>
+  <data name="GameLink" xml:space="preserve"><value>Ссылка на игру</value></data>
+  <data name="OpenOnPc" xml:space="preserve"><value>Открой ссылку на ПК со Steam и CS 1.6.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Скопировать ссылку</value></data>
   <data name="ShareLink" xml:space="preserve"><value>Поделиться</value></data>
   <data name="ShareUnavailable" xml:space="preserve"><value>Меню не открылось. Скопируй ссылку и отправь ее друзьям.</value></data>

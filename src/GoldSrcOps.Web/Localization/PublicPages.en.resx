@@ -10,7 +10,8 @@
   <data name="GroupJoin" xml:space="preserve"><value>On a PC with Steam and CS 1.6 installed, open the link and select "Connect via Steam".</value></data>
   <data name="GroupNote" xml:space="preserve"><value>Anyone can join. The link doesn't reserve a spot.</value></data>
   <data name="InviteFriend" xml:space="preserve"><value>Invite friends</value></data>
-  <data name="OpenOnPc" xml:space="preserve"><value>Play on a PC with Steam and CS 1.6.</value></data>
+  <data name="GameLink" xml:space="preserve"><value>Game link</value></data>
+  <data name="OpenOnPc" xml:space="preserve"><value>Open this link on a PC with Steam and CS 1.6.</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Copy link</value></data>
   <data name="ShareLink" xml:space="preserve"><value>Share</value></data>
   <data name="ShareUnavailable" xml:space="preserve"><value>Couldn't open the share menu. Copy the link and send it to your friends.</value></data>

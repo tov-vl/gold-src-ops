@@ -16,6 +16,30 @@ public sealed partial class BrowserTokenBoundaryTests
         AssertPlayInvitationAsync(1, "host");
 
     [BrowserFact]
+    public async Task Last_slot_keeps_join_and_sharing_visible_on_a_short_touch_screen()
+    {
+        await using var factory = new BrowserTokenBoundaryWebApplicationFactory(
+            serverJoinResponse: PlayServer("online") with { Name = "GoldSrcOps Fast Re-entry", Players = 31, MaxPlayers = 32, Bots = 0 });
+        factory.StartServer();
+        await using var context = await Browser.NewContextAsync(new()
+        {
+            HasTouch = true,
+            ViewportSize = new() { Width = 320, Height = 568 },
+        });
+        var page = await context.NewPageAsync();
+        await page.AddInitScriptAsync("Object.defineProperty(navigator, 'share', { value: async () => {} });");
+        foreach (var (path, heading) in new[] { ("/play", "Ссылка на игру"), ("/play?lang=en", "Game link") })
+        {
+            await NavigateFixtureAsync(page, factory, path, "last-slot");
+            await Expect(page.Locator(".play-share")).ToHaveAccessibleNameAsync(heading);
+            foreach (var selector in new[] { "[data-play-steam]", "[data-copy-invite]", "[data-share-invite]" })
+            {
+                await Expect(page.Locator(selector)).ToBeInViewportAsync(new() { Ratio = 1 });
+            }
+        }
+    }
+
+    [BrowserFact]
     public async Task Native_sharing_uses_only_the_localized_link_and_leaves_copy_available()
     {
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory(
@@ -48,6 +72,9 @@ public sealed partial class BrowserTokenBoundaryTests
             var english = string.Equals(language, "en", StringComparison.Ordinal);
             var target = new Uri(factory.ClientOptions.BaseAddress, english ? "/play?lang=en" : "/play").AbsoluteUri;
             await NavigateFixtureAsync(Page, factory, $"/play?lang={language}&ref=ignored#unused", "native-share");
+            await Expect(Page.Locator(".play-share__pc")).ToHaveTextAsync(english
+                ? "Open this link on a PC with Steam and CS 1.6."
+                : "Открой ссылку на ПК со Steam и CS 1.6.");
             await Expect(share).ToHaveTextAsync(english ? "Share" : "Поделиться");
             await Expect(share).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 });
             await Expect(copy).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 });
@@ -174,6 +201,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Page.Clock.FastForwardAsync(60_000);
             await Expect(Page.Locator(".join-panel__facts")).ToContainTextAsync("31 / 32");
             await Expect(Page.Locator(".join-panel__full")).ToContainTextAsync(string.Equals(path, "/play", StringComparison.Ordinal) ? "одно место" : "One spot");
+            await Expect(invite).ToHaveTextAsync(string.Equals(path, "/play", StringComparison.Ordinal) ? "Ссылка на игру" : "Game link");
             await Expect(button).ToBeFocusedAsync();
             await Page.EvaluateAsync("() => { navigator.clipboard.writeText = async () => { throw new Error(); }; }");
             await button.ClickAsync();
@@ -188,6 +216,7 @@ public sealed partial class BrowserTokenBoundaryTests
             await Expect(button).ToBeVisibleAsync();
             await Expect(Page.Locator("[data-share-url]")).ToBeHiddenAsync();
             await Expect(invite).ToBeVisibleAsync();
+            await Expect(invite).ToHaveTextAsync(string.Equals(path, "/play", StringComparison.Ordinal) ? "Пригласить друзей" : "Invite friends");
             await button.ClickAsync();
             var manualLink = Page.Locator("[data-share-url]");
             await Expect(manualLink).ToBeVisibleAsync();
