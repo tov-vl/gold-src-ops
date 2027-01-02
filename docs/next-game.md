@@ -1,6 +1,6 @@
 # Next game on /play
 
-PRODUCT-14 is an isolated implementation for a hosted evening after
+The [release candidate](#release-boundary) supports a hosted evening after
 [PLAY-2](backlog.md#after-the-pilot). A host and a guest agree on a time in
 their usual chat. A visitor can join the same public server without signing
 up. The time is an invitation. Only the server query supplies occupancy.
@@ -18,7 +18,9 @@ The announcement reserves no places and triggers no game command.
    illustrates a server with free places. This step makes no public change.
 3. Confirm only after the host and a guest agree and an open game is
    approved. Choose **Publish**. Look for **Saved announcement verified**.
-   Share the existing localized play URL in the agreed channel. There is
+   Send the date, time, time zone and localized play URL together in the
+   agreed channel. The [shared URL](invitation-journey-ru.md#product-19)
+   opens the current guide. It carries no date or reservation. There is
    no automated message, new tracking parameter or participant record.
 4. To withdraw a future or current invitation, choose **Review cancellation**,
    confirm removal and use **Cancel announcement**. Check **Cancellation
@@ -87,12 +89,19 @@ static page shows the time at render and asks the player to reload.
 
 [API and Web v2.145.0](release-notes-v2.145.md) is planned as an
 [R2 release](deployment.md#risk-based-release-gates) because it adds
-a table and an operator write. Candidate publication, target acceptance
-and stable promotion are pending. A release does not schedule a game.
+a table and an operator write. [PR #729](https://github.com/tov-vl/gold-src-ops/pull/729)
+passed [main CI](https://github.com/tov-vl/gold-src-ops/actions/runs/53143816519).
+On January 1, the [signed tag](https://github.com/tov-vl/gold-src-ops/tree/v2.145.0-rc.1)
+passed [candidate CI](https://github.com/tov-vl/gold-src-ops/actions/runs/53145939716).
+Independent GHCR reads verified the image manifests and layers. PRODUCT-17
+checked the target read-only and rehearsed recovery, migration and compatibility
+with the previous API on synthetic data. Target rollout, acceptance and
+stable promotion remain pending. A release does not schedule a game.
 
-1. Freeze `v2.145.0-rc.1` on the reviewed main commit after full CI.
-   Verify both immutable images, their source labels and the API bundle
-   following the [release process](release-process.md).
+1. Preserve the final [JOIN-5 interval](v2.144-player-pages.md#join-5-measurement-boundary)
+   before restarting Web. Obtain R2 approval, repeat preflight and recheck
+   both candidate images by digest using the [release process](release-process.md).
+   Leave AlertReceiver and the game host unchanged.
 2. Before rollout, match the running images to the rollback records for
    [API v2.138.0](v2.138-public-counts.md) and
    [Web v2.144.0](v2.144-player-pages.md#stable-publication). Stop on

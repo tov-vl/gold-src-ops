@@ -1,6 +1,6 @@
 # GoldSrcOps backlog
 
-Reviewed on 2026-12-31 at [main 4d9726e](https://github.com/tov-vl/gold-src-ops/tree/4d9726eeac2f77bb8a36e2ec2ad56e0671581a77).
+Reviewed on 2027-01-02 at [main a3e50fc](https://github.com/tov-vl/gold-src-ops/tree/a3e50fc5a303d54ecb46bea9d194393252caf1d0).
 The [roadmap](roadmap.md) defines the sequence. The items below describe
 open decisions and their acceptance criteria. [Milestone history](milestone-history.md)
 retains the previous backlog by revision. See the [release index](release-index.md) for individual milestones.
@@ -47,6 +47,22 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   A manual link remains available without JavaScript.
   Check unaided sending and receipt in
   [PLAY-1](gameplay-product-review-ru.md#join-6).
+- **PRODUCT-18 and JOIN-7 - [Guest walkthrough](invitation-journey-ru.md) completed locally.**
+  Four simulated transfers to a fresh browser preserved the language and
+  removed the referral and fragment. With the Steam handoff intercepted,
+  both guides led back to the correct command. On short screens the
+  help link required scrolling. Observe the first obstacle in PLAY-1.
+  Keep the prototype separate from the release. Never infer launch
+  success or a missing client from a click, focus change or timeout.
+- **P1 JOIN-8 - Keep [connection help](invitation-journey-ru.md#join-7) available after a tagged visit.**
+  On both Web versions, opening help from a tagged URL fetched the guide
+  again. In eight cases a simulated HTTP 503 left the guest without the
+  command that was already on the page.
+  The local prototype kept all 24 cases in the same document. Add a
+  regression for both languages, both tags and untagged links. Verify a
+  single help action, keyboard focus, back/forward, return to the command
+  and normal navigation without scripts. No change to referral logging,
+  shared URLs or the signed tag. The pilot can use the plain guide link.
 - **UX-4 to UX-6 - [Web v2.144.0 shipped](v2.144-player-pages.md).**
   The home page and play guide
   share a [compact server card](../src/GoldSrcOps.Web/Components/Pages/PublicServerCard.razor).
@@ -130,11 +146,13 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     hidden queries unclassified.
 - **P0 JOIN-5 - [Web rollout](v2.141-play-actions.md) verified.**
   Collection is active on the public site. The deployment default stays off.
-  Review December 28 through January 3 inclusive (MSK) after the
-  [first full week](v2.141-play-actions.md#first-full-week) closes.
+  Review December 28 through January 3 inclusive (MSK) from 00:30 on
+  January 4, after the [first full week](v2.141-play-actions.md#first-full-week).
   Keep the [four periods](v2.144-player-pages.md#join-5-measurement-boundary)
   separate. The first three cover 39, six and 18 complete hours. Check
-  the fourth from December 30 at 18:00 MSK. Exclude all three restart
+  the fourth from December 30 at 18:00 MSK. The interim check through
+  December 31 covered 93 of 93 eligible hours. Replace the initial 30
+  hours of interval four with its full 102 hours. Exclude all three restart
   hours and withhold full-week action totals. The [offline review](../tools/research/engagement/README.md#review-action-counts-across-web-restarts)
   checks each capture against the schedule, digest and coverage rules.
   Use the [read-only report](../tools/research/engagement/README.md)
@@ -177,7 +195,7 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Re-entry" during measurement. Ask players to interpret "GoldSrcOps
   Respawn" before any rename. Consider one hosted evening on DTF after
   PLAY-2, with Coop-Land as an alternative. No public post yet.
-- **P0 OUTREACH-9 - Compare on January 3, 2027 after 14:24 MSK.**
+- **P0 OUTREACH-9 - Review both sources on January 3, 2027 from 15:17 MSK.**
   Compare the 168 hours ending December 27 at 13:53 with the 168 hours
   starting at 13:54 MSK. The first week had six empty-to-occupied
   transitions across 10,048 valid adjacent pairs (5.97 per 10,000).
@@ -196,7 +214,15 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   - On December 30 the server was visible in the CS-Trackers
     DeathMatch list. The CS-Trackers and HSZN links retained their
     referral tags. The first seven full days of tagged traffic end
-    on January 3 at 14:47 MSK.
+    on January 3 at 14:47 MSK. Allow 30 minutes after each cutoff.
+    The game comparison is ready to compute from 14:24. Preserve the
+    rest of the Web logs first when running both checks together.
+  - Interim evidence on January 2 covers different periods. The first
+    120 game hours had four eligible transitions across 7,156 adjacent
+    pairs and six round ends with two participants on one day. The
+    first 128 Web hours had one browser-like HSZN-tagged request.
+    Neither sample identifies a player's source. Complete both windows
+    before considering listing changes or paid placement.
   - The first day projected 25.78 MiB of proxy log payload for a week.
     Four full segments allow about 40 MiB before storage overhead and
     compression. Verify both boundaries and hourly coverage on review.
@@ -260,7 +286,7 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   check confirmed all three startup conditions in order. The host,
   control plane and public API agreed on Train with 32 free slots and
   no bots. The practice controller remains absent.
-- **BOT-58 - Directory review, updated December 30.** These findings
+- **BOT-58 - Directory review, updated December 31.** These findings
   supersede the [December 22 review](solo-practice-trial.md#directory-review-on-2026-12-22).
   They apply to one labeled bot for up to 24 seconds with one human.
   Remove the bot on the next human join. Keep A2S replies unmodified.
@@ -276,7 +302,7 @@ the local checks and individual timings. These tasks do not block PLAY-1.
     bots remains unconfirmed.
   - **FragFPS - pending.** The December 24 warm-up request was still
     open without a reply when we checked [private support](https://www.fragfps.com/support.html#support-desk)
-    on December 30. Permission, labeling, counts and the effect on both
+    on December 31. Permission, labeling, counts and the effect on both
     [ranking factors](https://www.fragfps.com/trust.html) for human
     activity and consistency of populated samples remain unconfirmed.
 - **BOT-62 to BOT-64 - [One invitation verified in isolation](solo-practice-trial.md#single-use-steam-invitation).**
@@ -325,7 +351,14 @@ the local checks and individual timings. These tasks do not block PLAY-1.
   Four Steam launches confirmed ordinary play on rejoin, OpenGL hints
   and explicit departure before cleanup. The orange chat line was
   harder to read against bright sand on Dust2. Treat that as a visual
-  follow-up. The tested pair is unsigned.
+  follow-up. These client checks used the unsigned inputs.
+- **BOT-81 to BOT-84 - Published pair, installation on hold.**
+  [PR #728](https://github.com/tov-vl/gold-src-ops/pull/728) passed
+  [main CI](https://github.com/tov-vl/gold-src-ops/actions/runs/52978900591).
+  Both [main artifacts](https://github.com/tov-vl/gold-src-ops/actions/runs/52978900651)
+  matched the independently downloaded [signed rc.5 pair](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.5)
+  for Player Storage 0.45.0. BOT-84 checked the stock host on December 31.
+  The FragFPS practice question is separate from website link visibility.
 - **Public practice - on hold.** Keep practice off and quota zero.
   Record the remaining directory answers or applicable rules before
   installation. Silence grants no permission.
@@ -381,11 +414,19 @@ the local checks and individual timings. These tasks do not block PLAY-1.
 
 ### After the pilot
 
-- **P1 PRODUCT-14 - [Next game](next-game.md) implemented locally.**
-  The operator can review, publish and cancel a single 30-minute
-  invitation on both versions of `/play`. Deployment and the first
-  public announcement remain separate decisions. Require PLAY-2,
-  approval for an open game and an agreed time with a host and guest.
+- **P1 PRODUCT-14 to PRODUCT-17 - [Next game candidate](next-game.md#release-boundary) published.**
+  [PR #729](https://github.com/tov-vl/gold-src-ops/pull/729) reached main.
+  The signed API and Web candidate passed CI and independent image checks.
+  The January 1 read-only review and local migration rehearsal support
+  an R2 plan only. Recheck access, backup and recovery before any
+  approved rollout. Keep the public schedule empty during acceptance.
+- **PRODUCT-19 - [Visitor review](invitation-journey-ru.md#product-19) completed locally.**
+  The time required scrolling at 320 x 568 and 360 x 640. A local
+  summary linked to the full card without moving the Steam button.
+  Check whether a guest can identify the date, Moscow time and current
+  occupancy independently. Announce a game only after PLAY-2, approval
+  for an open session and agreement between host and guest. Send changes
+  in the original chat. The link carries no booking or fixed time.
 - **P1 GROUP-1 - Test a reason to return.** Depends on PLAY-2 and a usable
   baseline. Agree on a window and run the [small series](community-growth.md).
   Report distinct participants, return opportunities, voluntary and prompted

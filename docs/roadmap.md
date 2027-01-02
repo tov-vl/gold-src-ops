@@ -1,6 +1,6 @@
 # GoldSrcOps roadmap
 
-Planning baseline - [main at 4d9726e](https://github.com/tov-vl/gold-src-ops/tree/4d9726eeac2f77bb8a36e2ec2ad56e0671581a77), reviewed on 2026-12-31.
+Planning baseline - [main at a3e50fc](https://github.com/tov-vl/gold-src-ops/tree/a3e50fc5a303d54ecb46bea9d194393252caf1d0), reviewed on 2027-01-02.
 The next goal is to help real players find the server, start a useful
 session and choose to return. The solo hint is live. Only human visits
 can show whether it helps the first player decide what to do next.
@@ -38,27 +38,36 @@ slots. The corrected MonWave description now matches its 32-slot counter.
 
 ## 2. Make the first visit easy
 
-**P0. While PLAY-1 is deferred.** Keep the current name and listing
-stable. Review [OUTREACH-9](backlog.md#discovery-and-outreach) on January 3,
-2027 after 14:24 MSK. Compare exposure in DeathMatch, tagged visits to
-the guide and changes in server occupancy separately. Report any gaps
-and show the effect of excluding known test and maintenance periods.
-On January 4, review the [JOIN-5 window](v2.141-play-actions.md#first-full-week).
-Check coverage separately for the [four intervals](v2.144-player-pages.md#join-5-measurement-boundary)
-around the Web restarts on December 29 and 30.
-Use the separate observations to choose the next connection problem to investigate.
+**P0. While PLAY-1 is deferred.** Keep the name, listings and join page
+stable through the measurements. All times below are Moscow time.
+
+- January 3 from 15:17 - review [OUTREACH-9](backlog.md#discovery-and-outreach)
+  once both weeks of game observations and the separate week of tagged
+  guide requests are available. Show listing visibility, visits and shared
+  rounds separately. Report gaps and the effect of excluding tests and maintenance.
+- January 4 from 00:30 - check [JOIN-5](v2.141-play-actions.md#first-full-week)
+  across [four intervals](v2.144-player-pages.md#join-5-measurement-boundary)
+  before considering a Web restart. A Steam click records an attempt.
+- January 5 - recheck the English weekly canonical and Yandex listing.
+
+**P1 JOIN-8.** The [guest walkthrough](invitation-journey-ru.md#join-7)
+reproduced a second page load when a visitor from a tagged directory link
+opens help. A failed reload loses the instructions and console command.
+Keep help in the current document. Add browser coverage in a separate
+change and preserve the signed candidate. Keep wording experiments local.
 
 [PRODUCT-9](player-solo-hints-0.45.0.md#production-acceptance) and
 [JOIN-6](gameplay-product-review-ru.md#join-6) are live. In PLAY-1 record
 the versions used, how the host interpreted any hint and where they found
-the invitation. Check whether the guest opened it and when they expected
-the weapon choice to take effect.
+the invitation. If the guest starts on a phone, observe the move to a PC.
+If Steam does not open, can they find the console command? Record the
+first obstacle before helping. Ask when they expect weapon selection
+to take effect.
 
 **P0. Get to a shared round when the pilot resumes.** Suggest two start times to one volunteer
 and specify the time zone. Once both agree and preflight passes, the host
 joins first and shares the localized play link.
-Observe where the guest needs help, from opening the page to moving and
-playing on opposite teams. Record the first obstacle before offering help.
+Follow the guest through first movement and a round on opposing teams.
 Use the [gameplay review](gameplay-product-review-ru.md) to choose what
 to observe. Search results and directory replies do not block PLAY-1.
 [PLAY-0.1](gameplay-pilot.md#server-preflight-evidence-on-2026-12-28)
@@ -73,8 +82,8 @@ used native timers. The new timings still need human observation.
 
 **P0. Discovery.** Both search engines list all six public pages. Google
 grouped both daily history URLs and the Russian weekly URL with the
-intended home pages. On January 5, 2027, recheck the English weekly
-canonical and Yandex results for [INDEX-1](backlog.md#discovery-and-outreach).
+intended home pages. [INDEX-1](backlog.md#discovery-and-outreach)
+tracks the remaining search checks.
 Yandex still describes the 32-slot server as having four slots.
 Measure guide visibility separately by engine, language and query type.
 Some directories omit the referrer or open Steam directly.
@@ -102,12 +111,10 @@ a new **local, unsigned** pair on Player Storage 0.44.0 and Team Spawns
 confirmed one admission, ordinary play and refusal on rejoin with the
 same ZIPs on Train and Dust2. [BOT-76 to BOT-78](solo-practice-installer.md#bot-76-to-bot-78---confirmed-client-departure)
 confirmed both Train disconnects before client cleanup.
-[BOT-79](solo-practice-installer.md#bot-79-local-0450-pair) qualified
-the local rc.5 pair for 0.45.0 with simulated players. It preserved
-the new solo hint and on-demand invitation in `/help`.
-[BOT-80](solo-practice-installer.md#bot-80-private-steam-checks-on-0450)
-verified the same ZIPs with Steam on Train and Dust2. One invitation
-started one drill per map. Both repeat visits entered ordinary play.
+[BOT-79 and BOT-80](solo-practice-installer.md#bot-80-private-steam-checks-on-0450)
+qualified the 0.45.0 pair on Train and Dust2. [PR #728](https://github.com/tov-vl/gold-src-ops/pull/728)
+and the [signed rc.5 release](https://github.com/tov-vl/gold-src-ops/releases/tag/solo-practice-v0.1.0-rc.5)
+preserved the tested ZIPs. BOT-84 checked the stock host on December 31.
 Keep public practice off. Arrange an ordinary
 session through [OUTREACH-1](backlog.md#discovery-and-outreach).
 A two-person handoff and ordinary scoring still need live evidence.
@@ -117,7 +124,7 @@ A two-person handoff and ordinary scoring still need live evidence.
    a ranking benefit. Occupied slots may include the labeled bot.
    Confirm with FragFPS through private support whether the
    drill is allowed and how each metric treats a labeled bot.
-2. Record the directory decisions and verify the released pair against
+2. Record the directory decisions and recheck the released pair against
    the [tested rc.5 digests](solo-practice-installer.md#bot-79-local-0450-pair). Then
    repeat preflight and seek R3 approval for disabled practice and zero bot quota.
    Preserve the stock fallback. Retire both directions of the schema 4 plan.
@@ -162,9 +169,12 @@ inviting more people.
 ### 4. Test voluntary return
 
 **P1.** After PLAY-2, try one hosted evening before a [small session series](community-growth.md).
-The [Next game announcement](next-game.md) is local to the test environment.
-If released, use it only after the host and guest agree on a time and
-the owner approves an open session. Count attendance separately.
+The [Next game candidate](next-game.md#release-boundary) has a signed
+tag and verified images. R2 deployment needs separate approval and a
+fresh preflight. Leave the schedule empty during acceptance. Use the
+announcement only after the host and guest agree on a time and the owner
+approves an open session. Include the date, time and zone in the chat.
+The shared link always opens the current guide. Count attendance separately.
 The [channel review](community-outreach-ru.md) favors DTF first and
 Coop-Land as an alternative. Check posting rules at the time. Ask players
 what they expect from "GoldSrcOps Respawn" before considering a rename.
