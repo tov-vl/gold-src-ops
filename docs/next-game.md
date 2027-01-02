@@ -98,6 +98,12 @@ checked the target read-only and rehearsed recovery, migration and compatibility
 with the previous API on synthetic data. Target rollout, acceptance and
 stable promotion remain pending. A release does not schedule a game.
 
+The candidate predates [JOIN-8](invitation-journey-ru.md#join-8) and
+[JOIN-9](invitation-journey-ru.md#join-9). The [mobile sharing trial](invitation-journey-ru.md#join-10)
+and [meeting shortcut](invitation-journey-ru.md#product-20) were tested
+together locally. Delivering these Web changes requires a new
+build with its own checks. Keep the published images unchanged.
+
 1. Preserve the final [JOIN-5 interval](v2.144-player-pages.md#join-5-measurement-boundary)
    before restarting Web. Obtain R2 approval, repeat preflight and recheck
    both candidate images by digest using the [release process](release-process.md).
