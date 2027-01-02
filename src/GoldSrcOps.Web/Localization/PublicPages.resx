@@ -35,6 +35,9 @@
   <data name="JoinSteam" xml:space="preserve"><value>Подключиться через Steam</value></data>
   <data name="TryJoin" xml:space="preserve"><value>Попробовать подключиться</value></data>
   <data name="ConsoleHint" xml:space="preserve"><value>Или введи в консоли CS 1.6</value></data>
+  <data name="SteamRetryQuestion" xml:space="preserve"><value>Игра не открылась?</value></data>
+  <data name="SteamRetry" xml:space="preserve"><value>Запусти Steam и повтори вход.</value></data>
+  <data name="SteamConsoleSteps" xml:space="preserve"><value>Скопируй команду. В CS 1.6 нажми ~ под Esc, вставь ее и нажми Enter.</value></data>
   <data name="CopySuccess" xml:space="preserve"><value>Команда скопирована.</value></data>
   <data name="CopyFailure" xml:space="preserve"><value>Выдели всю команду и скопируй ее вручную.</value></data>
   <data name="CopyCommand" xml:space="preserve"><value>Скопировать команду</value></data>

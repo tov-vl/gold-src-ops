@@ -146,6 +146,30 @@ button:disabled {
     cursor: wait;
 }
 
+.steam-launch {
+    display: grid;
+    scroll-margin-block-end: .3rem;
+}
+
+.steam-retry, .steam-steps {
+    color: var(--ink-soft);
+    font-size: .94rem;
+    line-height: 1.4;
+    text-wrap: balance;
+}
+
+.steam-retry {
+    margin-top: .55rem;
+}
+
+.steam-retry strong {
+    color: var(--ink);
+}
+
+.steam-steps {
+    margin-bottom: .45rem;
+}
+
 .join-panel__steam {
     background: var(--signal-green);
     border-color: var(--signal-green);
@@ -198,6 +222,7 @@ h3 {
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
+    scroll-margin-block-end: 1px;
 }
 
 .play-share__actions button {
@@ -326,6 +351,7 @@ code {
     .join-panel__status { margin-top: .62rem; gap: .15rem .4rem; }
     [data-play-connection] { gap: .75rem; margin-top: .85rem; }
     .join-panel__steam { font-size: .98rem; min-height: 48px; padding: .6rem .45rem; }
+    .steam-retry { font-size: .9rem; line-height: 1.35; margin-top: .45rem; }
     .play-share { padding-block: .2rem .8rem; }
     .play-share__actions { gap: .32rem; }
     .play-share__actions button { padding: .4rem .3rem; font-size: .86rem; }

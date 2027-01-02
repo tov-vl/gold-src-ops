@@ -123,8 +123,25 @@
         nextRefresh = performance.now();
     }
 
+    function setSteamHint(connection, visible) {
+        for (const hint of connection.querySelectorAll("[data-steam-hint]")) hint.hidden = !visible;
+        const label = connection.querySelector(".join-panel__command-label");
+        if (label) label.hidden = visible;
+    }
+
     function prepareConnection(connection) {
         if (!connection) return;
+        connection.querySelector("a[data-play-steam]")?.addEventListener("click", event => {
+            if (!event.isTrusted || event.defaultPrevented || event.button !== 0 ||
+                event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+            // The browser can confirm an attempt, but cannot tell us whether the game opened.
+            const actions = connection.querySelector(".play-share:not([hidden]) .play-share__actions");
+            const keepActions = actions && actions.getBoundingClientRect().bottom <= window.innerHeight;
+            setSteamHint(connection, true);
+            const nearest = { block: "nearest", inline: "nearest" };
+            if (keepActions) actions.scrollIntoView(nearest);
+            connection.querySelector(".steam-launch")?.scrollIntoView(nearest);
+        });
         connection.querySelector("[data-copy-connect]").hidden = false;
         const share = connection.querySelector(".play-share");
         if (!share) return;
@@ -330,7 +347,10 @@
             const command = next.querySelector(".join-panel__command").textContent;
             current.querySelector(".join-panel__command").textContent = command;
             const copy = current.querySelector("[data-copy-connect]");
-            if (copy.dataset.copyConnect !== command) current.querySelector(".join-panel__copy-status").textContent = "";
+            if (copy.dataset.copyConnect !== command) {
+                current.querySelector(".join-panel__copy-status").textContent = "";
+                setSteamHint(current, false);
+            }
             copy.dataset.copyConnect = command;
         } else if (current) {
             if (current.contains(document.activeElement)) button.focus({ preventScroll: true });
