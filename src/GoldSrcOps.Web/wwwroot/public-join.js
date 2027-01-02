@@ -34,16 +34,28 @@
     window.addEventListener("hashchange", openSection);
     openSection();
     document.addEventListener("click", event => {
-        if (event.defaultPrevented || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
         const link = event.target.closest(".join-panel__help a");
-        if (link?.hash !== "#connection-help") return;
+        if (link?.hash !== "#connection-help" || link.target || link.hasAttribute("download") ||
+            link.origin !== location.origin || link.pathname !== location.pathname) return;
         const target = document.querySelector(".play-page #connection-help");
         const details = target?.closest("details");
-        if (details && !details.open) {
+        if (!details) return;
+        if (!details.open) {
             details.open = true;
             if (event.isTrusted) void reportPlayAction(playActions.helpOpen);
         }
-        target?.focus({ preventScroll: true });
+        target.focus({ preventScroll: true });
+
+        // Dropping a referral query would make the browser fetch the guide again.
+        if (link.search === location.search) return;
+        try {
+            history.pushState(history.state, "", link.href);
+        } catch {
+            return; // Keep native navigation if the browser blocks history updates.
+        }
+        event.preventDefault();
+        target.scrollIntoView();
     });
 
     if (playActionsEnabled) {

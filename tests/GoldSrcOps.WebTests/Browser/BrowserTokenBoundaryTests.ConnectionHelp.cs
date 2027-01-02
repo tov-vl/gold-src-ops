@@ -1,11 +1,83 @@
 using System.Net;
 using AwesomeAssertions;
+using GoldSrcOps.WebTests.Services;
 using Microsoft.Playwright;
 
 namespace GoldSrcOps.WebTests.Browser;
 
 public sealed partial class BrowserTokenBoundaryTests
 {
+    [BrowserFact]
+    public async Task Connection_help_keeps_the_loaded_guide_when_a_second_request_would_fail()
+    {
+        await using var factory = PlayActionSite(enabled: true);
+        factory.StartServer();
+        var origin = factory.ClientOptions.BaseAddress;
+        var endpoint = new Uri(origin, "/play/action").AbsoluteUri;
+        var openings = 0;
+        foreach (var guide in new[] { "/play", "/play?lang=en" })
+        {
+            var url = new Uri(origin, guide).AbsoluteUri;
+            var separator = guide.Contains('?', StringComparison.Ordinal) ? '&' : '?';
+            foreach (var suffix in new[] { $"{separator}ref=cs-trackers", $"{separator}ref=hszn", "" })
+            {
+                await NavigateFixtureAsync(Page, factory, guide + suffix, "connection-help-landing");
+                var reloads = 0;
+                await Page.RouteAsync("**/play*", route =>
+                {
+                    if (!route.Request.IsNavigationRequest) return route.ContinueAsync();
+                    reloads++;
+                    return route.FulfillAsync(new RouteFulfillOptions { Status = 503 });
+                });
+
+                var action = await Page.RunAndWaitForResponseAsync(
+                    () => Page.Locator(".join-panel__help a").PressAsync("Enter"), endpoint);
+                action.Status.Should().Be(204);
+                action.Request.PostDataBuffer.Should().Equal(5);
+                await Expect(Page).ToHaveURLAsync(url + "#connection-help");
+                reloads.Should().Be(0, "the instructions are already in {0}", guide + suffix);
+                await Expect(Page.Locator("#connection-help")).ToBeFocusedAsync();
+                await Expect(Page.Locator("[data-console-help] p").First).ToBeInViewportAsync();
+
+                await Page.GoBackAsync();
+                await Expect(Page).ToHaveURLAsync(url + suffix);
+                await Page.GoForwardAsync();
+                await Expect(Page).ToHaveURLAsync(url + "#connection-help");
+                await Page.Locator("[data-console-help] a").ClickAsync();
+                await Expect(Page.Locator("#console")).ToBeFocusedAsync();
+                await Expect(Page.Locator(".join-panel__command")).ToHaveTextAsync("connect play.example.test:27015");
+                await Expect(Page.Locator("[data-share-url]")).ToHaveAttributeAsync("href", guide);
+                await Page.Locator(".join-panel__help a").ClickAsync();
+                await Expect(Page.Locator("#connection-help")).ToBeFocusedAsync();
+                reloads.Should().Be(0);
+                await Page.UnrouteAsync("**/play*");
+                openings++;
+                PublicPlayMeasurementCapture.Read(factory.Services)["help_open"].Should().Be(openings);
+            }
+        }
+    }
+
+    [BrowserFact]
+    public async Task Tagged_connection_help_retains_native_navigation_without_scripts_or_history_updates()
+    {
+        await using var factory = PlayActionSite(enabled: false);
+        factory.StartServer();
+        foreach (var scripts in new[] { false, true })
+        {
+            await using var context = await Browser.NewContextAsync(new BrowserNewContextOptions { JavaScriptEnabled = scripts });
+            var page = await context.NewPageAsync();
+            await NavigateFixtureAsync(page, factory, "/play?lang=en&ref=hszn", "connection-help-fallback");
+            if (scripts)
+                await page.EvaluateAsync("() => { history.pushState = () => { throw new DOMException('Denied', 'SecurityError'); }; }");
+
+            await page.Locator(".join-panel__help a").ClickAsync();
+            await Expect(page).ToHaveURLAsync(new Uri(factory.ClientOptions.BaseAddress, "/play?lang=en#connection-help").AbsoluteUri);
+            await Expect(page.Locator("#connection-help")).ToBeFocusedAsync();
+            await page.Locator("[data-console-help] a").ClickAsync();
+            await Expect(page.Locator("#console")).ToBeFocusedAsync();
+        }
+    }
+
     [BrowserFact]
     public async Task Connection_help_keyboard_links_survive_missing_data_and_disabled_scripts()
     {
@@ -74,11 +146,12 @@ public sealed partial class BrowserTokenBoundaryTests
                     await Expect(page).ToHaveURLAsync(url + "#first-steps");
                     await Expect(page.Locator("#first-steps")).ToBeFocusedAsync();
                     AssertTokenFree(await page.ContentAsync());
-                    if (scripts && !missing && Environment.GetEnvironmentVariable(ScreenshotDirectoryVariable) is { Length: > 0 } directory)
-                    {
-                        Directory.CreateDirectory(directory);
-                        await page.ScreenshotAsync(new() { Path = Path.Combine(directory, $"connection-help-{language}.png"), FullPage = true });
-                    }
+                    if (!scripts || missing || Environment.GetEnvironmentVariable(ScreenshotDirectoryVariable) is not { Length: > 0 } directory)
+                        continue;
+
+                    Directory.CreateDirectory(directory);
+                    var screenshotPath = Path.Combine(directory, $"connection-help-{language}.png");
+                    await page.ScreenshotAsync(new PageScreenshotOptions { Path = screenshotPath, FullPage = true });
                 }
             }
         }
