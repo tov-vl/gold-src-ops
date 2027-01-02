@@ -249,11 +249,13 @@
   <data name="SearchRulesDetail" xml:space="preserve"><value>Use 1 to 31 UTF-8 bytes. Control characters and STEAM_ are not allowed. Partial searches need at least 3 characters.</value></data>
   <data name="CloseSearch" xml:space="preserve"><value>Close search</value></data>
   <data name="NextGame" xml:space="preserve"><value>Next game</value></data>
+  <data name="GameStartLink" xml:space="preserve"><value>Next game · {0} · {1} MSK</value></data>
+  <data name="GameEndLink" xml:space="preserve"><value>Session until {0} MSK</value></data>
   <data name="GameTimeZone" xml:space="preserve"><value>MSK (UTC+3)</value></data>
   <data name="GameWindow" xml:space="preserve"><value>Scheduled session</value></data>
-  <data name="GameInvitation" xml:space="preserve"><value>Two players have agreed to play. Drop in without signing up.</value></data>
-  <data name="GameMeeting" xml:space="preserve"><value>Time to meet. See the server panel for current occupancy.</value></data>
-  <data name="GameCaution" xml:space="preserve"><value>Time agreed. Check server status and free slots before joining.</value></data>
+  <data name="GameInvitation" xml:space="preserve"><value>Two players have agreed to play. Drop in without signing up. No spots are reserved.</value></data>
+  <data name="GameMeeting" xml:space="preserve"><value>See the server panel for the current player count. No spots are reserved.</value></data>
+  <data name="GameCaution" xml:space="preserve"><value>No spots are reserved. Check server status and free slots before joining.</value></data>
   <data name="GameRemoved" xml:space="preserve"><value>The scheduled time is no longer displayed.</value></data>
   <data name="RefreshGameTime" xml:space="preserve"><value>Refresh the page before joining to check the scheduled time.</value></data>
 </root>

@@ -35,15 +35,19 @@
     openSection();
     document.addEventListener("click", event => {
         if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
-        const link = event.target.closest(".join-panel__help a");
-        if (link?.hash !== "#connection-help" || link.target || link.hasAttribute("download") ||
+        const link = event.target.closest(".join-panel__help a, a[data-game-link]");
+        if (!link || link.target || link.hasAttribute("download") ||
             link.origin !== location.origin || link.pathname !== location.pathname) return;
-        const target = document.querySelector(".play-page #connection-help");
-        const details = target?.closest("details");
-        if (!details) return;
-        if (!details.open) {
-            details.open = true;
-            if (event.isTrusted) void reportPlayAction(playActions.helpOpen);
+        if (link.hash !== "#connection-help" && link.hash !== "#next-game") return;
+        const target = document.querySelector(".play-page " + link.hash);
+        if (!target) return;
+        if (link.hash === "#connection-help") {
+            const details = target.closest("details");
+            if (!details) return;
+            if (!details.open) {
+                details.open = true;
+                if (event.isTrusted) void reportPlayAction(playActions.helpOpen);
+            }
         }
         target.focus({ preventScroll: true });
 

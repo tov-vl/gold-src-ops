@@ -1,3 +1,35 @@
+.play-lede a {
+    display: none;
+}
+
+@container public-site (max-width: 55rem) {
+    .play-lede a:not([hidden]) {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        color: var(--signal-green);
+        font-weight: 620;
+        letter-spacing: -.01em;
+        text-underline-offset: .18em;
+    }
+
+    .play-lede a:not([hidden]) + span {
+        display: none;
+    }
+}
+
+@container public-site (max-width: 18rem) {
+    .play-lede a {
+        font-size: 1rem;
+        line-height: 1lh;
+        text-wrap: balance;
+    }
+
+    .play-lede a [aria-hidden] {
+        display: none;
+    }
+}
+
 .play-intro__link, .guide a {
     display: inline-flex;
     align-items: center;

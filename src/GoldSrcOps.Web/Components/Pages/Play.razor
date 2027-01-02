@@ -20,20 +20,29 @@
      data-status-failure-warning="@Text["StatusFailureWarning"]"
      data-status-failure="@Text["StatusFailure"]">
     <section class="server-hero play-hero" aria-labelledby="play-title">
+        @{
+            var now = Clock.GetUtcNow();
+            var summary = MeetingSummary(now);
+        }
         <div class="play-intro">
             <h1 id="play-title">@Text["PlayHeading"]</h1>
-            <p class="play-lede">@Text["PlayLede"]</p>
+            <p class="play-lede">
+                <a href="@(Text.Link("/play") + "#next-game")" data-game-link hidden="@(summary is null)"
+                   data-upcoming="@Text["GameStartLink"]" data-active="@Text["GameEndLink"]">
+                    <span data-game-summary>@summary</span> <span aria-hidden="true">↓</span>
+                </a>
+                <span>@Text["PlayLede"]</span>
+            </p>
         </div>
         <PublicServerCard Text="Text" Server="_server" Path="/play" Loading="_isLoading" />
         <div class="play-intro__steps">
             @{
-                var now = Clock.GetUtcNow();
                 var available = _server is { State: "online", LastObservedAtUtc: { } observed, FreeSlots: >= 2 } &&
                     (now - observed).TotalSeconds is >= 0 and <= 180;
             }
             <span class="visually-hidden" role="status" aria-atomic="true"
                   data-game-announcement data-removed="@Text["GameRemoved"]"></span>
-            <NextGameCard Text="Text" Start="_server?.NextGameStartsAtUtc" Now="now" Available="available" />
+            <NextGameCard HeadingId="next-game" Text="Text" Start="_server?.NextGameStartsAtUtc" Now="now" Available="available" />
             <GamePreview Text="Text" />
             <a class="play-intro__link" href="@(Text.Link("/play") + "#first-steps")">@Text["HowToStart"] <span aria-hidden="true">↓</span></a>
         </div>
@@ -135,6 +144,18 @@
 
     private PublicServerJoinResponse? _server;
     private bool _isLoading = true;
+
+    private string? MeetingSummary(DateTimeOffset now)
+    {
+        if (_server?.NextGameStartsAtUtc is not { } start || !NextGameTime.IsCurrent(start, now))
+            return null;
+
+        var local = start.ToOffset(NextGameTime.Moscow);
+        return start <= now
+            ? Text.Format("GameEndLink", (local + NextGameTime.Duration).ToString("HH:mm", CultureInfo.InvariantCulture))
+            : Text.Format("GameStartLink", local.ToString("d MMM", CultureInfo.GetCultureInfo(Text.Code)),
+                local.ToString("HH:mm", CultureInfo.InvariantCulture));
+    }
 
     private string Objective
     {

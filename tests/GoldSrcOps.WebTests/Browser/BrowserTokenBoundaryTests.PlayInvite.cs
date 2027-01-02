@@ -18,23 +18,22 @@ public sealed partial class BrowserTokenBoundaryTests
     [BrowserFact]
     public async Task Last_slot_keeps_join_and_sharing_visible_on_a_short_touch_screen()
     {
+        var host = PlayServer("online") with { Name = "GoldSrcOps Fast Re-entry", Players = 31, MaxPlayers = 32, Bots = 0 };
         await using var factory = new BrowserTokenBoundaryWebApplicationFactory(
-            serverJoinResponse: PlayServer("online") with { Name = "GoldSrcOps Fast Re-entry", Players = 31, MaxPlayers = 32, Bots = 0 });
+            serverJoinResponse: host with { NextGameStartsAtUtc = UpcomingGameStart() });
         factory.StartServer();
-        await using var context = await Browser.NewContextAsync(new()
-        {
-            HasTouch = true,
-            ViewportSize = new() { Width = 320, Height = 568 },
-        });
+        var viewport = new ViewportSize { Width = 320, Height = 568 };
+        await using var context = await Browser.NewContextAsync(
+            new BrowserNewContextOptions { HasTouch = true, ViewportSize = viewport });
         var page = await context.NewPageAsync();
         await page.AddInitScriptAsync("Object.defineProperty(navigator, 'share', { value: async () => {} });");
         foreach (var (path, heading) in new[] { ("/play", "Ссылка на игру"), ("/play?lang=en", "Game link") })
         {
             await NavigateFixtureAsync(page, factory, path, "last-slot");
             await Expect(page.Locator(".play-share")).ToHaveAccessibleNameAsync(heading);
-            foreach (var selector in new[] { "[data-play-steam]", "[data-copy-invite]", "[data-share-invite]" })
+            foreach (var selector in new[] { "[data-game-link]", "[data-play-steam]", "[data-copy-invite]", "[data-share-invite]" })
             {
-                await Expect(page.Locator(selector)).ToBeInViewportAsync(new() { Ratio = 1 });
+                await Expect(page.Locator(selector)).ToBeInViewportAsync(new LocatorAssertionsToBeInViewportOptions { Ratio = 1 });
             }
         }
     }
